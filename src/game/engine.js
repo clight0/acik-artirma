@@ -17,10 +17,10 @@ export const GAME_MODES = [
   {
     id: 'local-2',
     title: 'Aynı Cihaz',
-    subtitle: '2 Kişilik Pass & Play',
+    subtitle: 'Yatay · Karşılıklı 2 Kişilik',
     playersCount: 2,
     humans: 2,
-    badge: '2 Kişi',
+    badge: 'Yatay · 2 Kişi',
     icon: 'users',
   },
   {
@@ -63,9 +63,14 @@ export function getModeById(modeId) {
   return GAME_MODES.find((m) => m.id === modeId) || GAME_MODES[0];
 }
 
+export function isDualLandscapeMode(mode) {
+  return Boolean(mode && mode.playersCount === 2 && mode.humans === 2);
+}
+
 export function createGameState(pack, modeId, customNames = null) {
   const mode = getModeById(modeId);
   const players = [];
+  const unlimited = Boolean(pack.unlimitedBudget);
 
   for (let i = 0; i < mode.playersCount; i += 1) {
     const isHuman = i < mode.humans;
@@ -84,7 +89,8 @@ export function createGameState(pack, modeId, customNames = null) {
       name,
       isHuman,
       color: PLAYER_COLORS[i % PLAYER_COLORS.length],
-      balance: roundMoney(pack.startingBudget),
+      balance: unlimited ? null : roundMoney(pack.startingBudget),
+      spent: 0,
       squad: [],
       botStyle: ['balanced', 'aggressive', 'value'][i % 3],
     });
@@ -101,7 +107,7 @@ export function createGameState(pack, modeId, customNames = null) {
     currentBid: 0,
     highestBidderId: null,
     passedIds: [],
-    timeLeft: pack.roundSeconds,
+    timeLeft: pack.noTimeLimit ? null : pack.roundSeconds,
     phase: 'idle', // 'bidding' | 'sold' | 'unsold' | 'paused' | 'finished'
     antiSnipePulse: 0,
     feed: [],
@@ -122,32 +128,48 @@ export function countPosition(squad, pos) {
 export function getReserveLock(player, pack) {
   const slotsLeft = Math.max(0, pack.squadSize - player.squad.length);
   const slotsAfter = Math.max(0, slotsLeft - 1);
-  const reserveAmount = roundMoney(slotsAfter * pack.minStep);
-  const maxBid = slotsLeft === 0 ? 0 : Math.max(0, roundMoney(player.balance - reserveAmount));
   const gkCount = countPosition(player.squad, 'KL');
   const needsGK = Boolean(pack.requiredSlots?.KL) && gkCount < pack.requiredSlots.KL;
+
+  if (pack.unlimitedBudget) {
+    return {
+      slotsLeft,
+      slotsAfter,
+      reserveAmount: 0,
+      maxBid: slotsLeft === 0 ? 0 : Infinity,
+      unlimited: true,
+      needsGK,
+      mustBuyGKNow: needsGK && slotsLeft === 1,
+    };
+  }
+
+  const reserveAmount = roundMoney(slotsAfter * pack.minStep);
+  const maxBid = slotsLeft === 0 ? 0 : Math.max(0, roundMoney((player.balance ?? 0) - reserveAmount));
 
   return {
     slotsLeft,
     slotsAfter,
     reserveAmount,
     maxBid,
+    unlimited: false,
     needsGK,
     mustBuyGKNow: needsGK && slotsLeft === 1,
   };
 }
 
 export function getNextBidAmounts(state) {
-  const { minStep, majorStep } = state.pack;
-  if (!state.highestBidderId || state.currentBid <= 0) {
-    return {
-      small: roundMoney(minStep),
-      big: roundMoney(majorStep),
-    };
-  }
+  const minStep = state.pack.minStep || 0.5;
+  const majorStep = state.pack.majorStep || 1.0;
+  const steps = Array.isArray(state.pack.quickSteps) ? state.pack.quickSteps : [minStep, majorStep, 5, 10];
+  const base = state.highestBidderId && state.currentBid > 0 ? state.currentBid : 0;
+
   return {
-    small: roundMoney(state.currentBid + minStep),
-    big: roundMoney(state.currentBid + majorStep),
+    small: roundMoney(base + minStep),
+    big: roundMoney(base + majorStep),
+    quickOptions: steps.map((step) => ({
+      step,
+      amount: roundMoney(base + step),
+    })),
   };
 }
 
@@ -177,7 +199,23 @@ export function evaluateBid(state, player, amount) {
   if (state.passedIds.includes(player.id)) {
     return { allowed: false, reason: 'Bu tur pas geçtiniz', code: 'PASSED' };
   }
-  const cleanAmount = roundMoney(amount);
+  const numericAmount = Number(amount);
+  if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
+    return { allowed: false, reason: 'Geçerli tutar girin', code: 'INVALID' };
+  }
+  const cleanAmount = roundMoney(numericAmount);
+
+  if (state.pack.unlimitedBudget) {
+    if (state.highestBidderId && state.currentBid > 0 && cleanAmount <= state.currentBid + 0.0001) {
+      return {
+        allowed: false,
+        reason: `${state.currentBid.toFixed(2)} TL üzeri girin`,
+        code: 'LOW',
+      };
+    }
+    return { allowed: true, reason: '', code: 'OK' };
+  }
+
   const minRequired =
     state.highestBidderId && state.currentBid > 0
       ? roundMoney(state.currentBid + state.pack.minStep)
@@ -186,7 +224,7 @@ export function evaluateBid(state, player, amount) {
   if (cleanAmount < minRequired) {
     return { allowed: false, reason: `En az ${minRequired.toFixed(2)} TL`, code: 'LOW' };
   }
-  if (cleanAmount > player.balance + 0.0001) {
+  if (cleanAmount > (player.balance ?? 0) + 0.0001) {
     return { allowed: false, reason: 'Bakiye yetersiz', code: 'NO_FUNDS' };
   }
   if (cleanAmount > lock.maxBid + 0.0001) {
@@ -203,8 +241,10 @@ export function getEligibleBidders(state) {
   return state.players.filter((p) => {
     if (p.id === state.highestBidderId) return false;
     if (!canPlayerParticipateInLot(state, p)) return false;
-    const { small } = getNextBidAmounts(state);
-    return evaluateBid(state, p, small).allowed;
+    const probe = state.pack.unlimitedBudget
+      ? roundMoney((state.currentBid || 0) + 0.01)
+      : getNextBidAmounts(state).small;
+    return evaluateBid(state, p, probe).allowed;
   });
 }
 
@@ -266,7 +306,7 @@ export function pickNextLot(state) {
   state.currentBid = 0;
   state.highestBidderId = null;
   state.passedIds = [];
-  state.timeLeft = state.pack.roundSeconds;
+  state.timeLeft = state.pack.noTimeLimit ? null : state.pack.roundSeconds;
   state.phase = 'bidding';
   state.antiSnipePulse = 0;
   state.lastSoldInfo = null;
@@ -337,9 +377,9 @@ export function applyBid(state, playerId, amount) {
   state.currentBid = cleanAmount;
   state.highestBidderId = player.id;
 
-  // Anti-sniping: pey gelince süre 3 saniyeye uzar (3 saniyenin altındaysa)
+  // Anti-sniping: yalnızca süreli modda pey gelince süre uzar
   let antiSniped = false;
-  if (state.timeLeft < state.pack.antiSnipeSeconds) {
+  if (!state.pack.noTimeLimit && state.timeLeft !== null && state.timeLeft < state.pack.antiSnipeSeconds) {
     state.timeLeft = state.pack.antiSnipeSeconds;
     state.antiSnipePulse = Date.now();
     antiSniped = true;
@@ -348,7 +388,9 @@ export function applyBid(state, playerId, amount) {
   state.feed.unshift({
     type: 'bid',
     playerColor: player.color,
-    text: `${player.name} +${delta.toFixed(2)} → ${cleanAmount.toFixed(2)} TL${antiSniped ? ' (+3sn!)' : ''}`,
+    text: prevBid > 0
+      ? `${player.name} +${delta.toFixed(2)} → ${cleanAmount.toFixed(2)} TL${antiSniped ? ' (+3sn!)' : ''}`
+      : `${player.name} açılış: ${cleanAmount.toFixed(2)} TL`,
   });
   state.feed = state.feed.slice(0, 6);
 
@@ -393,7 +435,10 @@ export function settleCurrentLot(state) {
   if (state.highestBidderId) {
     const winner = state.players.find((p) => p.id === state.highestBidderId);
     const paid = roundMoney(state.currentBid);
-    winner.balance = Math.max(0, roundMoney(winner.balance - paid));
+    winner.spent = roundMoney((winner.spent || 0) + paid);
+    if (winner.balance !== null && winner.balance !== undefined) {
+      winner.balance = Math.max(0, roundMoney(winner.balance - paid));
+    }
     const acquired = { ...state.currentLot, paid };
     winner.squad.push(acquired);
 

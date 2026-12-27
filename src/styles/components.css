@@ -1485,3 +1485,550 @@
   gap: 8px;
   margin-top: 2px;
 }
+
+/* ==========================================
+   SINIRSIZ SÜRE & BÜTÇE / ÖZEL TEKLİF
+   ========================================== */
+.chip-status.unlimited {
+  color: var(--emerald-bright);
+}
+
+.unlimited-meta-bar {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--emerald-bright);
+  padding: 4px 8px;
+  border-radius: 99px;
+  background: var(--emerald-dim);
+  border: 1px solid rgba(59, 196, 125, 0.25);
+  text-align: center;
+}
+
+.btn-hammer {
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #edc064 0%, #cf952f 100%);
+  color: var(--ink-inverse);
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  box-shadow: 0 6px 14px -8px rgba(226, 172, 73, 0.75);
+  flex-shrink: 0;
+  transition: transform 0.12s ease, filter 0.15s ease;
+}
+
+.btn-hammer svg {
+  width: 14px;
+  height: 14px;
+}
+
+.btn-hammer:active {
+  transform: scale(0.94);
+}
+
+.icon-btn-sm {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+}
+
+.icon-btn-sm svg {
+  width: 16px;
+  height: 16px;
+}
+
+.std-quick-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.std-quick-btn {
+  min-height: 50px;
+  padding: 6px 4px;
+}
+
+.std-quick-btn .bid-btn-step {
+  font-size: 19px;
+}
+
+.std-quick-btn .bid-btn-sub {
+  font-size: 9.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.std-bottom-row {
+  display: grid;
+  grid-template-columns: 1fr 92px;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.std-custom-form,
+.dual-custom-form {
+  display: flex;
+  gap: 6px;
+  align-items: stretch;
+}
+
+.custom-bid-input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0 10px;
+  border-radius: 12px;
+  background: rgba(10, 17, 13, 0.78);
+  border: 1px solid var(--line-strong);
+  color: var(--ink-primary);
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.custom-bid-input::placeholder {
+  color: var(--ink-muted);
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.custom-bid-input:focus {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 2px rgba(226, 172, 73, 0.22);
+}
+
+.custom-bid-input:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.custom-bid-submit {
+  padding: 0 14px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #edc064 0%, #cf952f 100%);
+  color: var(--ink-inverse);
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  flex-shrink: 0;
+  box-shadow: 0 6px 14px -8px rgba(226, 172, 73, 0.65);
+  transition: transform 0.12s ease, opacity 0.15s ease;
+}
+
+.custom-bid-submit:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.custom-bid-submit:disabled {
+  background: rgba(245, 241, 230, 0.07);
+  color: var(--ink-muted);
+  box-shadow: none;
+  opacity: 0.6;
+}
+
+.std-pass-btn {
+  min-height: 44px;
+  padding: 4px 8px;
+}
+
+.std-pass-btn .bid-btn-step {
+  font-size: 18px;
+}
+
+.std-pass-btn .bid-btn-sub {
+  font-size: 9.5px;
+}
+
+.custom-feedback {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #f49b93;
+  min-height: 0;
+  max-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  text-align: center;
+  transition: opacity 0.18s ease, max-height 0.18s ease;
+}
+
+.custom-feedback.show {
+  max-height: 20px;
+  opacity: 1;
+}
+
+/* ==========================================
+   2 KİŞİLİK YATAY (LANDSCAPE) ARENA
+   Sol: Oyuncu 1 | Orta: İsim & Fotoğraf | Sağ: Oyuncu 2
+   ========================================== */
+.dual-auction-screen {
+  padding: calc(6px + var(--safe-top)) calc(10px + var(--safe-right)) calc(8px + var(--safe-bottom)) calc(10px + var(--safe-left));
+  gap: 6px;
+}
+
+.dual-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-shrink: 0;
+  min-height: 36px;
+}
+
+.dual-header-center {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+}
+
+.dual-header-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.dual-mode-pill {
+  font-family: var(--font-body);
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--emerald-bright);
+  padding: 2px 7px;
+  border-radius: 99px;
+  background: var(--emerald-dim);
+  border: 1px solid rgba(59, 196, 125, 0.25);
+}
+
+.dual-feed-line {
+  font-size: 10.5px;
+  color: var(--ink-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+  line-height: 1.2;
+}
+
+.dual-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.dual-arena {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 8px;
+  align-items: stretch;
+}
+
+/* Sol ve Sağ Teklif Panelleri */
+.dual-panel {
+  background: var(--bg-surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  padding: 9px 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 7px;
+  min-height: 0;
+  min-width: 0;
+  position: relative;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, opacity 0.16s ease;
+}
+
+.dual-panel.is-leading {
+  border-color: var(--player-accent, var(--gold));
+  box-shadow: 0 0 0 1px rgba(226, 172, 73, 0.22), inset 0 0 24px rgba(226, 172, 73, 0.08);
+}
+
+.dual-panel.is-passed {
+  opacity: 0.62;
+}
+
+.dual-panel.is-done {
+  border-color: rgba(59, 196, 125, 0.45);
+}
+
+.dual-panel-head {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex-shrink: 0;
+}
+
+.dual-player-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.dual-player-name-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.dual-player-name {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dual-squad-count {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--ink-secondary);
+  flex-shrink: 0;
+}
+
+.dual-player-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 10.5px;
+  color: var(--ink-muted);
+}
+
+.dual-spent strong {
+  color: var(--gold-soft);
+  font-weight: 800;
+}
+
+.dual-quick-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+  flex: 1;
+  min-height: 0;
+}
+
+.dual-quick-btn {
+  border-radius: 12px;
+  background: linear-gradient(180deg, #2fb873 0%, #1e8c54 100%);
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding: 5px 4px;
+  min-height: 36px;
+  box-shadow: 0 6px 14px -10px rgba(38, 168, 102, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  transition: transform 0.1s ease, opacity 0.14s ease;
+}
+
+.dual-quick-btn.is-major {
+  background: linear-gradient(180deg, #edc064 0%, #cf952f 100%);
+  color: var(--ink-inverse);
+  box-shadow: 0 6px 14px -10px rgba(226, 172, 73, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.42);
+}
+
+.dual-quick-btn:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.dual-quick-btn:disabled {
+  background: rgba(245, 241, 230, 0.05);
+  border: 1px solid var(--line);
+  color: var(--ink-muted);
+  box-shadow: none;
+  opacity: 0.6;
+}
+
+.dq-step {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.dq-total {
+  font-size: 9.5px;
+  font-weight: 700;
+  opacity: 0.9;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.dual-custom-form .custom-bid-input {
+  height: 38px;
+  font-size: 16px;
+}
+
+.dual-custom-form .custom-bid-submit {
+  padding: 0 12px;
+  font-size: 15px;
+}
+
+.dual-pass-btn {
+  min-height: 38px;
+  padding: 4px 8px;
+  flex-direction: row;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.dual-pass-btn .bid-btn-step {
+  font-size: 18px;
+}
+
+.dual-pass-btn .bid-btn-sub {
+  font-size: 10px;
+}
+
+/* Orta Sütun: Oyuncu Kartı, Fotoğraf ve Güncel Pey */
+.dual-center {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+  min-width: 0;
+}
+
+.dual-lot-slot {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.dual-center .lot-card {
+  max-height: none;
+  padding: 10px 12px;
+  gap: 4px;
+}
+
+.dual-center .lot-rating {
+  font-size: 38px;
+}
+
+.dual-center .lot-pos-pill {
+  font-size: 12px;
+  padding: 1px 7px;
+}
+
+.dual-center .lot-portrait-img {
+  max-height: 104%;
+  max-width: 88%;
+}
+
+.dual-center .jersey-svg {
+  max-height: 140px;
+}
+
+.dual-center .lot-name {
+  font-size: 23px;
+}
+
+.dual-center .lot-club-line {
+  font-size: 11px;
+  margin-top: 1px;
+}
+
+.dual-bid-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 11px;
+  border-radius: 13px;
+  background: var(--bg-surface);
+  border: 1px solid var(--line-gold);
+  flex-shrink: 0;
+}
+
+.dual-bid-bar .bid-label {
+  font-size: 9.5px;
+}
+
+.dual-bid-bar .bid-value {
+  font-size: 24px;
+  line-height: 1;
+}
+
+.dual-bid-bar .bid-leader-pill {
+  max-width: 96px;
+  font-size: 10.5px;
+}
+
+/* Kısa yatay telefon ekranları (<= 390px yükseklik) için ince ayar */
+@media (max-height: 390px) {
+  .dual-auction-screen {
+    gap: 4px;
+    padding-top: calc(4px + var(--safe-top));
+    padding-bottom: calc(5px + var(--safe-bottom));
+  }
+  .dual-panel {
+    padding: 7px 8px;
+    gap: 5px;
+  }
+  .dual-player-name {
+    font-size: 17px;
+  }
+  .dq-step {
+    font-size: 17px;
+  }
+  .dual-custom-form .custom-bid-input {
+    height: 34px;
+    font-size: 15px;
+  }
+  .dual-pass-btn {
+    min-height: 33px;
+  }
+  .dual-center .lot-rating {
+    font-size: 32px;
+  }
+  .dual-center .lot-name {
+    font-size: 20px;
+  }
+  .dual-bid-bar .bid-value {
+    font-size: 20px;
+  }
+}
+
+/* Yatay modda Kadro ve Sonuç ekranlarının dengeli görünmesi */
+.app-shell.is-landscape .squad-screen,
+.app-shell.is-landscape .result-screen {
+  max-width: 680px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.app-shell.is-landscape .pitch-container {
+  min-height: 240px;
+}
+

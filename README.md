@@ -14,20 +14,19 @@ Mobil öncelikli (dikey / portrait), çok kategorili canlı **açık artırma ve
 - **Genişletilebilir Kategori Mimarisi:** `src/data/packs.js` sayesinde oyun yalnızca futbolla sınırlı değildir. İleride Basketbol, Sinema, Espor gibi yeni paketler yalnızca bir JSON havuzu eklenerek oyuna dahil edilebilir.
 - **4 Farklı Oyun Modu:**
   - **Bot Karşı (2 Kişi):** Siz vs akıllı yapay zeka
-  - **Aynı Cihaz (2 Kişi):** Pass & Play
+  - **Aynı Cihaz (2 Kişi · Yatay):** Otomatik yatay ekran, sol tarafta 1. oyuncu, sağ tarafta 2. oyuncu, ortada oyuncu fotoğrafı ve adı
   - **4'lü Masa (4 Kişi):** Siz + 3 farklı stile sahip bot
   - **4'lü Aynı Cihaz (4 Kişi):** 4 arkadaş Pass & Play
-- **Gerçekçi Müzayede Kuralları:**
-  - Başlangıç bakiyesi **10.00 TL** (`+0.50 TL` / `+1.00 TL` adımlarla pey).
-  - **10 saniye** geri sayım + **anti-sniping:** Pey geldiğinde kalan süre 3 saniyenin altındaysa otomatik **3 saniyeye** uzar.
-  - **11 Kişilik Kadro & Zorunlu Kaleci:** Her oyuncu en az `1 KL` olmak üzere 11 oyuncu almak zorundadır.
-  - **Minimum Bakiye Kilidi:** Kalan boş yer sayısı × `0.50 TL` kadar rezerv kilitlenir (örneğin 3 boş yer varsa, birini alınca kalan 2 yer için `1.00 TL` kilitlenir). Bütçe yetmediğinde veya kadro dolduğunda butonlar otomatik kilitlenir.
+- **Esnek Müzayede Kuralları:**
+  - **Para limiti yok:** Rezerv kilidi ve bütçe sınırı kaldırılmıştır. Hızlı artış butonlarıyla (`+0.50`, `+1`, `+5`, `+10`) veya özel tutar yazarak istediğiniz fiyatı verebilirsiniz (ör. Barış Alper'e direkt `10 TL`).
+  - **Süre kısıtlaması yok:** Tur baskısı olmadan istediğiniz kadar düşünüp teklif verebilir, diğer taraf `PAS` geçtiğinde veya `Sat` tokmak butonuna basıldığında oyuncu satılır.
+  - **11 Kişilik Kadro & Zorunlu Kaleci:** Her oyuncu en az `1 KL` olmak üzere 11 oyuncu alır.
 - **Ücretsiz API + Çevrimdışı Öncelikli:**
   - Yerel `src/data/football.json` havuzunda 72 futbolcu (KL/DEF/ORT/FOR, 65–95 reyting) bulunur; internet olmadan eksiksiz çalışır.
   - İsteğe bağlı **TheSportsDB** ücretsiz açık API entegrasyonu (`key: 123`, kayıt gerektirmez) açık olduğunda gerçek oyuncu portrelerini çeker ve `localStorage` üzerinde önbellekler. Hız limiti veya çevrimdışı durumda otomatik olarak kulüp renkli vektör forma görünümüne düşer.
-- **Kadro & Saha Dizilimi:** Dikey SVG futbol sahası üzerinde formasyon görünümü, ortalama güç, kulüp/ülke kimya puanı ve pozisyon dengesi.
+- **Kadro & Saha Dizilimi:** SVG futbol sahası üzerinde formasyon görünümü, ortalama güç, kulüp/ülke kimya puanı ve pozisyon dengesi.
 - **Maç & Turnuva Simülasyonu:** 2 kişilik modda penaltılara gidebilen tek maç, 4 kişilik modda lig usulü mini turnuva, dakika-dakika gol ve kurtarış özeti.
-- **Ses Efektleri:** Dış dosya gerektirmeyen Web Audio API sentetik efektleri (tokmak, pey, anti-sniping uyarısı, düdük, gol).
+- **Ses Efektleri:** Dış dosya gerektirmeyen Web Audio API sentetik efektleri (tokmak, pey, düdük, gol).
 
 ## Kurulum ve Çalıştırma
 
@@ -51,26 +50,27 @@ npm run preview
 
 ```text
 src/
-├── main.js              # Ekran yöneticisi ve canlı müzayede döngüsü
+├── main.js              # Ekran yöneticisi, yön geçişi ve müzayede döngüsü
 ├── data/
 │   ├── packs.js         # Çok kategorili paket kayıt sistemi
 │   └── football.json    # 72 kişilik yerel futbolcu havuzu
 ├── game/
-│   ├── engine.js        # Kurallar, bakiye kilidi, KL kontrolü, kimya hesabı
+│   ├── engine.js        # Kurallar, limitsiz teklif, KL kontrolü, kimya hesabı
 │   ├── bot.js           # Akıllı bot değerleme ve teklif motoru
 │   └── simulator.js     # 2'li maç ve 4'lü lig turnuva simülatörü
 ├── services/
+│   ├── orientation.js   # Android Capacitor & web yatay/dikey yön yöneticisi
 │   ├── sportsdb.js      # Opsiyonel ücretsiz TheSportsDB API + cache
 │   └── sound.js         # Web Audio API ses efektleri
 ├── ui/
 │   ├── homeView.js      # Ana ekran (paket/mod seçimi)
-│   ├── auctionView.js   # Açık artırma sahnesi ve kilitli aksiyon dock'u
-│   ├── squadView.js     # Dikey saha dizilimi ve formasyon ekranı
+│   ├── auctionView.js   # Standart ve 2 kişilik yatay bölünmüş açık artırma sahnesi
+│   ├── squadView.js     # Saha dizilimi ve formasyon ekranı
 │   ├── resultView.js    # Skor, puan durumu ve maç özeti ekranı
 │   └── icons.js         # SVG ikonlar, forma üretici ve format yardımcıları
 └── styles/
-    ├── tokens.css       # Renk ve tipografi değişkenleri
-    ├── base.css         # Dikey mobil kabuk, butonlar ve animasyonlar
+    ├── tokens.css       # Renk, tipografi ve güvenli alan değişkenleri
+    ├── base.css         # Mobil ve yatay kabuk, butonlar ve animasyonlar
     └── components.css   # Ekran ve bileşen stilleri
 ```
 
@@ -82,10 +82,11 @@ src/
 
 ## Android APK Oluşturma
 
-- **Otomatik (GitHub Actions):** `v1.0.1` gibi bir etiket (`git tag v1.0.1 && git push origin v1.0.1`) gönderdiğinizde `.github/workflows/android-apk.yml` otomatik olarak yeni APK dosyasını derler ve **Releases** sayfasına yükler.
+- **Otomatik (GitHub Actions):** `main` dalına her push yaptığınızda veya `v1.1.0` gibi bir etiket (`git tag v1.1.0 && git push origin v1.1.0`) gönderdiğinizde `.github/workflows/android-apk.yml` otomatik olarak yeni APK dosyasını derler ve **GitHub Releases** sayfasında `Latest` olarak yayınlar.
 - **Yerel olarak:**
   ```bash
   npm run android:apk
   ```
   Derlenen APK `android/app/build/outputs/apk/debug/app-debug.apk` konumunda oluşturulur.
+
 

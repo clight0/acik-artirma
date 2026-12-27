@@ -84,3 +84,15 @@ export function formatTL(amount) {
   const num = Math.round((Number(amount) || 0) * 100) / 100;
   return `${num.toFixed(2)} TL`;
 }
+
+export function formatShortTL(amount) {
+  const num = Math.round((Number(amount) || 0) * 100) / 100;
+  return Number.isInteger(num) ? `${num} TL` : `${num.toFixed(2)} TL`;
+}
+
+export function formatStepLabel(step, isOpening) {
+  const num = Math.round((Number(step) || 0) * 100) / 100;
+  const text = Number.isInteger(num) ? `${num}` : num.toFixed(2);
+  return isOpening ? `${text} TL` : `+${text}`;
+}
+

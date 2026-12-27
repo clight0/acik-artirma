@@ -59,22 +59,22 @@ export function renderHomeView(container, config, handlers) {
       </header>
 
       <section class="hero-block" aria-label="Oyun kuralları özeti">
-        <h2 class="hero-heading">Bütçeni Yönet, 11'ini Kur, Sahada Kazan.</h2>
+        <h2 class="hero-heading">Limitsiz Teklif Ver, 11'ini Kur, Sahada Kazan.</h2>
         <p class="hero-copy">
-          Her turda rastgele bir yıldız açılır. Pey geldikçe süre uzar, bakiye kilidi son sıraya kadar oyununu korur.
+          Süre ve para sınırı yok: istediğin oyuncuya istediğin tutarı verebilirsin. 2 kişilik aynı cihaz modu otomatik yatay açılır.
         </p>
         <div class="hero-rules">
           <div class="rule-chip">
-            <strong>${activePack.startingBudget.toFixed(0)} TL</strong>
-            <span>Başlangıç</span>
+            <strong>${activePack.unlimitedBudget ? 'Limitsiz' : `${activePack.startingBudget.toFixed(0)} TL`}</strong>
+            <span>Bütçe</span>
           </div>
           <div class="rule-chip">
             <strong>${activePack.squadSize} Kişi</strong>
             <span>En az 1 KL</span>
           </div>
           <div class="rule-chip">
-            <strong>10sn / +3sn</strong>
-            <span>Anti-Sniping</span>
+            <strong>${activePack.noTimeLimit ? 'Sınırsız' : `${activePack.roundSeconds}sn`}</strong>
+            <span>Süre</span>
           </div>
         </div>
       </section>

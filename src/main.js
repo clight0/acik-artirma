@@ -8,11 +8,13 @@ import {
   applyBid,
   applyPass,
   createGameState,
+  isDualLandscapeMode,
   pickNextLot,
   settleCurrentLot,
 } from './game/engine.js';
 import { decideBotAction } from './game/bot.js';
 import { simulateTournament } from './game/simulator.js';
+import { setScreenOrientation } from './services/orientation.js';
 import { sound } from './services/sound.js';
 import { renderHomeView } from './ui/homeView.js';
 import {
@@ -85,6 +87,7 @@ function clearBotTimeouts() {
 
 function showHome() {
   clearTimers();
+  setScreenOrientation('portrait');
   screen = 'home';
   gameState = null;
   matchResult = null;
@@ -128,6 +131,7 @@ function startNewGame() {
   selectedSquadPlayerId = gameState.players[0].id;
   matchResult = null;
   resetAuctionViewCache();
+  setScreenOrientation(isDualLandscapeMode(gameState.mode) ? 'landscape' : 'portrait');
   screen = 'auction';
   startNextRound();
 }
@@ -172,6 +176,10 @@ function auctionHandlers() {
         scheduleBotReactions();
       }
     },
+    onHammerSell() {
+      if (!gameState || gameState.phase !== 'bidding' || !gameState.highestBidderId) return;
+      finishCurrentLot();
+    },
     onFastForward() {
       fastForwardRemainingRounds();
     },
@@ -201,18 +209,26 @@ function startNextRound() {
     return;
   }
 
-  lastWholeSecond = Math.ceil(gameState.timeLeft);
+  lastWholeSecond = gameState.timeLeft !== null ? Math.ceil(gameState.timeLeft) : 0;
   renderCurrentAuction();
-  startCountdownLoop();
+  if (!gameState.pack.noTimeLimit) {
+    startCountdownLoop();
+  }
   scheduleBotReactions();
 }
 
 function startCountdownLoop() {
   if (tickInterval) clearInterval(tickInterval);
+  if (!gameState || gameState.pack.noTimeLimit || gameState.timeLeft === null) return;
   lastTickMs = Date.now();
 
   tickInterval = setInterval(() => {
     if (!gameState || screen !== 'auction' || gameState.phase !== 'bidding') return;
+    if (gameState.pack.noTimeLimit || gameState.timeLeft === null) {
+      clearInterval(tickInterval);
+      tickInterval = null;
+      return;
+    }
 
     const now = Date.now();
     const dt = (now - lastTickMs) / 1000;
@@ -373,7 +389,9 @@ function openSquadView(isDraftFinished) {
       if (resumePhase === 'bidding') {
         gameState.phase = 'bidding';
         renderCurrentAuction();
-        startCountdownLoop();
+        if (!gameState.pack.noTimeLimit) {
+          startCountdownLoop();
+        }
         scheduleBotReactions();
       } else {
         startNextRound();

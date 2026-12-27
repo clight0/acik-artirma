@@ -54,7 +54,11 @@ export function renderSquadView(container, state, selectedPlayerId, isDraftFinis
   if (stats.topCountry) {
     chemNotes.push(`Ülke bağı: ${stats.topCountry.name} (×${stats.topCountry.count})`);
   }
-  chemNotes.push(`Kalan bütçe: ${formatTL(player.balance)}`);
+  chemNotes.push(
+    state.pack.unlimitedBudget
+      ? `Toplam harcanan: ${formatTL(stats.totalSpent)}`
+      : `Kalan bütçe: ${formatTL(player.balance ?? 0)}`
+  );
 
   container.innerHTML = `
     <main class="screen squad-screen" id="squad-screen">

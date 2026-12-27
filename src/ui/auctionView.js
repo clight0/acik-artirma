@@ -56,6 +56,12 @@ function getStatusInfo(state, player, lock) {
   if (lock.unlimited) {
     return { cls: 'unlimited', html: '∞ Limitsiz' };
   }
+  if (state.highestBidderId && state.highestBidderId !== player.id) {
+    const minRequired = getNextBidAmounts(state).small;
+    if ((player.balance ?? 0) + 0.0001 < minRequired) {
+      return { cls: '', html: `En az ${minRequired.toFixed(2)}` };
+    }
+  }
   return { cls: 'ok', html: 'Hazır' };
 }
 

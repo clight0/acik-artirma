@@ -195,7 +195,7 @@ export function canPlayerParticipateInLot(state, player) {
 export function evaluateBid(state, player, amount) {
   const lock = getReserveLock(player, state.pack);
   if (state.phase !== 'bidding' || !state.currentLot) {
-    return { allowed: false, reason: 'Müzayede kapalı', code: 'PHASE' };
+    return { allowed: false, reason: 'Kapalı', code: 'PHASE' };
   }
   if (lock.slotsLeft === 0) {
     return { allowed: false, reason: 'Kadro dolu (11/11)', code: 'FULL' };
@@ -404,7 +404,24 @@ export function applyBid(state, playerId, amount) {
   const remaining = getEligibleBidders(state);
   const roundFinished = remaining.length === 0;
 
-  if (!roundFinished) {
+  if (roundFinished && !state.pack.unlimitedBudget) {
+    const minReq = roundMoney(cleanAmount + (state.pack.minStep || 0.5));
+    const outpriced = state.players.filter(
+      (p) =>
+        p.id !== playerId &&
+        !state.passedIds.includes(p.id) &&
+        !isPlayerDone(p, state.pack) &&
+        (p.balance ?? 0) + 0.0001 < minReq
+    );
+    if (outpriced.length > 0) {
+      const names = outpriced.map((p) => p.name).join(', ');
+      state.feed.unshift({
+        type: 'pass',
+        text: `${names}: en az ${minReq.toFixed(2)} TL gerekli`,
+      });
+      state.feed = state.feed.slice(0, 6);
+    }
+  } else if (!roundFinished) {
     advanceHumanFocusAfterAction(state, playerId);
   }
 

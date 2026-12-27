@@ -101,17 +101,15 @@ export function decideBotAction(state, bot, fastMode = false) {
   const maxWilling = computeBotValuation(state, bot, item);
   const lock = getReserveLock(bot, state.pack);
 
-  // Hiç pey yoksa ve ucuza alabiliyorsa yüksek ihtimalle açılış yap (gereksiz 3. KL hariç)
+  // Hiç pey yoksa her zaman minimum adımdan (0.50 TL) açılış yap; böylece 1.00 TL kalan oyuncular ilk hamlede devre dışı kalmaz
   if (
     state.currentBid === 0 &&
     maxWilling > 0 &&
     (maxWilling >= small || (lock.slotsLeft <= 2 && item.pos !== 'KL'))
   ) {
-    const canBig = evaluateBid(state, bot, big);
-    const useBig = canBig.allowed && maxWilling >= big + 0.55 && Math.random() < 0.35;
     return {
       type: 'bid',
-      amount: useBig ? big : small,
+      amount: small,
       delayMs: fastMode ? 140 : 600 + Math.random() * 900,
     };
   }

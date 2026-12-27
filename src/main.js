@@ -51,7 +51,6 @@ const saved = loadPrefs();
 const config = {
   packId: saved.packId || 'football',
   modeId: saved.modeId || 'bot-2',
-  liveApiEnabled: saved.liveApiEnabled !== undefined ? saved.liveApiEnabled : true,
   soundEnabled: saved.soundEnabled !== undefined ? saved.soundEnabled : true,
 };
 sound.setEnabled(config.soundEnabled);
@@ -99,24 +98,16 @@ function showHome() {
       config.soundEnabled = !config.soundEnabled;
       sound.setEnabled(config.soundEnabled);
       savePrefs(config);
-      showHome();
-    },
-    onToggleLiveApi() {
-      config.liveApiEnabled = !config.liveApiEnabled;
-      savePrefs(config);
-      showHome();
     },
     onSelectMode(modeId) {
       config.modeId = modeId;
       savePrefs(config);
-      showHome();
     },
     onSelectPack(packId) {
       const pack = getPackById(packId);
       if (!pack.available) return;
       config.packId = packId;
       savePrefs(config);
-      showHome();
     },
     onStart() {
       sound.ensureContext();

@@ -62,7 +62,7 @@ export function renderHomeView(container, config, handlers) {
         <section class="hero-block" aria-label="Oyun kuralları özeti">
           <h2 class="hero-heading">${activePack.unlimitedBudget ? "Limitsiz Teklif Ver, 11'ini Kur, Sahada Kazan." : "Bütçeni Yönet, 11'ini Kur, Sahada Kazan."}</h2>
           <p class="hero-copy">
-            ${activePack.unlimitedBudget ? 'Süre ve para sınırı yok: istediğin oyuncuya istediğin tutarı verebilirsin.' : `Her oyuncunun ${activePack.startingBudget.toFixed(0)} TL bütçesi var${activePack.noTimeLimit ? ', süre kısıtlaması yok' : `, her tur ${activePack.roundSeconds}sn`}. Bakiyenin tamamını dilediğin oyuncuya basabilirsin.`} 2 kişilik aynı cihaz modu otomatik yatay açılır.
+            ${activePack.unlimitedBudget ? 'Süre ve para sınırı yok.' : `${activePack.startingBudget.toFixed(0)} TL bütçe${activePack.noTimeLimit ? ', süresiz' : `, ${activePack.roundSeconds}sn tur`} · Bakiye bitince boş yerler bedelsiz tamamlanır.`}
           </p>
           <div class="hero-rules">
             <div class="rule-chip">
@@ -130,26 +130,6 @@ export function renderHomeView(container, config, handlers) {
             `).join('')}
           </div>
         </section>
-
-        <section class="toggle-row" aria-label="Ücretsiz API ayarları">
-          <div class="toggle-info">
-            ${ICONS.globe}
-            <div>
-              <div class="toggle-title">Canlı Oyuncu Fotoğrafı (SportsDB + Wikipedia)</div>
-              <div class="toggle-sub">Ücretsiz &amp; anahtarsız · Akıllı eşleşme + forma yedeği</div>
-            </div>
-          </div>
-          <button
-            type="button"
-            id="toggle-live-api"
-            class="switch ${config.liveApiEnabled ? 'on' : ''}"
-            role="switch"
-            aria-checked="${config.liveApiEnabled}"
-            aria-label="Canlı oyuncu fotoğrafı"
-          >
-            <span class="switch-knob"></span>
-          </button>
-        </section>
       </div>
 
       <div class="home-cta-wrap">
@@ -161,15 +141,32 @@ export function renderHomeView(container, config, handlers) {
     </main>
   `;
 
-  container.querySelector('#toggle-sound-home')?.addEventListener('click', handlers.onToggleSound);
-  container.querySelector('#toggle-live-api')?.addEventListener('click', handlers.onToggleLiveApi);
+  const soundBtn = container.querySelector('#toggle-sound-home');
+  soundBtn?.addEventListener('click', () => {
+    handlers.onToggleSound();
+    soundBtn.innerHTML = config.soundEnabled ? ICONS.soundOn : ICONS.soundOff;
+    soundBtn.setAttribute('aria-label', config.soundEnabled ? 'Sesi kapat' : 'Sesi aç');
+    soundBtn.setAttribute('title', config.soundEnabled ? 'Ses açık' : 'Ses kapalı');
+  });
   container.querySelector('#start-game-btn')?.addEventListener('click', handlers.onStart);
 
   container.querySelectorAll('[data-mode-id]').forEach((btn) => {
-    btn.addEventListener('click', () => handlers.onSelectMode(btn.dataset.modeId));
+    btn.addEventListener('click', () => {
+      const modeId = btn.dataset.modeId;
+      handlers.onSelectMode(modeId);
+      container.querySelectorAll('[data-mode-id]').forEach((card) => {
+        card.classList.toggle('selected', card.dataset.modeId === modeId);
+      });
+    });
   });
 
   container.querySelectorAll('[data-pack-id]').forEach((btn) => {
-    btn.addEventListener('click', () => handlers.onSelectPack(btn.dataset.packId));
+    btn.addEventListener('click', () => {
+      const packId = btn.dataset.packId;
+      handlers.onSelectPack(packId);
+      container.querySelectorAll('[data-pack-id]').forEach((card) => {
+        card.classList.toggle('active', card.dataset.packId === packId && !card.disabled);
+      });
+    });
   });
 }

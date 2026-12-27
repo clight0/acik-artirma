@@ -647,7 +647,7 @@ function renderLotCard(container, state, config) {
     </article>
   `;
 
-  if (config.liveApiEnabled && state.pack.supportsLiveApi) {
+  if (state.pack.supportsLiveApi) {
     fetchPlayerPortrait(lot).then((portrait) => {
       const card = container.querySelector('#active-lot-card');
       if (!card || card.dataset.lotKey !== lotKey) return;

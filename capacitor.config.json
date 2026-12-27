@@ -1,0 +1,10 @@
+{
+  "appId": "com.acikartirma.game",
+  "appName": "Açık Artırma",
+  "webDir": "dist",
+  "backgroundColor": "#0d1511",
+  "android": {
+    "backgroundColor": "#0d1511",
+    "allowMixedContent": false
+  }
+}

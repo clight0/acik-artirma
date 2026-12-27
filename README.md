@@ -2,6 +2,13 @@
 
 Mobil öncelikli (dikey / portrait), çok kategorili canlı **açık artırma ve kadro kurma** oyunu. İlk aktif paket olan **Futbol** ile 11'ini kur, kulüp/ülke kimyasını yakala ve simüle edilmiş maçta ya da 4'lü lig turnuvasında şampiyon ol!
 
+## İndir (Android APK)
+
+- **Son Sürüm APK:** [acik-artirma.apk indir](https://github.com/clight0/acik-artirma/releases/latest/download/acik-artirma.apk)
+- **Tüm Sürümler:** [GitHub Releases](https://github.com/clight0/acik-artirma/releases)
+
+> Kurulum: APK dosyasını Android telefonunuza indirdikten sonra dokunarak kurun. İlk kurulumda tarayıcı/dosya yöneticisi için *"Bilinmeyen uygulamalara izin ver"* onayını vermeniz gerekebilir.
+
 ## Özellikler
 
 - **Genişletilebilir Kategori Mimarisi:** `src/data/packs.js` sayesinde oyun yalnızca futbolla sınırlı değildir. İleride Basketbol, Sinema, Espor gibi yeni paketler yalnızca bir JSON havuzu eklenerek oyuna dahil edilebilir.
@@ -72,3 +79,13 @@ src/
 1. `src/data/` altına yeni bir JSON dosyası ekleyin (ör. `basketball.json`). Her öğede `id`, `name`, `pos`, `rating`, `club`, `country`, `flag`, `colors` alanları yeterlidir.
 2. `src/data/packs.js` içindeki `AUCTION_PACKS` dizisine yeni paketi tanımlayıp `available: true` yapın.
 3. Yeni paket otomatik olarak ana ekranda seçilebilir hale gelir.
+
+## Android APK Oluşturma
+
+- **Otomatik (GitHub Actions):** `v1.0.1` gibi bir etiket (`git tag v1.0.1 && git push origin v1.0.1`) gönderdiğinizde `.github/workflows/android-apk.yml` otomatik olarak yeni APK dosyasını derler ve **Releases** sayfasına yükler.
+- **Yerel olarak:**
+  ```bash
+  npm run android:apk
+  ```
+  Derlenen APK `android/app/build/outputs/apk/debug/app-debug.apk` konumunda oluşturulur.
+

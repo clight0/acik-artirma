@@ -1,6 +1,10 @@
+import { Capacitor } from '@capacitor/core';
 import { AUCTION_PACKS } from '../data/packs.js';
 import { GAME_MODES } from '../game/engine.js';
 import { ICONS } from './icons.js';
+
+const APK_DOWNLOAD_URL =
+  'https://github.com/clight0/acik-artirma/releases/latest/download/acik-artirma.apk';
 
 function getPackIcon(id) {
   if (id === 'football') return ICONS.ball;
@@ -11,6 +15,7 @@ function getPackIcon(id) {
 
 export function renderHomeView(container, config, handlers) {
   const activePack = AUCTION_PACKS.find((p) => p.id === config.packId) || AUCTION_PACKS[0];
+  const isNative = Capacitor.isNativePlatform();
 
   container.innerHTML = `
     <main class="screen home-screen" id="home-screen">
@@ -22,15 +27,35 @@ export function renderHomeView(container, config, handlers) {
             <p class="brand-sub">Çok Kategorili Müzayede Oyunu</p>
           </div>
         </div>
-        <button
-          id="toggle-sound-home"
-          class="icon-btn"
-          type="button"
-          aria-label="${config.soundEnabled ? 'Sesi kapat' : 'Sesi aç'}"
-          title="${config.soundEnabled ? 'Ses açık' : 'Ses kapalı'}"
-        >
-          ${config.soundEnabled ? ICONS.soundOn : ICONS.soundOff}
-        </button>
+        <div style="display:flex;align-items:center;gap:6px;">
+          ${
+            isNative
+              ? ''
+              : `
+          <a
+            id="download-apk-link"
+            class="icon-btn"
+            href="${APK_DOWNLOAD_URL}"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Android APK indir"
+            title="Android APK İndir"
+            style="color:var(--emerald-bright);border-color:rgba(59,196,125,0.4);"
+          >
+            ${ICONS.download}
+          </a>
+          `
+          }
+          <button
+            id="toggle-sound-home"
+            class="icon-btn"
+            type="button"
+            aria-label="${config.soundEnabled ? 'Sesi kapat' : 'Sesi aç'}"
+            title="${config.soundEnabled ? 'Ses açık' : 'Ses kapalı'}"
+          >
+            ${config.soundEnabled ? ICONS.soundOn : ICONS.soundOff}
+          </button>
+        </div>
       </header>
 
       <section class="hero-block" aria-label="Oyun kuralları özeti">

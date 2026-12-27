@@ -1,8 +1,10 @@
 import {
+  canPlayerAffordAnyBid,
   evaluateBid,
   getNextBidAmounts,
   getReserveLock,
   isDualLandscapeMode,
+  isPlayerDone,
 } from '../game/engine.js';
 import { fetchPlayerPortrait } from '../services/sportsdb.js';
 import {
@@ -33,10 +35,14 @@ function getPlayerSpent(player) {
 function getStatusInfo(state, player, lock) {
   const isLeading = state.highestBidderId === player.id;
   const isPassed = state.passedIds.includes(player.id);
-  const isDone = lock.slotsLeft === 0;
+  const isSquadFull = lock.slotsLeft === 0;
+  const outOfFunds = !lock.unlimited && !canPlayerAffordAnyBid(player, state.pack);
 
-  if (isDone) {
+  if (isSquadFull) {
     return { cls: 'ok', html: `${ICONS.check} Kadro Tamam` };
+  }
+  if (outOfFunds) {
+    return { cls: '', html: 'Bakiye bitti' };
   }
   if (isLeading) {
     return { cls: 'lead', html: 'En yüksek pey' };
@@ -50,7 +56,7 @@ function getStatusInfo(state, player, lock) {
   if (lock.unlimited) {
     return { cls: 'unlimited', html: '∞ Limitsiz' };
   }
-  return { cls: '', html: `${ICONS.lock} Kilit ${lock.reserveAmount.toFixed(2)}` };
+  return { cls: 'ok', html: 'Hazır' };
 }
 
 export function renderAuctionView(container, state, config, handlers) {
@@ -93,7 +99,7 @@ function buildDualPanelHtml(player, side, pack) {
   const initialMetric = pack.unlimitedBudget
     ? 'Harcanan: <strong>0.00 TL</strong>'
     : `Bakiye: <strong>${formatTL(pack.startingBudget)}</strong>`;
-  const initialStatus = pack.unlimitedBudget ? '∞ Limitsiz' : `${ICONS.lock} Kilit`;
+  const initialStatus = pack.unlimitedBudget ? '∞ Limitsiz' : 'Hazır';
 
   return `
     <aside class="dual-panel dual-panel-${side}" data-dual-panel="${player.id}" aria-label="${player.name} teklif paneli">
@@ -245,7 +251,7 @@ function updateDualPanels(container, state) {
     const lock = getReserveLock(player, state.pack);
     const isLeading = state.highestBidderId === player.id;
     const isPassed = state.passedIds.includes(player.id);
-    const isDone = lock.slotsLeft === 0;
+    const isDone = isPlayerDone(player, state.pack);
 
     panel.classList.toggle('is-leading', isLeading);
     panel.classList.toggle('is-passed', isPassed && !isDone);
@@ -298,7 +304,7 @@ function updateDualPanels(container, state) {
       state.phase === 'bidding' &&
       !isLeading &&
       !isPassed &&
-      lock.slotsLeft > 0;
+      !isDone;
 
     if (passBtn) passBtn.disabled = !canPass;
     if (passSub) {
@@ -307,7 +313,7 @@ function updateDualPanels(container, state) {
         : isPassed
           ? 'Geçildi'
           : isDone
-            ? 'Tamam'
+            ? lock.slotsLeft === 0 ? 'Tamam' : 'Bakiye bitti'
             : 'Turu bırak';
     }
   });
@@ -448,7 +454,7 @@ function updatePlayersStrip(container, state) {
       const lock = getReserveLock(p, state.pack);
       const isLeading = state.highestBidderId === p.id;
       const isPassed = state.passedIds.includes(p.id);
-      const isDone = lock.slotsLeft === 0;
+      const isDone = isPlayerDone(p, state.pack);
       const isFocused = state.mode.humans > 1 && p.id === state.activeHumanId;
       const status = getStatusInfo(state, p, lock);
       const spent = getPlayerSpent(p);
@@ -485,15 +491,16 @@ function updateStandardDock(container, state) {
   if (!topEl || !controlsEl || !ffEl) return;
 
   const humans = state.players.filter((p) => p.isHuman);
-  const allHumansDone = humans.every((h) => h.squad.length >= state.pack.squadSize);
+  const allHumansDone = humans.every((h) => isPlayerDone(h, state.pack));
 
-  if (allHumansDone && state.players.some((p) => p.squad.length < state.pack.squadSize)) {
+  if (allHumansDone && state.players.some((p) => !isPlayerDone(p, state.pack))) {
     topEl.innerHTML = '';
     controlsEl.classList.add('hidden');
     ffEl.classList.remove('hidden');
+    const finishedSquad = humans.every((h) => h.squad.length >= state.pack.squadSize);
     ffEl.innerHTML = `
       <div class="fast-forward-bar">
-        <span>Kadron hazır! Botlar tamamlıyor...</span>
+        <span>${finishedSquad ? 'Kadron hazır! Botlar tamamlıyor...' : 'Bakiyen bitti! Botlar tamamlıyor...'}</span>
         <button type="button" id="fast-forward-btn" class="btn-mini-gold">
           ${ICONS.fastForward}
           <span>Kalanı Bitir</span>
@@ -540,7 +547,7 @@ function updateStandardDock(container, state) {
       ? `<span class="gk-alert">Son boş yer! Sadece KL (Kaleci) alabilirsin.</span>`
       : lock.unlimited
         ? `<span>Kalan yer: <strong>${lock.slotsLeft}</strong></span><span>Bütçe: <strong>Limitsiz (∞)</strong></span>`
-        : `<span>Kalan yer: <strong>${lock.slotsLeft}</strong> · Min kilit: <strong>${lock.reserveAmount.toFixed(2)} TL</strong></span><span>Max pey: <strong>${lock.maxBid.toFixed(2)} TL</strong></span>`;
+        : `<span>Kalan yer: <strong>${lock.slotsLeft}</strong></span><span>Bakiye: <strong>${formatTL(activePlayer.balance ?? 0)}</strong></span>`;
 
   topEl.innerHTML = `${switcherHtml}<div class="lock-info-bar">${infoText}</div>`;
   topEl.querySelectorAll('[data-switch-human]').forEach((btn) => {
@@ -570,7 +577,7 @@ function updateStandardDock(container, state) {
     state.phase === 'bidding' &&
     state.highestBidderId !== activePlayer.id &&
     !state.passedIds.includes(activePlayer.id) &&
-    lock.slotsLeft > 0;
+    !isPlayerDone(activePlayer, state.pack);
 
   const passBtn = controlsEl.querySelector('#pass-btn');
   const passSub = controlsEl.querySelector('#pass-btn-sub');

@@ -122,9 +122,19 @@ export function countPosition(squad, pos) {
 }
 
 /**
- * Kalan boş yer sayısı kadar minimum bakiye kilidini hesaplar.
- * Örn: 3 boş yer varsa, şu anki oyuncuyu kazanırsa 2 boş yer kalır -> min kilit = 2 * 0.50 = 1.00 TL.
+ * Kalan kadro yeri ve kullanılabilir maksimum teklif bilgisini hesaplar.
+ * Rezerv kilidi kaldırılmıştır: oyuncu kalan bakiyesinin tamamını teklif edebilir.
  */
+export function canPlayerAffordAnyBid(player, pack) {
+  if (pack.unlimitedBudget) return true;
+  return (player.balance ?? 0) + 0.0001 >= (pack.minStep || 0.5);
+}
+
+export function isPlayerDone(player, pack) {
+  if (player.squad.length >= pack.squadSize) return true;
+  return !canPlayerAffordAnyBid(player, pack);
+}
+
 export function getReserveLock(player, pack) {
   const slotsLeft = Math.max(0, pack.squadSize - player.squad.length);
   const slotsAfter = Math.max(0, slotsLeft - 1);
@@ -143,13 +153,12 @@ export function getReserveLock(player, pack) {
     };
   }
 
-  const reserveAmount = roundMoney(slotsAfter * pack.minStep);
-  const maxBid = slotsLeft === 0 ? 0 : Math.max(0, roundMoney((player.balance ?? 0) - reserveAmount));
+  const maxBid = slotsLeft === 0 ? 0 : Math.max(0, roundMoney(player.balance ?? 0));
 
   return {
     slotsLeft,
     slotsAfter,
-    reserveAmount,
+    reserveAmount: 0,
     maxBid,
     unlimited: false,
     needsGK,
@@ -177,6 +186,7 @@ export function canPlayerParticipateInLot(state, player) {
   if (!state.currentLot) return false;
   const lock = getReserveLock(player, state.pack);
   if (lock.slotsLeft === 0) return false;
+  if (!canPlayerAffordAnyBid(player, state.pack)) return false;
   if (lock.mustBuyGKNow && state.currentLot.pos !== 'KL') return false;
   if (state.passedIds.includes(player.id)) return false;
   return true;
@@ -189,6 +199,9 @@ export function evaluateBid(state, player, amount) {
   }
   if (lock.slotsLeft === 0) {
     return { allowed: false, reason: 'Kadro dolu (11/11)', code: 'FULL' };
+  }
+  if (!canPlayerAffordAnyBid(player, state.pack)) {
+    return { allowed: false, reason: 'Bakiye bitti', code: 'NO_FUNDS' };
   }
   if (lock.mustBuyGKNow && state.currentLot.pos !== 'KL') {
     return { allowed: false, reason: 'Son slot: KL zorunlu!', code: 'NEED_GK' };
@@ -227,13 +240,6 @@ export function evaluateBid(state, player, amount) {
   if (cleanAmount > (player.balance ?? 0) + 0.0001) {
     return { allowed: false, reason: 'Bakiye yetersiz', code: 'NO_FUNDS' };
   }
-  if (cleanAmount > lock.maxBid + 0.0001) {
-    return {
-      allowed: false,
-      reason: `Kilitli · Max ${lock.maxBid.toFixed(2)} TL`,
-      code: 'LOCKED',
-    };
-  }
   return { allowed: true, reason: '', code: 'OK' };
 }
 
@@ -249,7 +255,7 @@ export function getEligibleBidders(state) {
 }
 
 export function allPlayersComplete(state) {
-  return state.players.every((p) => p.squad.length >= state.pack.squadSize);
+  return state.players.every((p) => isPlayerDone(p, state.pack));
 }
 
 export function pickNextLot(state) {
@@ -276,11 +282,11 @@ export function pickNextLot(state) {
   // Zorunlu kaleci kilitlenmesini önlemek için akıllı çekiliş
   const criticalGK = state.players.some((p) => {
     const lock = getReserveLock(p, state.pack);
-    return lock.needsGK && lock.slotsLeft > 0 && lock.slotsLeft <= 2;
+    return !isPlayerDone(p, state.pack) && lock.needsGK && lock.slotsLeft > 0 && lock.slotsLeft <= 2;
   });
   const urgentGK = state.players.some((p) => {
     const lock = getReserveLock(p, state.pack);
-    return lock.needsGK && lock.slotsLeft > 0 && lock.slotsLeft <= 4;
+    return !isPlayerDone(p, state.pack) && lock.needsGK && lock.slotsLeft > 0 && lock.slotsLeft <= 4;
   });
 
   let pickedIndex = -1;
@@ -312,10 +318,10 @@ export function pickNextLot(state) {
   state.lastSoldInfo = null;
   state.feed = [{ type: 'lot', text: `Tur #${state.roundNumber}: ${lot.name} (${lot.pos}) sahnede!` }];
 
-  // Kaleci zorunluluğu olan veya kadrosu dolu olan oyuncuları otomatik pas işaretle
+  // Kaleci zorunluluğu olan, kadrosu dolu olan veya bakiyesi biten oyuncuları otomatik pas işaretle
   for (const p of state.players) {
     const lock = getReserveLock(p, state.pack);
-    if (lock.slotsLeft === 0 || (lock.mustBuyGKNow && lot.pos !== 'KL')) {
+    if (isPlayerDone(p, state.pack) || (lock.mustBuyGKNow && lot.pos !== 'KL')) {
       state.passedIds.push(p.id);
     }
   }

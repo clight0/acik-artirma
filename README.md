@@ -4,7 +4,7 @@ Mobil öncelikli (dikey / portrait), çok kategorili canlı **açık artırma ve
 
 ## İndir (Android APK)
 
-- **Son Sürüm APK:** [acik-artirma.apk indir](https://github.com/clight0/acik-artirma/releases/latest/download/acik-artirma.apk)
+- **Son Sürüm APK:** [En son sürümü indir (GitHub Releases)](https://github.com/clight0/acik-artirma/releases/latest) (`acik-artirma-vX.Y.Z.apk`)
 - **Tüm Sürümler:** [GitHub Releases](https://github.com/clight0/acik-artirma/releases)
 
 > Kurulum: APK dosyasını Android telefonunuza indirdikten sonra dokunarak kurun. İlk kurulumda tarayıcı/dosya yöneticisi için *"Bilinmeyen uygulamalara izin ver"* onayını vermeniz gerekebilir.

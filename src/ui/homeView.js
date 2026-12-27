@@ -1,10 +1,10 @@
 import { Capacitor } from '@capacitor/core';
 import { AUCTION_PACKS } from '../data/packs.js';
 import { GAME_MODES } from '../game/engine.js';
+import { version } from '../../package.json';
 import { ICONS } from './icons.js';
 
-const APK_DOWNLOAD_URL =
-  'https://github.com/clight0/acik-artirma/releases/latest/download/acik-artirma.apk';
+const APK_DOWNLOAD_URL = `https://github.com/clight0/acik-artirma/releases/download/v${version}/acik-artirma-v${version}.apk`;
 
 function getPackIcon(id) {
   if (id === 'football') return ICONS.ball;

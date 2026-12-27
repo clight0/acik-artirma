@@ -18,7 +18,7 @@ Mobil öncelikli (dikey / portrait), çok kategorili canlı **açık artırma ve
   - **4'lü Masa (4 Kişi):** Siz + 3 farklı stile sahip bot
   - **4'lü Aynı Cihaz (4 Kişi):** 4 arkadaş Pass & Play
 - **Esnek Müzayede Kuralları:**
-  - **Para limiti yok:** Rezerv kilidi ve bütçe sınırı kaldırılmıştır. Hızlı artış butonlarıyla (`+0.50`, `+1`, `+5`, `+10`) veya özel tutar yazarak istediğiniz fiyatı verebilirsiniz (ör. Barış Alper'e direkt `10 TL`).
+  - **Para limiti yok:** Rezerv kilidi ve bütçe sınırı kaldırılmıştır. Hızlı artış butonlarıyla (`+0.50`, `+1`, `+3`, `+5`) üst üste istediğiniz kadar teklif verebilirsiniz.
   - **Süre kısıtlaması yok:** Tur baskısı olmadan istediğiniz kadar düşünüp teklif verebilir, diğer taraf `PAS` geçtiğinde veya `Sat` tokmak butonuna basıldığında oyuncu satılır.
   - **11 Kişilik Kadro & Zorunlu Kaleci:** Her oyuncu en az `1 KL` olmak üzere 11 oyuncu alır.
 - **Ücretsiz API + Çevrimdışı Öncelikli:**

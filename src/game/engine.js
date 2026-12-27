@@ -160,7 +160,7 @@ export function getReserveLock(player, pack) {
 export function getNextBidAmounts(state) {
   const minStep = state.pack.minStep || 0.5;
   const majorStep = state.pack.majorStep || 1.0;
-  const steps = Array.isArray(state.pack.quickSteps) ? state.pack.quickSteps : [minStep, majorStep, 5, 10];
+  const steps = Array.isArray(state.pack.quickSteps) ? state.pack.quickSteps : [minStep, majorStep, 3, 5];
   const base = state.highestBidderId && state.currentBid > 0 ? state.currentBid : 0;
 
   return {
@@ -194,7 +194,7 @@ export function evaluateBid(state, player, amount) {
     return { allowed: false, reason: 'Son slot: KL zorunlu!', code: 'NEED_GK' };
   }
   if (state.highestBidderId === player.id) {
-    return { allowed: false, reason: 'En yüksek pey sizde', code: 'LEADING' };
+    return { allowed: false, reason: 'Sizde', code: 'LEADING' };
   }
   if (state.passedIds.includes(player.id)) {
     return { allowed: false, reason: 'Bu tur pas geçtiniz', code: 'PASSED' };

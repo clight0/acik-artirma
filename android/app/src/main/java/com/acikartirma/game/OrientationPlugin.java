@@ -18,17 +18,21 @@ public class OrientationPlugin extends Plugin {
             call.reject("Activity unavailable");
             return;
         }
-        activity.runOnUiThread(() -> {
-            if ("landscape".equalsIgnoreCase(mode)) {
-                activity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
-            } else if ("portrait".equalsIgnoreCase(mode)) {
-                activity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
-            } else {
-                activity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
-            }
-            JSObject ret = new JSObject();
-            ret.put("mode", mode);
-            call.resolve(ret);
-        });
+        if (activity instanceof MainActivity) {
+            ((MainActivity) activity).setOrientationMode(mode);
+        } else {
+            activity.runOnUiThread(() -> {
+                if ("landscape".equalsIgnoreCase(mode)) {
+                    activity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+                } else if ("portrait".equalsIgnoreCase(mode)) {
+                    activity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+                } else {
+                    activity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+                }
+            });
+        }
+        JSObject ret = new JSObject();
+        ret.put("mode", mode);
+        call.resolve(ret);
     }
 }

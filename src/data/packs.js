@@ -19,7 +19,7 @@ export const AUCTION_PACKS = [
     noTimeLimit: true,
     minStep: 0.5,
     majorStep: 1.0,
-    quickSteps: [0.5, 1.0, 5.0, 10.0],
+    quickSteps: [0.5, 1.0, 3.0, 5.0],
     roundSeconds: 0,
     antiSnipeSeconds: 0,
     currencySymbol: 'TL',

@@ -30,47 +30,6 @@ function getPlayerSpent(player) {
   return player.squad.reduce((acc, p) => acc + (p.paid || 0), 0);
 }
 
-function parseCustomAmount(rawValue) {
-  const normalized = String(rawValue || '').trim().replace(',', '.');
-  if (!normalized) return NaN;
-  const num = Number(normalized);
-  return Number.isFinite(num) ? Math.round((num + Number.EPSILON) * 100) / 100 : NaN;
-}
-
-function showInputFeedback(container, selector, message) {
-  const el = container.querySelector(selector);
-  if (!el) return;
-  el.textContent = message;
-  el.classList.add('show');
-  clearTimeout(el._hideTimer);
-  el._hideTimer = setTimeout(() => {
-    el.classList.remove('show');
-  }, 1800);
-}
-
-function submitCustomBid(container, playerId, inputEl, feedbackSelector) {
-  if (!latestState || !latestHandlers || !inputEl) return;
-  const player = latestState.players.find((p) => p.id === playerId);
-  if (!player) return;
-
-  const amount = parseCustomAmount(inputEl.value);
-  if (!Number.isFinite(amount) || amount <= 0) {
-    showInputFeedback(container, feedbackSelector, 'Geçerli bir tutar girin');
-    inputEl.focus();
-    return;
-  }
-
-  const check = evaluateBid(latestState, player, amount);
-  if (!check.allowed) {
-    showInputFeedback(container, feedbackSelector, check.reason);
-    return;
-  }
-
-  inputEl.value = '';
-  inputEl.blur();
-  latestHandlers.onBid(playerId, amount, amount >= 5);
-}
-
 function getStatusInfo(state, player, lock) {
   const isLeading = state.highestBidderId === player.id;
   const isPassed = state.passedIds.includes(player.id);
@@ -107,10 +66,6 @@ export function renderAuctionView(container, state, config, handlers) {
     if (currentRenderedLotRound !== state.roundNumber && state.currentLot) {
       renderLotCard(container, state, config);
       currentRenderedLotRound = state.roundNumber;
-      // Yeni turda özel tutar alanlarını temizle
-      container.querySelectorAll('.custom-bid-input').forEach((inp) => {
-        inp.value = '';
-      });
     }
     updateLotStamp(container, state);
     updateBidDisplay(container, state);
@@ -122,8 +77,6 @@ export function renderAuctionView(container, state, config, handlers) {
     if (currentRenderedLotRound !== state.roundNumber && state.currentLot) {
       renderLotCard(container, state, config);
       currentRenderedLotRound = state.roundNumber;
-      const inp = container.querySelector('#std-custom-input');
-      if (inp) inp.value = '';
     }
     updateLotStamp(container, state);
     updateTimerUI(container, state);
@@ -170,23 +123,6 @@ function buildDualPanelHtml(player, side) {
           )
           .join('')}
       </div>
-
-      <form class="dual-custom-form" data-dual-custom-form="${player.id}" autocomplete="off">
-        <input
-          type="number"
-          inputmode="decimal"
-          step="any"
-          min="0.01"
-          class="custom-bid-input"
-          data-custom-input="${player.id}"
-          placeholder="Örn: 10"
-          aria-label="${player.name} özel teklif tutarı"
-        />
-        <button type="submit" class="custom-bid-submit" data-custom-submit="${player.id}">
-          VER
-        </button>
-      </form>
-      <div class="custom-feedback" data-custom-feedback="${player.id}" role="alert"></div>
 
       <button
         type="button"
@@ -267,15 +203,6 @@ function ensureDualShell(container, state, layoutKind) {
     });
   });
 
-  container.querySelectorAll('[data-dual-custom-form]').forEach((form) => {
-    form.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const pid = form.dataset.dualCustomForm;
-      const inputEl = form.querySelector(`[data-custom-input="${pid}"]`);
-      submitCustomBid(container, pid, inputEl, `[data-custom-feedback="${pid}"]`);
-    });
-  });
-
   container.querySelectorAll('[data-dual-pass]').forEach((btn) => {
     btn.addEventListener('click', () => {
       latestHandlers?.onPass(btn.dataset.dualPass);
@@ -332,7 +259,7 @@ function updateDualPanels(container, state) {
       statusEl.innerHTML = info.html;
     }
 
-    // 4 hızlı teklif butonu
+    // 4 hızlı teklif butonu (0.50 / 1 / 3 / 5 TL)
     panel.querySelectorAll('[data-dual-bid-idx]').forEach((btn) => {
       const idx = Number(btn.dataset.dualBidIdx);
       const opt = quickOptions[idx];
@@ -351,19 +278,6 @@ function updateDualPanels(container, state) {
           : check.reason;
       }
     });
-
-    // Özel teklif input / buton disabled durumu (focus bozmadan)
-    const customInput = panel.querySelector(`[data-custom-input="${player.id}"]`);
-    const customSubmit = panel.querySelector(`[data-custom-submit="${player.id}"]`);
-    const canCustomBid =
-      state.phase === 'bidding' &&
-      !isLeading &&
-      !isPassed &&
-      !isDone &&
-      !(lock.mustBuyGKNow && state.currentLot?.pos !== 'KL');
-
-    if (customInput) customInput.disabled = !canCustomBid;
-    if (customSubmit) customSubmit.disabled = !canCustomBid;
 
     // PAS butonu
     const passBtn = panel.querySelector(`[data-dual-pass="${player.id}"]`);
@@ -432,7 +346,7 @@ function ensureStandardShell(container, state, layoutKind) {
           </div>
           ${
             state.pack.noTimeLimit
-              ? `<div class="unlimited-meta-bar">Süre kısıtlaması yok · İstediğin tutarı teklif et</div>`
+              ? `<div class="unlimited-meta-bar">Süre &amp; bütçe kısıtlaması yok</div>`
               : `<div class="timer-track"><div class="timer-fill" id="timer-fill"></div></div>`
           }
         </div>
@@ -442,7 +356,7 @@ function ensureStandardShell(container, state, layoutKind) {
 
       <section class="action-dock" id="action-dock" aria-label="Teklif verme kontrolleri">
         <div id="dock-dynamic-top"></div>
-        <div id="dock-controls">
+        <div id="dock-controls" class="std-controls-wrap">
           <div class="std-quick-grid" id="std-quick-grid">
             ${[0, 1, 2, 3]
               .map(
@@ -460,27 +374,10 @@ function ensureStandardShell(container, state, layoutKind) {
               .join('')}
           </div>
 
-          <div class="std-bottom-row">
-            <form class="std-custom-form" id="std-custom-form" autocomplete="off">
-              <input
-                type="number"
-                inputmode="decimal"
-                step="any"
-                min="0.01"
-                id="std-custom-input"
-                class="custom-bid-input"
-                placeholder="Örn: 10 TL"
-                aria-label="Özel teklif tutarı"
-              />
-              <button type="submit" id="std-custom-submit" class="custom-bid-submit">VER</button>
-            </form>
-
-            <button type="button" id="pass-btn" class="bid-btn bid-btn-pass std-pass-btn">
-              <span class="bid-btn-step">PAS</span>
-              <span class="bid-btn-sub" id="pass-btn-sub">Turu bırak</span>
-            </button>
-          </div>
-          <div class="custom-feedback" id="std-custom-feedback" role="alert"></div>
+          <button type="button" id="pass-btn" class="bid-btn bid-btn-pass std-pass-btn-full">
+            <span class="bid-btn-step">PAS</span>
+            <span class="bid-btn-sub" id="pass-btn-sub">Turu bırak</span>
+          </button>
         </div>
         <div id="dock-fast-forward" class="hidden"></div>
       </section>
@@ -501,14 +398,6 @@ function ensureStandardShell(container, state, layoutKind) {
       if (!opt) return;
       latestHandlers.onBid(activePlayer.id, opt.amount, opt.step >= 1);
     });
-  });
-
-  container.querySelector('#std-custom-form')?.addEventListener('submit', (e) => {
-    e.preventDefault();
-    if (!latestState) return;
-    const activePlayer = getActiveHuman(latestState);
-    const inputEl = container.querySelector('#std-custom-input');
-    submitCustomBid(container, activePlayer.id, inputEl, '#std-custom-feedback');
   });
 
   container.querySelector('#pass-btn')?.addEventListener('click', () => {
@@ -664,18 +553,6 @@ function updateStandardDock(container, state) {
         : check.reason;
     }
   });
-
-  const canCustomBid =
-    state.phase === 'bidding' &&
-    state.highestBidderId !== activePlayer.id &&
-    !state.passedIds.includes(activePlayer.id) &&
-    lock.slotsLeft > 0 &&
-    !(lock.mustBuyGKNow && state.currentLot?.pos !== 'KL');
-
-  const inputEl = controlsEl.querySelector('#std-custom-input');
-  const submitEl = controlsEl.querySelector('#std-custom-submit');
-  if (inputEl) inputEl.disabled = !canCustomBid;
-  if (submitEl) submitEl.disabled = !canCustomBid;
 
   const canPass =
     state.phase === 'bidding' &&

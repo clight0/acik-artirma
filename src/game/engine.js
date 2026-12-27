@@ -131,8 +131,7 @@ export function canPlayerAffordAnyBid(player, pack) {
 }
 
 export function isPlayerDone(player, pack) {
-  if (player.squad.length >= pack.squadSize) return true;
-  return !canPlayerAffordAnyBid(player, pack);
+  return player.squad.length >= pack.squadSize;
 }
 
 export function getReserveLock(player, pack) {
@@ -318,10 +317,15 @@ export function pickNextLot(state) {
   state.lastSoldInfo = null;
   state.feed = [{ type: 'lot', text: `Tur #${state.roundNumber}: ${lot.name} (${lot.pos}) sahnede!` }];
 
-  // Kaleci zorunluluğu olan, kadrosu dolu olan veya bakiyesi biten oyuncuları otomatik pas işaretle
+  // Kaleci zorunluluğu olan, kadrosu dolu olan veya bakiyesi yetersiz oyuncuları ücretli turdan otomatik pas işaretle
+  // (Bakiyesi bitenler, teklif gelmeyen / AI kadrosu dolduktan sonraki kartları bedelsiz alır.)
   for (const p of state.players) {
     const lock = getReserveLock(p, state.pack);
-    if (isPlayerDone(p, state.pack) || (lock.mustBuyGKNow && lot.pos !== 'KL')) {
+    if (
+      isPlayerDone(p, state.pack) ||
+      !canPlayerAffordAnyBid(p, state.pack) ||
+      (lock.mustBuyGKNow && lot.pos !== 'KL')
+    ) {
       state.passedIds.push(p.id);
     }
   }
@@ -411,6 +415,7 @@ export function applyBid(state, playerId, amount) {
         p.id !== playerId &&
         !state.passedIds.includes(p.id) &&
         !isPlayerDone(p, state.pack) &&
+        canPlayerAffordAnyBid(p, state.pack) &&
         (p.balance ?? 0) + 0.0001 < minReq
     );
     if (outpriced.length > 0) {
@@ -452,6 +457,31 @@ export function applyPass(state, playerId) {
   return { ok: true, roundFinished };
 }
 
+function pickFreeRecipient(state, lot) {
+  const candidates = state.players.filter((p) => {
+    if (p.squad.length >= state.pack.squadSize) return false;
+    if (canPlayerAffordAnyBid(p, state.pack)) return false;
+    const lock = getReserveLock(p, state.pack);
+    if (lock.mustBuyGKNow && lot.pos !== 'KL') return false;
+    return true;
+  });
+  if (candidates.length === 0) return null;
+
+  candidates.sort((a, b) => {
+    if (lot.pos === 'KL') {
+      const aNeeds = getReserveLock(a, state.pack).needsGK ? 1 : 0;
+      const bNeeds = getReserveLock(b, state.pack).needsGK ? 1 : 0;
+      if (aNeeds !== bNeeds) return bNeeds - aNeeds;
+    }
+    // En az oyuncusu olan önce tamamlanır; eşitlikte insan oyuncu önceliklidir.
+    const diff = a.squad.length - b.squad.length;
+    if (diff !== 0) return diff;
+    return (b.isHuman ? 1 : 0) - (a.isHuman ? 1 : 0);
+  });
+
+  return candidates[0];
+}
+
 export function settleCurrentLot(state) {
   if (!state.currentLot) return { outcome: 'none' };
 
@@ -471,6 +501,7 @@ export function settleCurrentLot(state) {
       winnerName: winner.name,
       winnerColor: winner.color,
       paid,
+      isFree: false,
     };
     state.phase = 'sold';
     state.feed.unshift({
@@ -483,7 +514,31 @@ export function settleCurrentLot(state) {
     return { outcome: 'sold', info: state.lastSoldInfo };
   }
 
-  // Kimse pey vermediyse
+  // Kimse pey vermediyse: bakiyesi bitip kadrosu eksik kalan oyuncuya bedelsiz (0.00 TL) ver
+  const freeWinner = pickFreeRecipient(state, state.currentLot);
+  if (freeWinner) {
+    const acquired = { ...state.currentLot, paid: 0 };
+    freeWinner.squad.push(acquired);
+    state.lastSoldInfo = {
+      item: acquired,
+      winnerId: freeWinner.id,
+      winnerName: freeWinner.name,
+      winnerColor: freeWinner.color,
+      paid: 0,
+      isFree: true,
+    };
+    state.phase = 'sold';
+    state.feed.unshift({
+      type: 'sold',
+      playerColor: freeWinner.color,
+      text: `BEDELSİZ! ${freeWinner.name} → ${acquired.name} (0.00 TL)`,
+    });
+    state.feed = state.feed.slice(0, 6);
+
+    return { outcome: 'sold', info: state.lastSoldInfo };
+  }
+
+  // Kimse pey vermediyse ve bedelsiz alıcı da yoksa
   state.unsoldPool.push(state.currentLot);
   state.lastSoldInfo = {
     item: state.currentLot,

@@ -8,6 +8,7 @@ import {
   applyBid,
   applyPass,
   createGameState,
+  getEligibleBidders,
   isDualLandscapeMode,
   pickNextLot,
   settleCurrentLot,
@@ -211,6 +212,16 @@ function startNextRound() {
 
   lastWholeSecond = gameState.timeLeft !== null ? Math.ceil(gameState.timeLeft) : 0;
   renderCurrentAuction();
+
+  // Ücretli teklif verebilecek kimse kalmadıysa (ör. AI kadrosu doldu veya herkesin bakiyesi bitti),
+  // kartı kısa bir beklemenin ardından bedelsiz (0.00 TL) olarak eksik kadroya ata.
+  if (getEligibleBidders(gameState).length === 0) {
+    settleTimeout = setTimeout(() => {
+      finishCurrentLot();
+    }, 450);
+    return;
+  }
+
   if (!gameState.pack.noTimeLimit) {
     startCountdownLoop();
   }
@@ -316,7 +327,7 @@ function finishCurrentLot() {
 
   renderCurrentAuction();
 
-  const waitMs = settled.outcome === 'sold' ? 1450 : 950;
+  const waitMs = settled.outcome === 'sold' ? (settled.info?.isFree ? 750 : 1450) : 950;
   settleTimeout = setTimeout(() => {
     startNextRound();
   }, waitMs);
@@ -326,7 +337,7 @@ function fastForwardRemainingRounds() {
   if (!gameState) return;
   clearTimers();
 
-  let safety = 120;
+  let safety = 200;
   while (!allPlayersComplete(gameState) && safety > 0) {
     safety -= 1;
     const lot = pickNextLot(gameState);

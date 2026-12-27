@@ -42,7 +42,7 @@ function getStatusInfo(state, player, lock) {
     return { cls: 'ok', html: `${ICONS.check} Kadro Tamam` };
   }
   if (outOfFunds) {
-    return { cls: '', html: 'Bakiye bitti' };
+    return { cls: '', html: 'Bedelsiz sıra' };
   }
   if (isLeading) {
     return { cls: 'lead', html: 'En yüksek pey' };
@@ -306,21 +306,25 @@ function updateDualPanels(container, state) {
     // PAS butonu
     const passBtn = panel.querySelector(`[data-dual-pass="${player.id}"]`);
     const passSub = panel.querySelector('[data-dp-pass-sub]');
+    const outOfFunds = !lock.unlimited && !canPlayerAffordAnyBid(player, state.pack);
     const canPass =
       state.phase === 'bidding' &&
       !isLeading &&
       !isPassed &&
-      !isDone;
+      !isDone &&
+      !outOfFunds;
 
     if (passBtn) passBtn.disabled = !canPass;
     if (passSub) {
       passSub.textContent = isLeading
         ? 'Lider'
-        : isPassed
-          ? 'Geçildi'
-          : isDone
-            ? lock.slotsLeft === 0 ? 'Tamam' : 'Bakiye bitti'
-            : 'Turu bırak';
+        : isDone
+          ? 'Tamam'
+          : outOfFunds
+            ? 'Bedelsiz'
+            : isPassed
+              ? 'Geçildi'
+              : 'Turu bırak';
     }
   });
 }
@@ -497,16 +501,18 @@ function updateStandardDock(container, state) {
   if (!topEl || !controlsEl || !ffEl) return;
 
   const humans = state.players.filter((p) => p.isHuman);
-  const allHumansDone = humans.every((h) => isPlayerDone(h, state.pack));
+  const allHumansOutOfPaidPlay = humans.every(
+    (h) => isPlayerDone(h, state.pack) || !canPlayerAffordAnyBid(h, state.pack)
+  );
 
-  if (allHumansDone && state.players.some((p) => !isPlayerDone(p, state.pack))) {
+  if (allHumansOutOfPaidPlay && state.players.some((p) => !isPlayerDone(p, state.pack))) {
     topEl.innerHTML = '';
     controlsEl.classList.add('hidden');
     ffEl.classList.remove('hidden');
     const finishedSquad = humans.every((h) => h.squad.length >= state.pack.squadSize);
     ffEl.innerHTML = `
       <div class="fast-forward-bar">
-        <span>${finishedSquad ? 'Kadron hazır! Botlar tamamlıyor...' : 'Bakiyen bitti! Botlar tamamlıyor...'}</span>
+        <span>${finishedSquad ? 'Kadron hazır! Botlar tamamlıyor...' : 'Bakiyen bitti! Kalanlar bedelsiz eklenecek...'}</span>
         <button type="button" id="fast-forward-btn" class="btn-mini-gold">
           ${ICONS.fastForward}
           <span>Kalanı Bitir</span>
@@ -676,7 +682,7 @@ function updateLotStamp(container, state) {
     const info = state.lastSoldInfo;
     anchor.innerHTML = `
       <div class="lot-stamp" style="border-color:${info.winnerColor};color:${info.winnerColor}">
-        SATILDI!
+        ${info.isFree ? 'BEDELSİZ!' : 'SATILDI!'}
         <small>${info.winnerName} · ${formatTL(info.paid)}</small>
       </div>
     `;

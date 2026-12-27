@@ -1,7 +1,7 @@
 {
   "name": "acik-artirma",
   "private": true,
-  "version": "1.7.0",
+  "version": "1.8.0",
   "description": "Açık Artırma - Mobil öncelikli, çok kategorili açık artırma ve kadro kurma oyunu",
   "type": "module",
   "scripts": {

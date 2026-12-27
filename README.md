@@ -18,7 +18,7 @@ Mobil öncelikli (dikey / portrait), çok kategorili canlı **açık artırma ve
   - **4'lü Masa (4 Kişi):** Siz + 3 farklı stile sahip bot
   - **4'lü Aynı Cihaz (4 Kişi):** 4 arkadaş Pass & Play
 - **Esnek Müzayede Kuralları:**
-  - **Para limiti yok:** Rezerv kilidi ve bütçe sınırı kaldırılmıştır. Hızlı artış butonlarıyla (`+0.50`, `+1`, `+3`, `+5`) üst üste istediğiniz kadar teklif verebilirsiniz.
+  - **20 TL bütçe limiti & rezerv kilidi:** Her oyuncu 20 TL bütçe ile başlar. Kalan boş kadro yeri × `0.50 TL` rezerv olarak kilitlenir, böylece herkes 11 kişilik kadrosunu tamamlayabilir. Hızlı artış butonlarıyla (`+0.50`, `+1`, `+3`, `+5`) teklif verebilirsiniz.
   - **Süre kısıtlaması yok:** Tur baskısı olmadan istediğiniz kadar düşünüp teklif verebilir, diğer taraf `PAS` geçtiğinde veya `Sat` tokmak butonuna basıldığında oyuncu satılır.
   - **11 Kişilik Kadro & Zorunlu Kaleci:** Her oyuncu en az `1 KL` olmak üzere 11 oyuncu alır.
 - **Ücretsiz API + Çevrimdışı Öncelikli:**
@@ -55,7 +55,7 @@ src/
 │   ├── packs.js         # Çok kategorili paket kayıt sistemi
 │   └── football.json    # 72 kişilik yerel futbolcu havuzu
 ├── game/
-│   ├── engine.js        # Kurallar, limitsiz teklif, KL kontrolü, kimya hesabı
+│   ├── engine.js        # Kurallar, 20 TL bütçe limiti, rezerv kilidi, KL kontrolü, kimya hesabı
 │   ├── bot.js           # Akıllı bot değerleme ve teklif motoru
 │   └── simulator.js     # 2'li maç ve 4'lü lig turnuva simülatörü
 ├── services/

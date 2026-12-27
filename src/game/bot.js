@@ -15,16 +15,22 @@ export function computeBotValuation(state, bot, item) {
   const lock = getReserveLock(bot, state.pack);
   if (lock.slotsLeft === 0) return 0;
 
-  // 1) Reytinge göre gerçekçi TL değeri (~0.50 ile ~14 TL arası baz)
+  // 1) Reytinge göre bütçeye ölçekli TL değeri
   const normalized = Math.max(0, (item.rating - 64) / 31); // 0..1
+  const avgBudget =
+    !state.pack.unlimitedBudget && state.pack.squadSize > 0
+      ? state.pack.startingBudget / state.pack.squadSize
+      : 0.92;
+  const budgetScale = state.pack.unlimitedBudget ? 1 : Math.max(1, avgBudget / 0.92);
+
   let valuation = state.pack.unlimitedBudget
     ? 0.55 + Math.pow(normalized, 1.95) * 11.5
-    : 0.45 + Math.pow(normalized, 1.85) * 2.25;
+    : 0.45 + Math.pow(normalized, 1.88) * (2.25 * budgetScale);
 
   // 2) Bütçe limitli modlarda kalan ortalama bütçeye göre ölçekle
   if (!state.pack.unlimitedBudget && bot.balance !== null) {
     const avgPerSlot = lock.slotsLeft > 0 ? bot.balance / lock.slotsLeft : 0;
-    const budgetFactor = Math.max(0.65, Math.min(1.55, avgPerSlot / 0.92));
+    const budgetFactor = Math.max(0.55, Math.min(1.5, avgPerSlot / avgBudget));
     valuation *= budgetFactor;
   }
 
@@ -32,27 +38,31 @@ export function computeBotValuation(state, bot, item) {
   const samePosCount = countPosition(bot.squad, item.pos);
   if (item.pos === 'KL') {
     if (lock.needsGK) {
-      valuation += lock.slotsLeft <= 3 ? (state.pack.unlimitedBudget ? 5.0 : 1.5) : state.pack.unlimitedBudget ? 1.5 : 0.5;
+      valuation += lock.slotsLeft <= 3
+        ? (state.pack.unlimitedBudget ? 5.0 : 1.5 * budgetScale)
+        : state.pack.unlimitedBudget
+          ? 1.5
+          : 0.5 * budgetScale;
     } else if (samePosCount === 1) {
       valuation *= 0.22; // Zaten KL var, ikinciyi çok ucuz değilse alma
     } else {
       valuation = 0; // 2 KL fazlasıyla yeterli
     }
   } else if (item.pos === 'DEF') {
-    if (samePosCount < 3) valuation += state.pack.unlimitedBudget ? 0.9 : 0.25;
+    if (samePosCount < 3) valuation += state.pack.unlimitedBudget ? 0.9 : 0.25 * budgetScale;
     else if (samePosCount >= 5) valuation *= 0.6;
   } else if (item.pos === 'ORT') {
-    if (samePosCount < 3) valuation += state.pack.unlimitedBudget ? 0.85 : 0.22;
+    if (samePosCount < 3) valuation += state.pack.unlimitedBudget ? 0.85 : 0.22 * budgetScale;
     else if (samePosCount >= 5) valuation *= 0.65;
   } else if (item.pos === 'FOR') {
-    if (samePosCount < 2) valuation += state.pack.unlimitedBudget ? 1.2 : 0.32;
+    if (samePosCount < 2) valuation += state.pack.unlimitedBudget ? 1.2 : 0.32 * budgetScale;
     else if (samePosCount >= 4) valuation *= 0.62;
   }
 
   // 4) Kimya bonusu (aynı kulüp / ülke)
   const clubMatch = bot.squad.filter((p) => p.club === item.club).length;
   const countryMatch = bot.squad.filter((p) => p.country === item.country).length;
-  const chemScale = state.pack.unlimitedBudget ? 2.5 : 1;
+  const chemScale = state.pack.unlimitedBudget ? 2.5 : Math.max(1, budgetScale * 0.8);
   valuation += (clubMatch * 0.28 + countryMatch * 0.14) * chemScale;
 
   // 5) Bot kişiliği + ufak rastgelelik

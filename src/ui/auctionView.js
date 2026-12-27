@@ -89,7 +89,12 @@ export function renderAuctionView(container, state, config, handlers) {
    2 KİŞİLİK YATAY (LANDSCAPE) DÜZENİ
    Sol: Oyuncu 1 | Orta: Kart & Fotoğraf | Sağ: Oyuncu 2
    ========================================== */
-function buildDualPanelHtml(player, side) {
+function buildDualPanelHtml(player, side, pack) {
+  const initialMetric = pack.unlimitedBudget
+    ? 'Harcanan: <strong>0.00 TL</strong>'
+    : `Bakiye: <strong>${formatTL(pack.startingBudget)}</strong>`;
+  const initialStatus = pack.unlimitedBudget ? '∞ Limitsiz' : `${ICONS.lock} Kilit`;
+
   return `
     <aside class="dual-panel dual-panel-${side}" data-dual-panel="${player.id}" aria-label="${player.name} teklif paneli">
       <div class="dual-panel-head">
@@ -101,8 +106,8 @@ function buildDualPanelHtml(player, side) {
           <span class="dual-squad-count display-num" data-dp-squad>0/11</span>
         </div>
         <div class="dual-player-meta">
-          <span class="dual-spent" data-dp-spent>Harcanan: <strong>0.00 TL</strong></span>
-          <span class="chip-status" data-dp-status>∞ Limitsiz</span>
+          <span class="dual-spent" data-dp-spent>${initialMetric}</span>
+          <span class="chip-status" data-dp-status>${initialStatus}</span>
         </div>
       </div>
 
@@ -145,6 +150,13 @@ function ensureDualShell(container, state, layoutKind) {
 
   const p1 = state.players[0];
   const p2 = state.players[1];
+  const modePillText = state.pack.unlimitedBudget
+    ? state.pack.noTimeLimit
+      ? 'Süre &amp; Bütçe Limitsiz'
+      : `Bütçe Limitsiz · ${state.pack.roundSeconds}sn`
+    : state.pack.noTimeLimit
+      ? `${state.pack.startingBudget.toFixed(0)} TL Limit · Süresiz`
+      : `${state.pack.startingBudget.toFixed(0)} TL · ${state.pack.roundSeconds}sn`;
 
   container.innerHTML = `
     <main class="screen screen-fixed auction-screen dual-auction-screen" id="dual-auction-screen">
@@ -155,7 +167,7 @@ function ensureDualShell(container, state, layoutKind) {
         <div class="dual-header-center">
           <div class="dual-header-title">
             <span id="auction-round-title">Tur #1</span>
-            <span class="dual-mode-pill">Süre &amp; Bütçe Limitsiz</span>
+            <span class="dual-mode-pill">${modePillText}</span>
           </div>
           <div class="dual-feed-line" id="auction-feed"></div>
         </div>
@@ -171,7 +183,7 @@ function ensureDualShell(container, state, layoutKind) {
       </header>
 
       <section class="dual-arena" aria-label="İki kişilik yatay açık artırma sahnesi">
-        ${buildDualPanelHtml(p1, 'left')}
+        ${buildDualPanelHtml(p1, 'left', state.pack)}
 
         <section class="dual-center" aria-label="Aktif oyuncu kartı ve güncel pey">
           <div id="lot-card-slot" class="dual-lot-slot"></div>
@@ -182,7 +194,7 @@ function ensureDualShell(container, state, layoutKind) {
           </div>
         </section>
 
-        ${buildDualPanelHtml(p2, 'right')}
+        ${buildDualPanelHtml(p2, 'right', state.pack)}
       </section>
     </main>
   `;
@@ -346,7 +358,7 @@ function ensureStandardShell(container, state, layoutKind) {
           </div>
           ${
             state.pack.noTimeLimit
-              ? `<div class="unlimited-meta-bar">Süre &amp; bütçe kısıtlaması yok</div>`
+              ? `<div class="unlimited-meta-bar">${state.pack.unlimitedBudget ? 'Süre &amp; bütçe kısıtlaması yok' : `Süre kısıtlaması yok · ${state.pack.startingBudget.toFixed(0)} TL bütçe limiti`}</div>`
               : `<div class="timer-track"><div class="timer-fill" id="timer-fill"></div></div>`
           }
         </div>

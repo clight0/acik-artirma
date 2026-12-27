@@ -59,9 +59,9 @@ export function renderHomeView(container, config, handlers) {
       </header>
 
       <section class="hero-block" aria-label="Oyun kuralları özeti">
-        <h2 class="hero-heading">Limitsiz Teklif Ver, 11'ini Kur, Sahada Kazan.</h2>
+        <h2 class="hero-heading">${activePack.unlimitedBudget ? "Limitsiz Teklif Ver, 11'ini Kur, Sahada Kazan." : "Bütçeni Yönet, 11'ini Kur, Sahada Kazan."}</h2>
         <p class="hero-copy">
-          Süre ve para sınırı yok: istediğin oyuncuya istediğin tutarı verebilirsin. 2 kişilik aynı cihaz modu otomatik yatay açılır.
+          ${activePack.unlimitedBudget ? 'Süre ve para sınırı yok: istediğin oyuncuya istediğin tutarı verebilirsin.' : `Her oyuncunun ${activePack.startingBudget.toFixed(0)} TL bütçesi var${activePack.noTimeLimit ? ', süre kısıtlaması yok' : `, her tur ${activePack.roundSeconds}sn`}. Rezerv kilidi son sıraya kadar oyununu korur.`} 2 kişilik aynı cihaz modu otomatik yatay açılır.
         </p>
         <div class="hero-rules">
           <div class="rule-chip">

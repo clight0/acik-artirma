@@ -1,0 +1,122 @@
+import {
+  countPosition,
+  evaluateBid,
+  getNextBidAmounts,
+  getReserveLock,
+  roundMoney,
+} from './engine.js';
+
+/**
+ * Akıllı Bot Karar Motoru
+ * Reyting, pozisyon ihtiyacı (özellikle KL), kulüp/ülke kimyası ve
+ * bütçe kilidine saygı duyarak gerçekçi zamanlama ile pey verir veya pas geçer.
+ */
+export function computeBotValuation(state, bot, item) {
+  const lock = getReserveLock(bot, state.pack);
+  if (lock.slotsLeft === 0) return 0;
+
+  // 1) Reytinge göre temel değer (0.50 ile ~2.70 TL arası baz)
+  const normalized = Math.max(0, (item.rating - 64) / 31); // 0..1
+  let valuation = 0.45 + Math.pow(normalized, 1.85) * 2.25;
+
+  // 2) Kalan ortalama bütçeye göre ölçekle
+  const avgPerSlot = lock.slotsLeft > 0 ? bot.balance / lock.slotsLeft : 0;
+  const budgetFactor = Math.max(0.65, Math.min(1.55, avgPerSlot / 0.92));
+  valuation *= budgetFactor;
+
+  // 3) Pozisyon ihtiyacı
+  const samePosCount = countPosition(bot.squad, item.pos);
+  if (item.pos === 'KL') {
+    if (lock.needsGK) {
+      valuation += lock.slotsLeft <= 3 ? 1.5 : 0.5;
+    } else if (samePosCount === 1) {
+      valuation *= 0.22; // Zaten KL var, ikinciyi çok ucuz değilse alma
+    } else {
+      valuation = 0; // 2 KL fazlasıyla yeterli
+    }
+  } else if (item.pos === 'DEF') {
+    if (samePosCount < 3) valuation += 0.25;
+    else if (samePosCount >= 5) valuation *= 0.6;
+  } else if (item.pos === 'ORT') {
+    if (samePosCount < 3) valuation += 0.22;
+    else if (samePosCount >= 5) valuation *= 0.65;
+  } else if (item.pos === 'FOR') {
+    if (samePosCount < 2) valuation += 0.32;
+    else if (samePosCount >= 4) valuation *= 0.62;
+  }
+
+  // 4) Kimya bonusu (aynı kulüp / ülke)
+  const clubMatch = bot.squad.filter((p) => p.club === item.club).length;
+  const countryMatch = bot.squad.filter((p) => p.country === item.country).length;
+  valuation += clubMatch * 0.28 + countryMatch * 0.14;
+
+  // 5) Bot kişiliği + ufak rastgelelik
+  const styleMult =
+    bot.botStyle === 'aggressive'
+      ? item.rating >= 86
+        ? 1.24
+        : 0.98
+      : bot.botStyle === 'value'
+        ? 0.92
+        : 1.05;
+  valuation *= styleMult * (0.9 + Math.random() * 0.22);
+
+  // Eğer zorunlu kaleci son slottaysa maxBid'e kadar çıkabilir
+  if (lock.mustBuyGKNow && item.pos === 'KL') {
+    return lock.maxBid;
+  }
+
+  return Math.min(lock.maxBid, roundMoney(valuation));
+}
+
+export function decideBotAction(state, bot, fastMode = false) {
+  const item = state.currentLot;
+  if (!item || state.phase !== 'bidding') return null;
+  if (state.highestBidderId === bot.id) return null;
+  if (state.passedIds.includes(bot.id)) return null;
+
+  const { small, big } = getNextBidAmounts(state);
+  const canSmall = evaluateBid(state, bot, small);
+  if (!canSmall.allowed) {
+    return { type: 'pass', delayMs: fastMode ? 120 : 450 };
+  }
+
+  const maxWilling = computeBotValuation(state, bot, item);
+  const lock = getReserveLock(bot, state.pack);
+
+  // Hiç pey yoksa ve ucuza alabiliyorsa yüksek ihtimalle açılış yap (gereksiz 3. KL hariç)
+  if (
+    state.currentBid === 0 &&
+    maxWilling > 0 &&
+    (maxWilling >= small || (lock.slotsLeft <= 2 && item.pos !== 'KL'))
+  ) {
+    const canBig = evaluateBid(state, bot, big);
+    const useBig = canBig.allowed && maxWilling >= big + 0.55 && Math.random() < 0.35;
+    return {
+      type: 'bid',
+      amount: useBig ? big : small,
+      delayMs: fastMode ? 140 : 650 + Math.random() * 1400,
+    };
+  }
+
+  if (maxWilling >= small) {
+    const canBig = evaluateBid(state, bot, big);
+    const jumpBig = canBig.allowed && maxWilling >= big + 0.65 && Math.random() < 0.28;
+    // Ara sıra son 3 saniyede anti-sniping heyecanı yarat
+    const willSnipe = !fastMode && state.timeLeft > 4 && Math.random() < 0.14;
+    return {
+      type: 'bid',
+      amount: jumpBig ? big : small,
+      delayMs: fastMode
+        ? 150
+        : willSnipe
+          ? Math.max(900, (state.timeLeft - 2.2) * 1000)
+          : 700 + Math.random() * 1650,
+    };
+  }
+
+  return {
+    type: 'pass',
+    delayMs: fastMode ? 110 : 500 + Math.random() * 900,
+  };
+}

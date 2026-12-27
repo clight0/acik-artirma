@@ -1,0 +1,15 @@
+{
+  "name": "acik-artirma",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Açık Artırma - Mobil öncelikli, çok kategorili açık artırma ve kadro kurma oyunu",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "vite": "^6.0.0"
+  }
+}

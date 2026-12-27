@@ -1,0 +1,49 @@
+:root {
+  /* Renk Sistemi — Gece Stadyumu & Klasik Müzayede Evi */
+  --bg-outer: #070b09;
+  --bg-base: #0d1511;
+  --bg-surface: #14201a;
+  --bg-elevated: #1b2b23;
+  --bg-glass: rgba(20, 32, 26, 0.84);
+
+  --ink-primary: #f5f1e6;
+  --ink-secondary: #b4c0b8;
+  --ink-muted: #7f9186;
+  --ink-inverse: #101712;
+
+  --gold: #e2ac49;
+  --gold-soft: #f2cf84;
+  --gold-dim: rgba(226, 172, 73, 0.16);
+
+  --emerald: #26a866;
+  --emerald-bright: #3bc47d;
+  --emerald-dim: rgba(38, 168, 102, 0.16);
+
+  --danger: #e25a4e;
+  --danger-dim: rgba(226, 90, 78, 0.16);
+
+  --warn: #e5933a;
+
+  --line: rgba(245, 241, 230, 0.09);
+  --line-strong: rgba(245, 241, 230, 0.16);
+  --line-gold: rgba(226, 172, 73, 0.38);
+
+  /* Tipografi */
+  --font-display: 'Barlow Condensed', system-ui, -apple-system, sans-serif;
+  --font-body: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+
+  /* Boyutlandırma */
+  --shell-max-w: 440px;
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --radius-xl: 28px;
+
+  /* Gölgeler */
+  --shadow-card: 0 20px 44px -18px rgba(0, 0, 0, 0.72), 0 4px 12px rgba(0, 0, 0, 0.36);
+  --shadow-soft: 0 10px 24px -14px rgba(0, 0, 0, 0.65);
+
+  /* Güvenli Alanlar */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}

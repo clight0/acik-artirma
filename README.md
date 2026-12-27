@@ -22,7 +22,7 @@ Mobil öncelikli (dikey / portrait), çok kategorili canlı **açık artırma ve
   - **Süre kısıtlaması yok:** Tur baskısı olmadan istediğiniz kadar düşünüp teklif verebilir, diğer taraf `PAS` geçtiğinde veya `Sat` tokmak butonuna basıldığında oyuncu satılır.
   - **11 Kişilik Kadro & Zorunlu Kaleci:** Her oyuncu en az `1 KL` olmak üzere 11 oyuncu alır.
 - **Ücretsiz API + Çevrimdışı Öncelikli:**
-  - Yerel `src/data/football.json` havuzunda 72 futbolcu (KL/DEF/ORT/FOR, 65–95 reyting) bulunur; internet olmadan eksiksiz çalışır.
+  - Yerel `src/data/football.json` havuzunda 160 futbolcu (KL/DEF/ORT/FOR, 66–95 reyting) bulunur; internet olmadan eksiksiz çalışır.
   - İsteğe bağlı **hibrit ücretsiz API entegrasyonu** (**TheSportsDB** şeffaf PNG cutout + **Wikipedia EN/TR REST API** yedeği, kayıt/anahtar gerektirmez) açık olduğunda gerçek oyuncu portrelerini çeker, isim doğrulaması ile yanlış eşleşmeleri eler ve `localStorage` üzerinde önbellekler. Hız limiti veya çevrimdışı durumda otomatik olarak kulüp renkli vektör forma görünümüne düşer.
 - **Kadro & Saha Dizilimi:** SVG futbol sahası üzerinde formasyon görünümü, ortalama güç, kulüp/ülke kimya puanı ve pozisyon dengesi.
 - **Maç & Turnuva Simülasyonu:** 2 kişilik modda penaltılara gidebilen tek maç, 4 kişilik modda lig usulü mini turnuva, dakika-dakika gol ve kurtarış özeti.
@@ -53,7 +53,7 @@ src/
 ├── main.js              # Ekran yöneticisi, yön geçişi ve müzayede döngüsü
 ├── data/
 │   ├── packs.js         # Çok kategorili paket kayıt sistemi
-│   └── football.json    # 72 kişilik yerel futbolcu havuzu
+│   └── football.json    # 160 kişilik yerel futbolcu havuzu
 ├── game/
 │   ├── engine.js        # Kurallar, 20 TL bütçe limiti, KL kontrolü, kimya hesabı
 │   ├── bot.js           # Akıllı bot değerleme ve teklif motoru

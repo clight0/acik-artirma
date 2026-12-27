@@ -645,7 +645,7 @@ function renderLotCard(container, state, config) {
         img.classList.add('loaded');
         if (!portrait.cutout) img.classList.add('is-thumb');
         wrap.classList.add('has-portrait');
-        if (sourceDot) sourceDot.textContent = 'TheSportsDB';
+        if (sourceDot) sourceDot.textContent = portrait.source || 'Canlı Foto';
       };
       img.onerror = () => {
         img.remove();

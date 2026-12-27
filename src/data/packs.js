@@ -24,7 +24,7 @@ export const AUCTION_PACKS = [
     antiSnipeSeconds: 0,
     currencySymbol: 'TL',
     supportsLiveApi: true,
-    apiLabel: 'TheSportsDB',
+    apiLabel: 'TheSportsDB + Wikipedia',
     requiredSlots: {
       KL: 1,
     },

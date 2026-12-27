@@ -134,8 +134,8 @@ export function renderHomeView(container, config, handlers) {
         <div class="toggle-info">
           ${ICONS.globe}
           <div>
-            <div class="toggle-title">Canlı Oyuncu Fotoğrafı (TheSportsDB)</div>
-            <div class="toggle-sub">Ücretsiz &amp; anahtarsız · Çevrimdışı forma yedeği</div>
+            <div class="toggle-title">Canlı Oyuncu Fotoğrafı (SportsDB + Wikipedia)</div>
+            <div class="toggle-sub">Ücretsiz &amp; anahtarsız · Akıllı eşleşme + forma yedeği</div>
           </div>
         </div>
         <button

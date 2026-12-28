@@ -145,7 +145,7 @@ export function renderResultView(container, result, handlers) {
             .map(
               (ev, idx) => `
             <div class="timeline-item ${ev.type === 'goal' ? 'goal' : ''}" style="animation-delay:${idx * 70}ms">
-              <span class="timeline-min">${ev.minute === 120 ? (isBattle ? 'FİN' : 'PEN') : isBattle ? `${ev.minute}s` : `${ev.minute}'`}</span>
+              <span class="timeline-min">${ev.minute === 120 ? (isBattle ? 'FİN' : 'PEN') : isBattle ? `R${ev.round || idx + 1}` : `${ev.minute}'`}</span>
               <span class="chip-dot" style="background:${ev.teamColor}"></span>
               <span>${ev.text}</span>
             </div>

@@ -3,8 +3,11 @@
     "id": "mv-01",
     "name": "Thanos",
     "apiQuery": "Thanos",
+    "mediaType": "mcu",
+    "wikiFile": "File:Josh Brolin as Thanos.jpeg",
+    "mcuWikiTitle": "Thanos_(Marvel_Cinematic_Universe)",
+    "fallbackImage": "https://image.tmdb.org/t/p/w500/pt7I3aZpZfP8E5vKEM4KNtNEjb6.jpg",
     "heroSlug": "655-thanos",
-    "wikiTitle": "Thanos",
     "pos": "TNK",
     "rating": 95,
     "club": "Kozmik",
@@ -20,8 +23,11 @@
     "id": "mv-02",
     "name": "Thor",
     "apiQuery": "Thor",
+    "mediaType": "mcu",
+    "wikiFile": "File:Chris Hemsworth as Thor.jpg",
+    "mcuWikiTitle": "Thor_(Marvel_Cinematic_Universe)",
+    "fallbackImage": "https://image.tmdb.org/t/p/w500/piQGdoIQOF3C1EI5cbYZLAW1gfj.jpg",
     "heroSlug": "659-thor",
-    "wikiTitle": "Thor_(Marvel_Comics)",
     "pos": "TNK",
     "rating": 93,
     "club": "Asgard",
@@ -35,10 +41,33 @@
   },
   {
     "id": "mv-03",
+    "name": "Captain Marvel",
+    "apiQuery": "Captain Marvel",
+    "mediaType": "mcu",
+    "wikiFile": "File:Brie Larson as Carol Danvers.jpeg",
+    "mcuWikiTitle": "Carol_Danvers_(Marvel_Cinematic_Universe)",
+    "fallbackImage": "https://image.tmdb.org/t/p/w500/iqZ5uKJWbwSITCK4CqdlUHZTnXD.jpg",
+    "heroSlug": "157-captain-marvel",
+    "pos": "TNK",
+    "rating": 92,
+    "club": "Avengers",
+    "country": "Kahraman",
+    "flag": "🛡️",
+    "colors": [
+      "#dc2626",
+      "#facc15"
+    ],
+    "tag": "Kozmik Güç"
+  },
+  {
+    "id": "mv-04",
     "name": "Hulk",
     "apiQuery": "Hulk",
+    "mediaType": "mcu",
+    "wikiFile": "File:Hulk in film.jpg",
+    "mcuWikiTitle": "Bruce_Banner_(Marvel_Cinematic_Universe)",
+    "fallbackImage": "https://image.tmdb.org/t/p/w500/5GilHMOt5PAQh6rlUKZzGmaKEI7.jpg",
     "heroSlug": "332-hulk",
-    "wikiTitle": "Hulk",
     "pos": "TNK",
     "rating": 91,
     "club": "Avengers",
@@ -51,45 +80,50 @@
     "tag": "Durdurulamaz"
   },
   {
-    "id": "mv-04",
-    "name": "Sentry",
-    "apiQuery": "Sentry",
-    "heroSlug": "583-sentry",
-    "wikiTitle": "Sentry_(Robert_Reynolds)",
+    "id": "mv-05",
+    "name": "Surtur",
+    "apiQuery": "Surtur",
+    "mediaType": "mcu",
+    "wikiFile": "File:Surtur in Thor Ragnarok.jpg",
+    "mcuWikiTitle": "Thor:_Ragnarok",
     "pos": "TNK",
-    "rating": 91,
+    "rating": 90,
+    "club": "Asgard",
+    "country": "Kötü",
+    "flag": "💀",
+    "colors": [
+      "#ea580c",
+      "#7f1d1d"
+    ],
+    "tag": "Ragnarök Ateşi"
+  },
+  {
+    "id": "mv-06",
+    "name": "Red Hulk",
+    "apiQuery": "Red Hulk",
+    "mediaType": "mcu",
+    "wikiFile": "File:Harrison Ford as Red Hulk.jpg",
+    "fallbackImage": "https://image.tmdb.org/t/p/w500/nrO54AzrxiNgCjBUOSz6ebyxDZY.jpg",
+    "heroSlug": "547-red-hulk",
+    "pos": "TNK",
+    "rating": 88,
     "club": "Avengers",
     "country": "Anti-Kahraman",
     "flag": "⚡",
     "colors": [
-      "#eab308",
-      "#1d4ed8"
+      "#b91c1c",
+      "#1f2937"
     ],
-    "tag": "Milyon Güneş"
+    "tag": "Gama Öfkesi"
   },
   {
-    "id": "mv-05",
-    "name": "Captain Marvel",
-    "apiQuery": "Captain Marvel",
-    "heroSlug": "157-captain-marvel",
-    "wikiTitle": "Carol_Danvers",
-    "pos": "TNK",
-    "rating": 90,
-    "club": "Avengers",
-    "country": "Kahraman",
-    "flag": "🛡️",
-    "colors": [
-      "#dc2626",
-      "#facc15"
-    ],
-    "tag": "Kozmik Güç"
-  },
-  {
-    "id": "mv-06",
+    "id": "mv-07",
     "name": "Venom",
     "apiQuery": "Venom",
+    "mediaType": "mcu",
+    "mcuWikiTitle": "Venom_(Sony's_Spider-Man_Universe)",
+    "fallbackImage": "https://image.tmdb.org/t/p/w500/d81K0RH8UX7tZj49tZaQhZ9ewH.jpg",
     "heroSlug": "687-venom",
-    "wikiTitle": "Venom_(character)",
     "pos": "TNK",
     "rating": 87,
     "club": "Örümcek Evreni",
@@ -102,113 +136,86 @@
     "tag": "Simbiyot"
   },
   {
-    "id": "mv-07",
-    "name": "Juggernaut",
-    "apiQuery": "Juggernaut",
-    "heroSlug": "374-juggernaut",
-    "wikiTitle": "Juggernaut_(character)",
-    "pos": "TNK",
-    "rating": 86,
-    "club": "X-Men",
-    "country": "Anti-Kahraman",
-    "flag": "⚡",
-    "colors": [
-      "#7c2d12",
-      "#d97706"
-    ],
-    "tag": "Yıkım Duvarı"
-  },
-  {
     "id": "mv-08",
-    "name": "Red Hulk",
-    "apiQuery": "Red Hulk",
-    "heroSlug": "547-red-hulk",
-    "wikiTitle": "Thunderbolt_Ross",
+    "name": "Hulkbuster",
+    "apiQuery": "Hulkbuster",
+    "mediaType": "mcu",
+    "wikiFile": "File:Hulkbuster armor in the Marvel Cinematic Universe.webp",
+    "fallbackImage": "https://image.tmdb.org/t/p/w500/5qHNjhtjMD4YWH3UP0rm4tKwxCL.jpg",
+    "heroSlug": "346-iron-man",
     "pos": "TNK",
-    "rating": 86,
+    "rating": 87,
     "club": "Avengers",
-    "country": "Anti-Kahraman",
-    "flag": "⚡",
-    "colors": [
-      "#b91c1c",
-      "#1f2937"
-    ],
-    "tag": "Alevli Öfke"
-  },
-  {
-    "id": "mv-09",
-    "name": "Namor",
-    "apiQuery": "Namor",
-    "heroSlug": "481-namor",
-    "wikiTitle": "Namor",
-    "pos": "TNK",
-    "rating": 86,
-    "club": "Fantastik Dörtlü",
-    "country": "Anti-Kahraman",
-    "flag": "⚡",
-    "colors": [
-      "#0f766e",
-      "#f59e0b"
-    ],
-    "tag": "Denizler Kralı"
-  },
-  {
-    "id": "mv-10",
-    "name": "Beta Ray Bill",
-    "apiQuery": "Beta Ray Bill",
-    "heroSlug": "79-beta-ray-bill",
-    "wikiTitle": "Beta_Ray_Bill",
-    "pos": "TNK",
-    "rating": 85,
-    "club": "Asgard",
     "country": "Kahraman",
     "flag": "🛡️",
     "colors": [
       "#b91c1c",
       "#eab308"
     ],
-    "tag": "Stormbreaker"
+    "tag": "Ağır Zırh"
+  },
+  {
+    "id": "mv-09",
+    "name": "Abomination",
+    "apiQuery": "Abomination",
+    "mediaType": "mcu",
+    "wikiFile": "File:Abomination in The Incredible Hulk (film).jpg",
+    "fallbackImage": "https://image.tmdb.org/t/p/w500/qSizF2i9gz6c6DbAC5RoIq8sVqX.jpg",
+    "heroSlug": "4-abomination",
+    "pos": "TNK",
+    "rating": 85,
+    "club": "Kötüler Birliği",
+    "country": "Kötü",
+    "flag": "💀",
+    "colors": [
+      "#3f6212",
+      "#1c1917"
+    ],
+    "tag": "Gama Canavarı"
+  },
+  {
+    "id": "mv-10",
+    "name": "Mighty Thor",
+    "apiQuery": "Mighty Thor",
+    "mediaType": "mcu",
+    "wikiFile": "File:Natalie Portman as Jane Foster.jpg",
+    "fallbackImage": "https://image.tmdb.org/t/p/w500/edPU5HxncLWa1YkgRPNkSd68ONG.jpg",
+    "pos": "TNK",
+    "rating": 85,
+    "club": "Asgard",
+    "country": "Kahraman",
+    "flag": "🛡️",
+    "colors": [
+      "#dc2626",
+      "#94a3b8"
+    ],
+    "tag": "Mjolnir"
   },
   {
     "id": "mv-11",
-    "name": "Thing",
-    "apiQuery": "Thing",
-    "heroSlug": "658-thing",
-    "wikiTitle": "Thing_(comics)",
+    "name": "Heimdall",
+    "apiQuery": "Heimdall",
+    "mediaType": "mcu",
+    "wikiFile": "File:Idris Elba as Heimdall.jpg",
+    "fallbackImage": "https://image.tmdb.org/t/p/w500/be1bVF7qGX91a6c5WeRPs5pKXln.jpg",
     "pos": "TNK",
-    "rating": 85,
-    "club": "Fantastik Dörtlü",
+    "rating": 84,
+    "club": "Asgard",
     "country": "Kahraman",
     "flag": "🛡️",
     "colors": [
       "#d97706",
-      "#2563eb"
+      "#1e293b"
     ],
-    "tag": "Kaya Yumruk"
+    "tag": "Bifrost Bekçisi"
   },
   {
     "id": "mv-12",
-    "name": "She-Hulk",
-    "apiQuery": "She-Hulk",
-    "heroSlug": "589-she-hulk",
-    "wikiTitle": "She-Hulk",
-    "pos": "TNK",
-    "rating": 85,
-    "club": "Avengers",
-    "country": "Kahraman",
-    "flag": "🛡️",
-    "colors": [
-      "#16a34a",
-      "#9333ea"
-    ],
-    "tag": "Yeşil Dev"
-  },
-  {
-    "id": "mv-13",
     "name": "Colossus",
     "apiQuery": "Colossus",
+    "mediaType": "mcu",
+    "wikiFile": "File:Colossus from Deadpool.jpg",
     "heroSlug": "185-colossus",
-    "wikiTitle": "Colossus_(character)",
     "pos": "TNK",
     "rating": 84,
     "club": "X-Men",
@@ -221,28 +228,14 @@
     "tag": "Çelik Zırh"
   },
   {
-    "id": "mv-14",
-    "name": "Abomination",
-    "apiQuery": "Abomination",
-    "heroSlug": "4-abomination",
-    "wikiTitle": "Abomination_(character)",
-    "pos": "TNK",
-    "rating": 84,
-    "club": "Kötüler Birliği",
-    "country": "Kötü",
-    "flag": "💀",
-    "colors": [
-      "#3f6212",
-      "#1c1917"
-    ],
-    "tag": "Gama Canavarı"
-  },
-  {
-    "id": "mv-15",
+    "id": "mv-13",
     "name": "Groot",
     "apiQuery": "Groot",
+    "mediaType": "mcu",
+    "wikiFile": "File:Vin Diesel as Groot.jpeg",
+    "mcuWikiTitle": "Groot_(Marvel_Cinematic_Universe)",
+    "fallbackImage": "https://image.tmdb.org/t/p/w500/nZdVry7lnUkE24PnXakok9okvL4.jpg",
     "heroSlug": "303-groot",
-    "wikiTitle": "Groot",
     "pos": "TNK",
     "rating": 83,
     "club": "Galaksinin Koruyucuları",
@@ -255,11 +248,14 @@
     "tag": "Ben Groot"
   },
   {
-    "id": "mv-16",
+    "id": "mv-14",
     "name": "Drax",
-    "apiQuery": "Drax the Destroyer",
+    "apiQuery": "Drax",
+    "mediaType": "mcu",
+    "wikiFile": "File:Dave Bautista as Drax.jpg",
+    "mcuWikiTitle": "Drax_(Marvel_Cinematic_Universe)",
+    "fallbackImage": "https://image.tmdb.org/t/p/w500/snk6JiXOOoRjPtHU5VMoy6qbd32.jpg",
     "heroSlug": "234-drax-the-destroyer",
-    "wikiTitle": "Drax_the_Destroyer",
     "pos": "TNK",
     "rating": 82,
     "club": "Galaksinin Koruyucuları",
@@ -272,28 +268,32 @@
     "tag": "Yok Edici"
   },
   {
-    "id": "mv-17",
-    "name": "Luke Cage",
-    "apiQuery": "Luke Cage",
-    "heroSlug": "416-luke-cage",
-    "wikiTitle": "Luke_Cage",
+    "id": "mv-15",
+    "name": "Korg",
+    "apiQuery": "Korg",
+    "mediaType": "mcu",
+    "wikiFile": "File:Korg in Thor Ragnarok.jpg",
+    "fallbackImage": "https://image.tmdb.org/t/p/w500/ww6L2ksfJNMbuiIdDuvVKndUHsv.jpg",
     "pos": "TNK",
-    "rating": 81,
-    "club": "Defenders",
+    "rating": 78,
+    "club": "Asgard",
     "country": "Kahraman",
     "flag": "🛡️",
     "colors": [
-      "#ca8a04",
-      "#1f2937"
+      "#64748b",
+      "#38bdf8"
     ],
-    "tag": "Kurşun Geçirmez"
+    "tag": "Kaya Savaşçı"
   },
   {
-    "id": "mv-18",
+    "id": "mv-16",
     "name": "Kingpin",
     "apiQuery": "Kingpin",
+    "mediaType": "mcu",
+    "wikiFile": "File:Vincent D'Onofrio as Wilson Fisk in Daredevil (TV series).jpg",
+    "mcuWikiTitle": "Wilson_Fisk_(Marvel_Cinematic_Universe)",
+    "fallbackImage": "https://image.tmdb.org/t/p/w500/qkyiLolEqYMGH25xD4sFIXAjZQB.jpg",
     "heroSlug": "391-kingpin",
-    "wikiTitle": "Kingpin_(character)",
     "pos": "TNK",
     "rating": 78,
     "club": "Defenders",
@@ -306,28 +306,14 @@
     "tag": "Yeraltı Patronu"
   },
   {
-    "id": "mv-19",
-    "name": "Rhino",
-    "apiQuery": "Rhino",
-    "heroSlug": "556-rhino",
-    "wikiTitle": "Rhino_(character)",
-    "pos": "TNK",
-    "rating": 76,
-    "club": "Örümcek Evreni",
-    "country": "Kötü",
-    "flag": "💀",
-    "colors": [
-      "#64748b",
-      "#334155"
-    ],
-    "tag": "Zırhlı Hücum"
-  },
-  {
-    "id": "mv-20",
+    "id": "mv-17",
     "name": "Spider-Man",
     "apiQuery": "Spider-Man",
+    "mediaType": "mcu",
+    "wikiFile": "File:Tom Holland as Spider-Man.jpg",
+    "mcuWikiTitle": "Peter_Parker_(Marvel_Cinematic_Universe)",
+    "fallbackImage": "https://image.tmdb.org/t/p/w500/xKBAaPIa1c7tzZD3Y0MhBLv4hPE.jpg",
     "heroSlug": "620-spider-man",
-    "wikiTitle": "Spider-Man",
     "pos": "ATK",
     "rating": 90,
     "club": "Örümcek Evreni",
@@ -340,13 +326,16 @@
     "tag": "Ağ Ustası"
   },
   {
-    "id": "mv-21",
+    "id": "mv-18",
     "name": "Wolverine",
     "apiQuery": "Wolverine",
+    "mediaType": "mcu",
+    "wikiFile": "File:Hugh Jackman as Wolverine in Yellow Suit.jpg",
+    "mcuWikiTitle": "Logan_(film_character)",
+    "fallbackImage": "https://image.tmdb.org/t/p/w500/4Xujtewxqt6aU0Y81tsS9gkjizk.jpg",
     "heroSlug": "717-wolverine",
-    "wikiTitle": "Wolverine_(character)",
     "pos": "ATK",
-    "rating": 89,
+    "rating": 90,
     "club": "X-Men",
     "country": "Anti-Kahraman",
     "flag": "⚡",
@@ -357,13 +346,16 @@
     "tag": "Adamantium"
   },
   {
-    "id": "mv-22",
+    "id": "mv-19",
     "name": "Captain America",
     "apiQuery": "Captain America",
+    "mediaType": "mcu",
+    "wikiFile": "File:Chris Evans as Steve Rogers Captain America.jpg",
+    "mcuWikiTitle": "Steve_Rogers_(Marvel_Cinematic_Universe)",
+    "fallbackImage": "https://image.tmdb.org/t/p/w500/3bOGNsHlrswhyW79uvIHH1V43JI.jpg",
     "heroSlug": "149-captain-america",
-    "wikiTitle": "Captain_America",
     "pos": "ATK",
-    "rating": 88,
+    "rating": 89,
     "club": "Avengers",
     "country": "Kahraman",
     "flag": "🛡️",
@@ -374,14 +366,17 @@
     "tag": "İlk Yenilmez"
   },
   {
-    "id": "mv-23",
+    "id": "mv-20",
     "name": "Black Panther",
     "apiQuery": "Black Panther",
+    "mediaType": "mcu",
+    "wikiFile": "File:Chadwick Boseman as T'Challa.jpg",
+    "mcuWikiTitle": "T'Challa_(Marvel_Cinematic_Universe)",
+    "fallbackImage": "https://image.tmdb.org/t/p/w500/nL16SKfyP1b7Hk6LsuWiqMfbdb8.jpg",
     "heroSlug": "106-black-panther",
-    "wikiTitle": "Black_Panther_(character)",
     "pos": "ATK",
-    "rating": 88,
-    "club": "Avengers",
+    "rating": 89,
+    "club": "Wakanda",
     "country": "Kahraman",
     "flag": "🛡️",
     "colors": [
@@ -391,11 +386,13 @@
     "tag": "Wakanda Kralı"
   },
   {
-    "id": "mv-24",
+    "id": "mv-21",
     "name": "Deadpool",
     "apiQuery": "Deadpool",
+    "mediaType": "mcu",
+    "mcuWikiTitle": "Wade_Wilson_(film_character)",
+    "fallbackImage": "https://image.tmdb.org/t/p/w500/trzgptffGvAlAT6MEu01fz47cLW.jpg",
     "heroSlug": "213-deadpool",
-    "wikiTitle": "Deadpool",
     "pos": "ATK",
     "rating": 88,
     "club": "X-Men",
@@ -408,47 +405,54 @@
     "tag": "Ölümsüz Çene"
   },
   {
-    "id": "mv-25",
-    "name": "Carnage",
-    "apiQuery": "Carnage",
-    "heroSlug": "162-carnage",
-    "wikiTitle": "Carnage_(character)",
+    "id": "mv-22",
+    "name": "Valkyrie",
+    "apiQuery": "Valkyrie",
+    "mediaType": "mcu",
+    "wikiFile": "File:Tessa Thompson as Valkyrie.jpg",
+    "fallbackImage": "https://image.tmdb.org/t/p/w500/19ze60jXlb2j7dXc2UpA3MujXA8.jpg",
     "pos": "ATK",
-    "rating": 86,
-    "club": "Örümcek Evreni",
-    "country": "Kötü",
-    "flag": "💀",
-    "colors": [
-      "#991b1b",
-      "#111827"
-    ],
-    "tag": "Kaos Simbiyot"
-  },
-  {
-    "id": "mv-26",
-    "name": "Quicksilver",
-    "apiQuery": "Quicksilver",
-    "heroSlug": "536-quicksilver",
-    "wikiTitle": "Quicksilver_(Marvel_Comics)",
-    "pos": "ATK",
-    "rating": 84,
-    "club": "X-Men",
+    "rating": 85,
+    "club": "Asgard",
     "country": "Kahraman",
     "flag": "🛡️",
     "colors": [
-      "#38bdf8",
-      "#e2e8f0"
+      "#e2e8f0",
+      "#1d4ed8"
     ],
-    "tag": "Süper Hız"
+    "tag": "Yeni Asgard Kralı"
   },
   {
-    "id": "mv-27",
+    "id": "mv-23",
+    "name": "Shang-Chi",
+    "apiQuery": "Shang-Chi",
+    "mediaType": "mcu",
+    "wikiFile": "File:Simu Liu as Shang-Chi.jpg",
+    "mcuWikiTitle": "Shang-Chi_(Marvel_Cinematic_Universe)",
+    "fallbackImage": "https://image.tmdb.org/t/p/w500/cCx2OghLj9KN73oyRZe92i2p3Ih.jpg",
+    "heroSlug": "587-shang-chi",
+    "pos": "ATK",
+    "rating": 85,
+    "club": "Avengers",
+    "country": "Kahraman",
+    "flag": "🛡️",
+    "colors": [
+      "#dc2626",
+      "#f59e0b"
+    ],
+    "tag": "On Halka"
+  },
+  {
+    "id": "mv-24",
     "name": "Gamora",
     "apiQuery": "Gamora",
+    "mediaType": "mcu",
+    "wikiFile": "File:Zoe Saldana as Gamora.jpeg",
+    "mcuWikiTitle": "Gamora_(Marvel_Cinematic_Universe)",
+    "fallbackImage": "https://image.tmdb.org/t/p/w500/fCJuIn1PMUQtYdRRSnnoZeMJVWs.jpg",
     "heroSlug": "275-gamora",
-    "wikiTitle": "Gamora",
     "pos": "ATK",
-    "rating": 83,
+    "rating": 84,
     "club": "Galaksinin Koruyucuları",
     "country": "Kahraman",
     "flag": "🛡️",
@@ -459,11 +463,53 @@
     "tag": "Galaksi Suikastçısı"
   },
   {
-    "id": "mv-28",
+    "id": "mv-25",
+    "name": "Winter Soldier",
+    "apiQuery": "Winter Soldier",
+    "mediaType": "mcu",
+    "wikiFile": "File:Sebastian Stan as Bucky Barnes.jpg",
+    "mcuWikiTitle": "Bucky_Barnes_(Marvel_Cinematic_Universe)",
+    "fallbackImage": "https://image.tmdb.org/t/p/w500/v20RLWst39klatsqUgSrwHxhwee.jpg",
+    "heroSlug": "714-winter-soldier",
+    "pos": "ATK",
+    "rating": 83,
+    "club": "Avengers",
+    "country": "Anti-Kahraman",
+    "flag": "⚡",
+    "colors": [
+      "#334155",
+      "#dc2626"
+    ],
+    "tag": "Vibranyum Kol"
+  },
+  {
+    "id": "mv-26",
+    "name": "Moon Knight",
+    "apiQuery": "Moon Knight",
+    "mediaType": "mcu",
+    "wikiFile": "File:Oscar Isaac as Moon Knight.jpg",
+    "mcuWikiTitle": "Marc_Spector_(Marvel_Cinematic_Universe)",
+    "fallbackImage": "https://image.tmdb.org/t/p/w500/dW5U5yrIIPmMjRThR9KT2xH6nTz.jpg",
+    "heroSlug": "470-moon-knight",
+    "pos": "ATK",
+    "rating": 83,
+    "club": "Defenders",
+    "country": "Anti-Kahraman",
+    "flag": "⚡",
+    "colors": [
+      "#e2e8f0",
+      "#334155"
+    ],
+    "tag": "Khonshu Avcısı"
+  },
+  {
+    "id": "mv-27",
     "name": "Daredevil",
     "apiQuery": "Daredevil",
+    "mediaType": "mcu",
+    "mcuWikiTitle": "Matt_Murdock_(Marvel_Cinematic_Universe)",
+    "fallbackImage": "https://image.tmdb.org/t/p/w500/jBHDZ8MA4I7krNQx4IfqdfPfleD.jpg",
     "heroSlug": "201-daredevil",
-    "wikiTitle": "Daredevil_(Marvel_Comics_character)",
     "pos": "ATK",
     "rating": 82,
     "club": "Defenders",
@@ -476,115 +522,35 @@
     "tag": "Korkusuz"
   },
   {
-    "id": "mv-29",
-    "name": "Winter Soldier",
-    "apiQuery": "Winter Soldier",
-    "heroSlug": "714-winter-soldier",
-    "wikiTitle": "Bucky_Barnes",
+    "id": "mv-28",
+    "name": "X-23",
+    "apiQuery": "X-23",
+    "mediaType": "mcu",
+    "wikiFile": "File:Dafne Keen as X-23 - Deadpool and Wolverine.jpg",
+    "fallbackImage": "https://image.tmdb.org/t/p/w500/g325OIjIHrFr0te8ewPfhKQ2SKj.jpg",
+    "heroSlug": "723-x-23",
     "pos": "ATK",
     "rating": 82,
-    "club": "Avengers",
+    "club": "X-Men",
     "country": "Anti-Kahraman",
     "flag": "⚡",
     "colors": [
       "#334155",
-      "#dc2626"
+      "#eab308"
     ],
-    "tag": "Metal Kol"
+    "tag": "Pençe Varisi"
   },
   {
-    "id": "mv-30",
-    "name": "Shang-Chi",
-    "apiQuery": "Shang-Chi",
-    "heroSlug": "587-shang-chi",
-    "wikiTitle": "Shang-Chi",
-    "pos": "ATK",
-    "rating": 82,
-    "club": "Avengers",
-    "country": "Kahraman",
-    "flag": "🛡️",
-    "colors": [
-      "#dc2626",
-      "#f59e0b"
-    ],
-    "tag": "Kung Fu Ustası"
-  },
-  {
-    "id": "mv-31",
-    "name": "Blade",
-    "apiQuery": "Blade",
-    "heroSlug": "112-blade",
-    "wikiTitle": "Blade_(character)",
-    "pos": "ATK",
-    "rating": 82,
-    "club": "Defenders",
-    "country": "Anti-Kahraman",
-    "flag": "⚡",
-    "colors": [
-      "#18181b",
-      "#dc2626"
-    ],
-    "tag": "Vampir Avcısı"
-  },
-  {
-    "id": "mv-32",
-    "name": "Moon Knight",
-    "apiQuery": "Moon Knight",
-    "heroSlug": "470-moon-knight",
-    "wikiTitle": "Moon_Knight",
-    "pos": "ATK",
-    "rating": 82,
-    "club": "Defenders",
-    "country": "Anti-Kahraman",
-    "flag": "⚡",
-    "colors": [
-      "#e2e8f0",
-      "#334155"
-    ],
-    "tag": "Ay Şövalyesi"
-  },
-  {
-    "id": "mv-33",
-    "name": "Spider-Gwen",
-    "apiQuery": "Spider-Gwen",
-    "heroSlug": "619-spider-gwen",
-    "wikiTitle": "Gwen_Stacy_(Spider-Gwen)",
-    "pos": "ATK",
-    "rating": 81,
-    "club": "Örümcek Evreni",
-    "country": "Kahraman",
-    "flag": "🛡️",
-    "colors": [
-      "#f8fafc",
-      "#ec4899"
-    ],
-    "tag": "Ghost-Spider"
-  },
-  {
-    "id": "mv-34",
-    "name": "Nightcrawler",
-    "apiQuery": "Nightcrawler",
-    "heroSlug": "490-nightcrawler",
-    "wikiTitle": "Nightcrawler_(character)",
-    "pos": "ATK",
-    "rating": 81,
-    "club": "X-Men",
-    "country": "Kahraman",
-    "flag": "🛡️",
-    "colors": [
-      "#1e3a8a",
-      "#dc2626"
-    ],
-    "tag": "Işınlanma"
-  },
-  {
-    "id": "mv-35",
+    "id": "mv-29",
     "name": "Black Widow",
     "apiQuery": "Black Widow",
+    "mediaType": "mcu",
+    "wikiFile": "File:Scarlett Johansson as Black Widow.jpg",
+    "mcuWikiTitle": "Natasha_Romanoff_(Marvel_Cinematic_Universe)",
+    "fallbackImage": "https://image.tmdb.org/t/p/w500/druW5adKddizHNSoPbI0q7Mvn0K.jpg",
     "heroSlug": "107-black-widow",
-    "wikiTitle": "Black_Widow_(Natasha_Romanova)",
     "pos": "ATK",
-    "rating": 80,
+    "rating": 81,
     "club": "Avengers",
     "country": "Kahraman",
     "flag": "🛡️",
@@ -595,11 +561,14 @@
     "tag": "Süper Ajan"
   },
   {
-    "id": "mv-36",
+    "id": "mv-30",
     "name": "Hawkeye",
     "apiQuery": "Hawkeye",
+    "mediaType": "mcu",
+    "wikiFile": "File:Jeremy Renner as Hawkeye.jpg",
+    "mcuWikiTitle": "Clint_Barton_(Marvel_Cinematic_Universe)",
+    "fallbackImage": "https://image.tmdb.org/t/p/w500/yB84D1neTYXfWBaV0QOE9RF2VCu.jpg",
     "heroSlug": "313-hawkeye",
-    "wikiTitle": "Hawkeye_(Clint_Barton)",
     "pos": "ATK",
     "rating": 80,
     "club": "Avengers",
@@ -612,11 +581,33 @@
     "tag": "Keskin Okçu"
   },
   {
-    "id": "mv-37",
+    "id": "mv-31",
+    "name": "Yelena Belova",
+    "apiQuery": "Yelena Belova",
+    "mediaType": "mcu",
+    "wikiFile": "File:Florence Pugh as Yelena Belova.jpg",
+    "mcuWikiTitle": "Yelena_Belova_(Marvel_Cinematic_Universe)",
+    "fallbackImage": "https://image.tmdb.org/t/p/w500/1Uvfh7xL4U2evkhs0M3C7BbBYFf.jpg",
+    "pos": "ATK",
+    "rating": 80,
+    "club": "Avengers",
+    "country": "Anti-Kahraman",
+    "flag": "⚡",
+    "colors": [
+      "#cbd5e1",
+      "#dc2626"
+    ],
+    "tag": "Kara Dul"
+  },
+  {
+    "id": "mv-32",
     "name": "Punisher",
     "apiQuery": "Punisher",
+    "mediaType": "mcu",
+    "wikiFile": "File:Jon Bernthal as Frank Castle.jpg",
+    "mcuWikiTitle": "Frank_Castle_(Marvel_Cinematic_Universe)",
+    "fallbackImage": "https://image.tmdb.org/t/p/w500/o0t6EVkJOrFAjESDilZUlf46IbQ.jpg",
     "heroSlug": "530-punisher",
-    "wikiTitle": "Punisher",
     "pos": "ATK",
     "rating": 79,
     "club": "Defenders",
@@ -629,45 +620,14 @@
     "tag": "İntikamcı"
   },
   {
-    "id": "mv-38",
-    "name": "Elektra",
-    "apiQuery": "Elektra",
-    "heroSlug": "238-elektra",
-    "wikiTitle": "Elektra_(character)",
-    "pos": "ATK",
-    "rating": 74,
-    "club": "Defenders",
-    "country": "Anti-Kahraman",
-    "flag": "⚡",
-    "colors": [
-      "#be123c",
-      "#1c1917"
-    ],
-    "tag": "Kızıl Hançer"
-  },
-  {
-    "id": "mv-39",
-    "name": "Galactus",
-    "apiQuery": "Galactus",
-    "heroSlug": "273-galactus",
-    "wikiTitle": "Galactus",
-    "pos": "MYS",
-    "rating": 95,
-    "club": "Kozmik",
-    "country": "Kötü",
-    "flag": "💀",
-    "colors": [
-      "#7e22ce",
-      "#2563eb"
-    ],
-    "tag": "Dünya Yiyen"
-  },
-  {
-    "id": "mv-40",
+    "id": "mv-33",
     "name": "Scarlet Witch",
     "apiQuery": "Scarlet Witch",
+    "mediaType": "mcu",
+    "wikiFile": "File:Elizabeth Olsen as Wanda Maximoff.jpg",
+    "mcuWikiTitle": "Wanda_Maximoff_(Marvel_Cinematic_Universe)",
+    "fallbackImage": "https://image.tmdb.org/t/p/w500/wIU675y4dofIDVuhaNWPizJNtep.jpg",
     "heroSlug": "579-scarlet-witch",
-    "wikiTitle": "Scarlet_Witch",
     "pos": "MYS",
     "rating": 94,
     "club": "Avengers",
@@ -680,14 +640,17 @@
     "tag": "Kaos Büyüsü"
   },
   {
-    "id": "mv-41",
+    "id": "mv-34",
     "name": "Doctor Strange",
     "apiQuery": "Doctor Strange",
+    "mediaType": "mcu",
+    "wikiFile": "File:Benedict Cumberbatch as Doctor Strange.jpeg",
+    "mcuWikiTitle": "Stephen_Strange_(Marvel_Cinematic_Universe)",
+    "fallbackImage": "https://image.tmdb.org/t/p/w500/wz3MRiMmoz6b5X3oSzMRC9nLxY1.jpg",
     "heroSlug": "226-doctor-strange",
-    "wikiTitle": "Doctor_Strange",
     "pos": "MYS",
     "rating": 93,
-    "club": "Avengers",
+    "club": "Mistik Sanatlar",
     "country": "Kahraman",
     "flag": "🛡️",
     "colors": [
@@ -697,64 +660,14 @@
     "tag": "Yüce Büyücü"
   },
   {
-    "id": "mv-42",
-    "name": "Silver Surfer",
-    "apiQuery": "Silver Surfer",
-    "heroSlug": "598-silver-surfer",
-    "wikiTitle": "Silver_Surfer",
-    "pos": "MYS",
-    "rating": 92,
-    "club": "Kozmik",
-    "country": "Kahraman",
-    "flag": "🛡️",
-    "colors": [
-      "#cbd5e1",
-      "#38bdf8"
-    ],
-    "tag": "Kozmik Sörfçü"
-  },
-  {
-    "id": "mv-43",
-    "name": "Odin",
-    "apiQuery": "Odin",
-    "heroSlug": "498-odin",
-    "wikiTitle": "Odin_(Marvel_Comics)",
-    "pos": "MYS",
-    "rating": 92,
-    "club": "Asgard",
-    "country": "Kahraman",
-    "flag": "🛡️",
-    "colors": [
-      "#d97706",
-      "#7f1d1d"
-    ],
-    "tag": "Tüm Babası"
-  },
-  {
-    "id": "mv-44",
-    "name": "Phoenix",
-    "apiQuery": "Phoenix",
-    "heroSlug": "517-phoenix",
-    "wikiTitle": "Jean_Grey",
-    "pos": "MYS",
-    "rating": 92,
-    "club": "X-Men",
-    "country": "Anti-Kahraman",
-    "flag": "⚡",
-    "colors": [
-      "#ea580c",
-      "#facc15"
-    ],
-    "tag": "Anka Gücü"
-  },
-  {
-    "id": "mv-45",
+    "id": "mv-35",
     "name": "Dormammu",
     "apiQuery": "Dormammu",
+    "mediaType": "mcu",
+    "wikiFile": "File:Dormammu in Doctor Strange (2016 film).png",
     "heroSlug": "232-dormammu",
-    "wikiTitle": "Dormammu",
     "pos": "MYS",
-    "rating": 91,
+    "rating": 93,
     "club": "Kozmik",
     "country": "Kötü",
     "flag": "💀",
@@ -765,11 +678,69 @@
     "tag": "Karanlık Boyut"
   },
   {
-    "id": "mv-46",
+    "id": "mv-36",
+    "name": "The Watcher",
+    "apiQuery": "The Watcher",
+    "mediaType": "mcu",
+    "wikiFile": "File:Uatu-WhatIf-Poster.jpg",
+    "mcuWikiTitle": "Watcher_(Marvel_Cinematic_Universe)",
+    "heroSlug": "709-watcher",
+    "pos": "MYS",
+    "rating": 92,
+    "club": "Kozmik",
+    "country": "Kahraman",
+    "flag": "🛡️",
+    "colors": [
+      "#1e40af",
+      "#facc15"
+    ],
+    "tag": "Çoklu Evren"
+  },
+  {
+    "id": "mv-37",
+    "name": "Hela",
+    "apiQuery": "Hela",
+    "mediaType": "mcu",
+    "wikiFile": "File:Cate Blanchett as Hela.jpg",
+    "fallbackImage": "https://image.tmdb.org/t/p/w500/vUuEHiAR0eD3XEJhg2DWIjymUAA.jpg",
+    "heroSlug": "321-hela",
+    "pos": "MYS",
+    "rating": 91,
+    "club": "Asgard",
+    "country": "Kötü",
+    "flag": "💀",
+    "colors": [
+      "#15803d",
+      "#111827"
+    ],
+    "tag": "Ölüm Tanrıçası"
+  },
+  {
+    "id": "mv-38",
+    "name": "Ego",
+    "apiQuery": "Ego",
+    "mediaType": "mcu",
+    "wikiFile": "File:Kurt Russell as Ego.jpg",
+    "heroSlug": "235-ego",
+    "pos": "MYS",
+    "rating": 90,
+    "club": "Kozmik",
+    "country": "Kötü",
+    "flag": "💀",
+    "colors": [
+      "#2563eb",
+      "#eab308"
+    ],
+    "tag": "Yaşayan Gezegen"
+  },
+  {
+    "id": "mv-39",
     "name": "Magneto",
     "apiQuery": "Magneto",
+    "mediaType": "mcu",
+    "mcuWikiTitle": "Magneto_(film_character)",
+    "fallbackImage": "https://image.tmdb.org/t/p/w500/5cnnnpnJG6TiYUSS7qgJheUZgnv.jpg",
     "heroSlug": "423-magneto",
-    "wikiTitle": "Magneto_(Marvel_Comics)",
     "pos": "MYS",
     "rating": 90,
     "club": "X-Men",
@@ -782,45 +753,32 @@
     "tag": "Manyetizma"
   },
   {
-    "id": "mv-47",
-    "name": "Apocalypse",
-    "apiQuery": "Apocalypse",
-    "heroSlug": "35-apocalypse",
-    "wikiTitle": "Apocalypse_(character)",
+    "id": "mv-40",
+    "name": "Ancient One",
+    "apiQuery": "Ancient One",
+    "mediaType": "mcu",
+    "wikiFile": "File:Tilda Swinton as the Ancient One.jpg",
+    "fallbackImage": "https://image.tmdb.org/t/p/w500/dzjT4LKgs7eOma84GsPy78DsGNH.jpg",
     "pos": "MYS",
     "rating": 90,
-    "club": "X-Men",
-    "country": "Kötü",
-    "flag": "💀",
+    "club": "Mistik Sanatlar",
+    "country": "Kahraman",
+    "flag": "🛡️",
     "colors": [
-      "#1e40af",
-      "#64748b"
+      "#eab308",
+      "#0f766e"
     ],
-    "tag": "İlk Mutant"
+    "tag": "Zaman Taşı Koruyucusu"
   },
   {
-    "id": "mv-48",
-    "name": "Hela",
-    "apiQuery": "Hela",
-    "heroSlug": "321-hela",
-    "wikiTitle": "Hela_(character)",
-    "pos": "MYS",
-    "rating": 89,
-    "club": "Asgard",
-    "country": "Kötü",
-    "flag": "💀",
-    "colors": [
-      "#15803d",
-      "#111827"
-    ],
-    "tag": "Ölüm Tanrıçası"
-  },
-  {
-    "id": "mv-49",
+    "id": "mv-41",
     "name": "Vision",
     "apiQuery": "Vision",
+    "mediaType": "mcu",
+    "wikiFile": "File:Paul Bettany as Vision.jpg",
+    "mcuWikiTitle": "Vision_(Marvel_Cinematic_Universe)",
+    "fallbackImage": "https://image.tmdb.org/t/p/w500/vcAVrAOZrpqmi37qjFdztRAv1u9.jpg",
     "heroSlug": "697-vision",
-    "wikiTitle": "Vision_(Marvel_Comics)",
     "pos": "MYS",
     "rating": 89,
     "club": "Avengers",
@@ -833,11 +791,13 @@
     "tag": "Zihin Taşı"
   },
   {
-    "id": "mv-50",
+    "id": "mv-42",
     "name": "Professor X",
     "apiQuery": "Professor X",
+    "mediaType": "mcu",
+    "mcuWikiTitle": "Charles_Xavier_(film_character)",
+    "fallbackImage": "https://image.tmdb.org/t/p/w500/ufqtnLh3JJjPbEgxEag3MM5nZyv.jpg",
     "heroSlug": "527-professor-x",
-    "wikiTitle": "Professor_X",
     "pos": "MYS",
     "rating": 88,
     "club": "X-Men",
@@ -850,47 +810,16 @@
     "tag": "Üstün Telepat"
   },
   {
-    "id": "mv-51",
-    "name": "Storm",
-    "apiQuery": "Storm",
-    "heroSlug": "638-storm",
-    "wikiTitle": "Storm_(Marvel_Comics)",
-    "pos": "MYS",
-    "rating": 88,
-    "club": "X-Men",
-    "country": "Kahraman",
-    "flag": "🛡️",
-    "colors": [
-      "#f8fafc",
-      "#38bdf8"
-    ],
-    "tag": "Fırtına Kraliçesi"
-  },
-  {
-    "id": "mv-52",
-    "name": "Ghost Rider",
-    "apiQuery": "Ghost Rider",
-    "heroSlug": "280-ghost-rider",
-    "wikiTitle": "Ghost_Rider",
-    "pos": "MYS",
-    "rating": 87,
-    "club": "Defenders",
-    "country": "Anti-Kahraman",
-    "flag": "⚡",
-    "colors": [
-      "#ea580c",
-      "#18181b"
-    ],
-    "tag": "Cehennem Ateşi"
-  },
-  {
-    "id": "mv-53",
+    "id": "mv-43",
     "name": "Loki",
     "apiQuery": "Loki",
+    "mediaType": "mcu",
+    "wikiFile": "File:Tom Hiddleston as Loki.jpg",
+    "mcuWikiTitle": "Loki_(Marvel_Cinematic_Universe)",
+    "fallbackImage": "https://image.tmdb.org/t/p/w500/mclHxMm8aPlCPKptP67257F5GPo.jpg",
     "heroSlug": "414-loki",
-    "wikiTitle": "Loki_(Marvel_Comics)",
     "pos": "MYS",
-    "rating": 87,
+    "rating": 88,
     "club": "Asgard",
     "country": "Anti-Kahraman",
     "flag": "⚡",
@@ -901,64 +830,90 @@
     "tag": "Kurnazlık Tanrısı"
   },
   {
-    "id": "mv-54",
-    "name": "Adam Warlock",
-    "apiQuery": "Warlock",
-    "heroSlug": "705-warlock",
-    "wikiTitle": "Adam_Warlock",
+    "id": "mv-44",
+    "name": "Agatha Harkness",
+    "apiQuery": "Agatha Harkness",
+    "mediaType": "mcu",
+    "wikiFile": "File:Kathryn Hahn as Agatha Harkness.png",
+    "mcuWikiTitle": "Agatha_Harkness_(Marvel_Cinematic_Universe)",
+    "fallbackImage": "https://image.tmdb.org/t/p/w500/9sVllAKfEls3SJD3GoPm2JEZoa5.jpg",
     "pos": "MYS",
-    "rating": 87,
-    "club": "Galaksinin Koruyucuları",
+    "rating": 85,
+    "club": "Mistik Sanatlar",
+    "country": "Kötü",
+    "flag": "💀",
+    "colors": [
+      "#6b21a8",
+      "#1e1b4b"
+    ],
+    "tag": "Karanlık Cadı"
+  },
+  {
+    "id": "mv-45",
+    "name": "Wong",
+    "apiQuery": "Wong",
+    "mediaType": "mcu",
+    "wikiFile": "File:Benedict Wong as Wong.jpg",
+    "fallbackImage": "https://image.tmdb.org/t/p/w500/yYfLyrC2CE6vBWSJfkpuVKL2POM.jpg",
+    "pos": "MYS",
+    "rating": 84,
+    "club": "Mistik Sanatlar",
     "country": "Kahraman",
     "flag": "🛡️",
     "colors": [
-      "#eab308",
-      "#991b1b"
+      "#9a3412",
+      "#eab308"
     ],
-    "tag": "Ruh Taşı"
+    "tag": "Kamar-Taj Ustası"
   },
   {
-    "id": "mv-55",
-    "name": "Human Torch",
-    "apiQuery": "Human Torch",
-    "heroSlug": "333-human-torch",
-    "wikiTitle": "Human_Torch",
+    "id": "mv-46",
+    "name": "Sylvie",
+    "apiQuery": "Sylvie",
+    "mediaType": "mcu",
+    "wikiFile": "File:Sophia Di Martino as Sylvie.jpeg",
+    "fallbackImage": "https://image.tmdb.org/t/p/w500/qZdFp18btpQJfDoknxr7DgfRpcB.jpg",
     "pos": "MYS",
-    "rating": 85,
-    "club": "Fantastik Dörtlü",
-    "country": "Kahraman",
-    "flag": "🛡️",
+    "rating": 83,
+    "club": "Asgard",
+    "country": "Anti-Kahraman",
+    "flag": "⚡",
     "colors": [
-      "#f97316",
-      "#2563eb"
+      "#15803d",
+      "#ca8a04"
     ],
-    "tag": "Süpernova"
+    "tag": "Zaman Varyantı"
   },
   {
-    "id": "mv-56",
-    "name": "Invisible Woman",
-    "apiQuery": "Invisible Woman",
-    "heroSlug": "344-invisible-woman",
-    "wikiTitle": "Invisible_Woman",
+    "id": "mv-47",
+    "name": "Ms. Marvel",
+    "apiQuery": "Ms. Marvel",
+    "mediaType": "mcu",
+    "wikiFile": "File:Iman Vellani as Kamala Khan.png",
+    "mcuWikiTitle": "Kamala_Khan_(Marvel_Cinematic_Universe)",
+    "fallbackImage": "https://image.tmdb.org/t/p/w500/oBpOjLAH8heYNNJZN1Z5jVQhAKC.jpg",
     "pos": "MYS",
-    "rating": 85,
-    "club": "Fantastik Dörtlü",
+    "rating": 81,
+    "club": "Avengers",
     "country": "Kahraman",
     "flag": "🛡️",
     "colors": [
       "#2563eb",
-      "#93c5fd"
+      "#dc2626"
     ],
-    "tag": "Güç Kalkanı"
+    "tag": "Işık Bileziği"
   },
   {
-    "id": "mv-57",
+    "id": "mv-48",
     "name": "Mantis",
     "apiQuery": "Mantis",
+    "mediaType": "mcu",
+    "wikiFile": "File:Pom Klementieff as Mantis.jpg",
+    "mcuWikiTitle": "Mantis_(Marvel_Cinematic_Universe)",
+    "fallbackImage": "https://image.tmdb.org/t/p/w500/hfUKAI2kXTMMWjno0i4sLPJud5N.jpg",
     "heroSlug": "431-mantis",
-    "wikiTitle": "Mantis_(Marvel_Comics)",
     "pos": "MYS",
-    "rating": 74,
+    "rating": 76,
     "club": "Galaksinin Koruyucuları",
     "country": "Kahraman",
     "flag": "🛡️",
@@ -969,11 +924,33 @@
     "tag": "Empati Gücü"
   },
   {
-    "id": "mv-58",
+    "id": "mv-49",
+    "name": "Infinity Ultron",
+    "apiQuery": "Infinity Ultron",
+    "mediaType": "mcu",
+    "wikiFile": "File:Infinity Ultron in What If...? (TV series).jpg",
+    "fallbackImage": "https://image.tmdb.org/t/p/w500/uET0mbf2bMkUXbRb1Oxi8Qjqcw3.jpg",
+    "heroSlug": "680-ultron",
+    "pos": "TEK",
+    "rating": 94,
+    "club": "Kötüler Birliği",
+    "country": "Kötü",
+    "flag": "💀",
+    "colors": [
+      "#64748b",
+      "#ef4444"
+    ],
+    "tag": "Altı Taşlı Yapay Zeka"
+  },
+  {
+    "id": "mv-50",
     "name": "Iron Man",
     "apiQuery": "Iron Man",
+    "mediaType": "mcu",
+    "wikiFile": "File:Robert Downey Jr. as Tony Stark in Avengers Infinity War.jpg",
+    "mcuWikiTitle": "Tony_Stark_(Marvel_Cinematic_Universe)",
+    "fallbackImage": "https://image.tmdb.org/t/p/w500/5qHNjhtjMD4YWH3UP0rm4tKwxCL.jpg",
     "heroSlug": "346-iron-man",
-    "wikiTitle": "Iron_Man",
     "pos": "TEK",
     "rating": 92,
     "club": "Avengers",
@@ -983,99 +960,53 @@
       "#b91c1c",
       "#eab308"
     ],
-    "tag": "Dahi Zırh"
+    "tag": "Nano Zırh"
   },
   {
-    "id": "mv-59",
-    "name": "Doctor Doom",
-    "apiQuery": "Doctor Doom",
-    "heroSlug": "222-doctor-doom",
-    "wikiTitle": "Doctor_Doom",
+    "id": "mv-51",
+    "name": "Black Bolt",
+    "apiQuery": "Black Bolt",
+    "mediaType": "mcu",
+    "wikiFile": "File:Anson Mount as Black Bolt.jpg",
+    "heroSlug": "96-black-bolt",
     "pos": "TEK",
-    "rating": 91,
-    "club": "Fantastik Dörtlü",
-    "country": "Kötü",
-    "flag": "💀",
-    "colors": [
-      "#15803d",
-      "#94a3b8"
-    ],
-    "tag": "Latveria Hükümdarı"
-  },
-  {
-    "id": "mv-60",
-    "name": "Ultron",
-    "apiQuery": "Ultron",
-    "heroSlug": "680-ultron",
-    "wikiTitle": "Ultron",
-    "pos": "TEK",
-    "rating": 90,
-    "club": "Kötüler Birliği",
-    "country": "Kötü",
-    "flag": "💀",
-    "colors": [
-      "#64748b",
-      "#ef4444"
-    ],
-    "tag": "Yapay Kıyamet"
-  },
-  {
-    "id": "mv-61",
-    "name": "Kang",
-    "apiQuery": "Kang",
-    "heroSlug": "379-kang",
-    "wikiTitle": "Kang_the_Conqueror",
-    "pos": "TEK",
-    "rating": 87,
+    "rating": 88,
     "club": "Kozmik",
-    "country": "Kötü",
-    "flag": "💀",
+    "country": "Kahraman",
+    "flag": "🛡️",
     "colors": [
-      "#15803d",
-      "#7c3aed"
+      "#1e293b",
+      "#cbd5e1"
     ],
-    "tag": "Zaman Fatihi"
+    "tag": "Sonik Fısıltı"
   },
   {
-    "id": "mv-62",
-    "name": "Nova",
-    "apiQuery": "Nova",
-    "heroSlug": "496-nova",
-    "wikiTitle": "Nova_(Richard_Rider)",
+    "id": "mv-52",
+    "name": "Shuri",
+    "apiQuery": "Shuri",
+    "mediaType": "mcu",
+    "mcuWikiTitle": "Shuri_(Marvel_Cinematic_Universe)",
+    "fallbackImage": "https://image.tmdb.org/t/p/w500/f7PevpEeBqwzACPhoZ8K3ktrKvE.jpg",
     "pos": "TEK",
     "rating": 86,
-    "club": "Kozmik",
+    "club": "Wakanda",
     "country": "Kahraman",
     "flag": "🛡️",
     "colors": [
-      "#1d4ed8",
-      "#facc15"
+      "#7e22ce",
+      "#eab308"
     ],
-    "tag": "Nova Gücü"
+    "tag": "Wakanda Dehası"
   },
   {
-    "id": "mv-63",
-    "name": "Mister Fantastic",
-    "apiQuery": "Mister Fantastic",
-    "heroSlug": "456-mister-fantastic",
-    "wikiTitle": "Mister_Fantastic",
-    "pos": "TEK",
-    "rating": 85,
-    "club": "Fantastik Dörtlü",
-    "country": "Kahraman",
-    "flag": "🛡️",
-    "colors": [
-      "#2563eb",
-      "#e2e8f0"
-    ],
-    "tag": "Süper Deha"
-  },
-  {
-    "id": "mv-64",
+    "id": "mv-53",
     "name": "War Machine",
     "apiQuery": "War Machine",
+    "mediaType": "mcu",
+    "wikiFile": "File:War Machine armor in the Marvel Cinematic Universe.webp",
+    "mcuWikiTitle": "James_Rhodes_(Marvel_Cinematic_Universe)",
+    "fallbackImage": "https://image.tmdb.org/t/p/w500/umhTmcVF26qZKEpSfG1ZNpcbs9D.jpg",
     "heroSlug": "703-war-machine",
-    "wikiTitle": "War_Machine",
     "pos": "TEK",
     "rating": 85,
     "club": "Avengers",
@@ -1088,13 +1019,15 @@
     "tag": "Ağır Ateş"
   },
   {
-    "id": "mv-65",
+    "id": "mv-54",
     "name": "Green Goblin",
     "apiQuery": "Green Goblin",
+    "mediaType": "mcu",
+    "mcuWikiTitle": "Norman_Osborn_(2002_film_series_character)",
+    "fallbackImage": "https://image.tmdb.org/t/p/w500/ui8e4sgZAwMPi3hzEO53jyBJF9B.jpg",
     "heroSlug": "299-green-goblin",
-    "wikiTitle": "Green_Goblin",
     "pos": "TEK",
-    "rating": 84,
+    "rating": 85,
     "club": "Örümcek Evreni",
     "country": "Kötü",
     "flag": "💀",
@@ -1105,47 +1038,15 @@
     "tag": "Balkabağı Bombası"
   },
   {
-    "id": "mv-66",
-    "name": "Cable",
-    "apiQuery": "Cable",
-    "heroSlug": "145-cable",
-    "wikiTitle": "Cable_(character)",
-    "pos": "TEK",
-    "rating": 84,
-    "club": "X-Men",
-    "country": "Anti-Kahraman",
-    "flag": "⚡",
-    "colors": [
-      "#475569",
-      "#f59e0b"
-    ],
-    "tag": "Zaman Askeri"
-  },
-  {
-    "id": "mv-67",
-    "name": "Ant-Man",
-    "apiQuery": "Ant-Man II",
-    "heroSlug": "31-ant-man-ii",
-    "wikiTitle": "Scott_Lang",
-    "pos": "TEK",
-    "rating": 83,
-    "club": "Avengers",
-    "country": "Kahraman",
-    "flag": "🛡️",
-    "colors": [
-      "#b91c1c",
-      "#64748b"
-    ],
-    "tag": "Kuantum Boyut"
-  },
-  {
-    "id": "mv-68",
+    "id": "mv-55",
     "name": "Doctor Octopus",
     "apiQuery": "Doctor Octopus",
+    "mediaType": "mcu",
+    "mcuWikiTitle": "Otto_Octavius_(film_character)",
+    "fallbackImage": "https://image.tmdb.org/t/p/w500/nJo91Czesn6z0d0pkfbDoVZY3sg.jpg",
     "heroSlug": "225-doctor-octopus",
-    "wikiTitle": "Doctor_Octopus",
     "pos": "TEK",
-    "rating": 83,
+    "rating": 84,
     "club": "Örümcek Evreni",
     "country": "Kötü",
     "flag": "💀",
@@ -1156,13 +1057,56 @@
     "tag": "Mekanik Kollar"
   },
   {
-    "id": "mv-69",
+    "id": "mv-56",
+    "name": "Ant-Man",
+    "apiQuery": "Ant-Man",
+    "mediaType": "mcu",
+    "wikiFile": "File:Paul Rudd as Ant-Man.jpg",
+    "mcuWikiTitle": "Scott_Lang_(Marvel_Cinematic_Universe)",
+    "fallbackImage": "https://image.tmdb.org/t/p/w500/6jtwNOLKy0LdsRAKwZqgYMAfd5n.jpg",
+    "heroSlug": "31-ant-man-ii",
+    "pos": "TEK",
+    "rating": 84,
+    "club": "Avengers",
+    "country": "Kahraman",
+    "flag": "🛡️",
+    "colors": [
+      "#b91c1c",
+      "#64748b"
+    ],
+    "tag": "Kuantum Boyut"
+  },
+  {
+    "id": "mv-57",
+    "name": "Falcon (Cap)",
+    "apiQuery": "Falcon (Cap)",
+    "mediaType": "mcu",
+    "wikiFile": "File:Anthony Mackie as Captain America.jpeg",
+    "mcuWikiTitle": "Sam_Wilson_(Marvel_Cinematic_Universe)",
+    "fallbackImage": "https://image.tmdb.org/t/p/w500/eZSIDrtTzhvabyjrmIITQLsjx8h.jpg",
+    "heroSlug": "251-falcon",
+    "pos": "TEK",
+    "rating": 83,
+    "club": "Avengers",
+    "country": "Kahraman",
+    "flag": "🛡️",
+    "colors": [
+      "#1d4ed8",
+      "#ef4444"
+    ],
+    "tag": "Vibranyum Kanat"
+  },
+  {
+    "id": "mv-58",
     "name": "Star-Lord",
     "apiQuery": "Star-Lord",
+    "mediaType": "mcu",
+    "wikiFile": "File:Chris Pratt as Peter Quill.jpeg",
+    "mcuWikiTitle": "Peter_Quill_(Marvel_Cinematic_Universe)",
+    "fallbackImage": "https://image.tmdb.org/t/p/w500/cRH6HPAQ98PlOwwEvhYO4CM9lwu.jpg",
     "heroSlug": "630-star-lord",
-    "wikiTitle": "Star-Lord",
     "pos": "TEK",
-    "rating": 81,
+    "rating": 82,
     "club": "Galaksinin Koruyucuları",
     "country": "Kahraman",
     "flag": "🛡️",
@@ -1170,16 +1114,18 @@
       "#991b1b",
       "#475569"
     ],
-    "tag": "Efsane Kaptan"
+    "tag": "Galaksi Kaptanı"
   },
   {
-    "id": "mv-70",
-    "name": "Rocket Raccoon",
-    "apiQuery": "Rocket Raccoon",
+    "id": "mv-59",
+    "name": "Rocket",
+    "apiQuery": "Rocket",
+    "mediaType": "mcu",
+    "mcuWikiTitle": "Rocket_(Marvel_Cinematic_Universe)",
+    "fallbackImage": "https://image.tmdb.org/t/p/w500/sQq0nft6YZmJ7EMQwPcbaxym3AL.jpg",
     "heroSlug": "566-rocket-raccoon",
-    "wikiTitle": "Rocket_Raccoon",
     "pos": "TEK",
-    "rating": 80,
+    "rating": 82,
     "club": "Galaksinin Koruyucuları",
     "country": "Kahraman",
     "flag": "🛡️",
@@ -1190,45 +1136,53 @@
     "tag": "Silah Uzmanı"
   },
   {
-    "id": "mv-71",
-    "name": "Falcon",
-    "apiQuery": "Falcon",
-    "heroSlug": "251-falcon",
-    "wikiTitle": "Sam_Wilson_(Marvel_Comics)",
+    "id": "mv-60",
+    "name": "Wasp",
+    "apiQuery": "Wasp",
+    "mediaType": "mcu",
+    "wikiFile": "File:Evangeline Lilly as Wasp.jpeg",
+    "fallbackImage": "https://image.tmdb.org/t/p/w500/zgztLIWTJZm3vjGU7ezhF8GXESJ.jpg",
+    "heroSlug": "708-wasp",
     "pos": "TEK",
-    "rating": 80,
+    "rating": 81,
     "club": "Avengers",
     "country": "Kahraman",
     "flag": "🛡️",
     "colors": [
-      "#b91c1c",
-      "#cbd5e1"
+      "#eab308",
+      "#1e293b"
     ],
-    "tag": "Çelik Kanat"
+    "tag": "Pym Teknolojisi"
   },
   {
-    "id": "mv-72",
-    "name": "Mysterio",
-    "apiQuery": "Mysterio",
-    "heroSlug": "479-mysterio",
-    "wikiTitle": "Mysterio",
+    "id": "mv-61",
+    "name": "Nebula",
+    "apiQuery": "Nebula",
+    "mediaType": "mcu",
+    "wikiFile": "File:Karen Gillan as Nebula.png",
+    "mcuWikiTitle": "Nebula_(Marvel_Cinematic_Universe)",
+    "fallbackImage": "https://image.tmdb.org/t/p/w500/qYx8CflXVq48nGKX1IJsDrAj0sT.jpg",
+    "heroSlug": "487-nebula",
     "pos": "TEK",
-    "rating": 79,
-    "club": "Örümcek Evreni",
-    "country": "Kötü",
-    "flag": "💀",
+    "rating": 80,
+    "club": "Galaksinin Koruyucuları",
+    "country": "Anti-Kahraman",
+    "flag": "⚡",
     "colors": [
-      "#15803d",
+      "#1d4ed8",
       "#7e22ce"
     ],
-    "tag": "İllüzyon Ustası"
+    "tag": "Sibernetik"
   },
   {
-    "id": "mv-73",
+    "id": "mv-62",
     "name": "Nick Fury",
     "apiQuery": "Nick Fury",
+    "mediaType": "mcu",
+    "wikiFile": "File:Samuel L. Jackson as Nick Fury in The Avengers (2012 film).jpg",
+    "mcuWikiTitle": "Nick_Fury_(Marvel_Cinematic_Universe)",
+    "fallbackImage": "https://image.tmdb.org/t/p/w500/qdfRtvPCj51C9Uy5VEgjgj69JyV.jpg",
     "heroSlug": "489-nick-fury",
-    "wikiTitle": "Nick_Fury",
     "pos": "TEK",
     "rating": 79,
     "club": "Avengers",
@@ -1241,54 +1195,40 @@
     "tag": "S.H.I.E.L.D. Şefi"
   },
   {
-    "id": "mv-74",
-    "name": "Nebula",
-    "apiQuery": "Nebula",
-    "heroSlug": "487-nebula",
-    "wikiTitle": "Nebula_(character)",
+    "id": "mv-63",
+    "name": "Yellowjacket",
+    "apiQuery": "Yellowjacket",
+    "mediaType": "mcu",
+    "wikiFile": "File:Yellowjacket in Ant-Man (film).jpg",
+    "fallbackImage": "https://image.tmdb.org/t/p/w500/a5wxOBGmXVwcEqWvEizFk06SDSj.jpg",
+    "heroSlug": "726-yellowjacket",
     "pos": "TEK",
     "rating": 78,
-    "club": "Galaksinin Koruyucuları",
-    "country": "Anti-Kahraman",
-    "flag": "⚡",
-    "colors": [
-      "#1d4ed8",
-      "#7e22ce"
-    ],
-    "tag": "Sibernetik"
-  },
-  {
-    "id": "mv-75",
-    "name": "Red Skull",
-    "apiQuery": "Red Skull",
-    "heroSlug": "550-red-skull",
-    "wikiTitle": "Red_Skull",
-    "pos": "TEK",
-    "rating": 76,
-    "club": "Kötüler Birliği",
-    "country": "Kötü",
-    "flag": "💀",
-    "colors": [
-      "#991b1b",
-      "#18181b"
-    ],
-    "tag": "Hydra Lideri"
-  },
-  {
-    "id": "mv-76",
-    "name": "MODOK",
-    "apiQuery": "MODOK",
-    "heroSlug": "463-modok",
-    "wikiTitle": "MODOK",
-    "pos": "TEK",
-    "rating": 72,
     "club": "Kötüler Birliği",
     "country": "Kötü",
     "flag": "💀",
     "colors": [
       "#eab308",
-      "#7e22ce"
+      "#18181b"
     ],
-    "tag": "Süper Zihin"
+    "tag": "Lazer İğne"
+  },
+  {
+    "id": "mv-64",
+    "name": "Iron Monger",
+    "apiQuery": "Iron Monger",
+    "mediaType": "mcu",
+    "wikiFile": "File:Iron Monger in Iron Man (2008 film).jpg",
+    "fallbackImage": "https://image.tmdb.org/t/p/w500/xms1RAY6q7Lzp7wNeRCB0kzhucn.jpg",
+    "pos": "TEK",
+    "rating": 77,
+    "club": "Kötüler Birliği",
+    "country": "Kötü",
+    "flag": "💀",
+    "colors": [
+      "#475569",
+      "#dc2626"
+    ],
+    "tag": "Ağır Zırh"
   }
 ]

@@ -15,11 +15,11 @@
  * de başarısız olduğunda sessizce kulüp renkli vektör forma görünümüne düşer.
  */
 
-const CACHE_KEY = 'acik_artirma_player_media_v2';
+const CACHE_KEY = 'acik_artirma_player_media_v3';
 const SPORTSDB_BASE_URL = 'https://www.thesportsdb.com/api/v1/json/123';
 const SUPERHERO_CDN_BASE = 'https://cdn.jsdelivr.net/gh/akabab/superhero-api@0.3.0/api/images/md';
 const SUPERHERO_MIRROR_BASE = 'https://akabab.github.io/superhero-api/api/images/md';
-const REQUEST_TIMEOUT_MS = 3500;
+const REQUEST_TIMEOUT_MS = 4000;
 const RATE_LIMIT_COOLDOWN_MS = 60_000;
 
 const FOOTBALL_DESC_RE =
@@ -242,6 +242,54 @@ function buildSuperheroPortrait(item) {
   };
 }
 
+function getMcuBackupUrl(item) {
+  if (item?.fallbackImage) return item.fallbackImage;
+  if (item?.heroSlug) return `${SUPERHERO_CDN_BASE}/${encodeURIComponent(item.heroSlug)}.jpg`;
+  return null;
+}
+
+async function fetchWikiFileThumb(fileTitle) {
+  if (!fileTitle || Date.now() < wikiEnLimitedUntil) return null;
+  try {
+    const url =
+      `https://en.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(fileTitle)}` +
+      `&prop=imageinfo&iiprop=url&iiurlwidth=600&format=json&origin=*`;
+    const res = await fetchJsonWithTimeout(url);
+    if (res.status === 429) {
+      wikiEnLimitedUntil = Date.now() + RATE_LIMIT_COOLDOWN_MS;
+      return null;
+    }
+    if (!res.ok) return null;
+    const json = await res.json();
+    const pages = Object.values(json?.query?.pages || {});
+    const info = pages[0]?.imageinfo?.[0];
+    const thumb = info?.thumburl || info?.url || null;
+    return thumb;
+  } catch {
+    return null;
+  }
+}
+
+async function fetchMcuWikiSummary(title) {
+  if (!title || Date.now() < wikiEnLimitedUntil) return null;
+  try {
+    const slug = title.trim().replace(/\s+/g, '_');
+    const res = await fetchJsonWithTimeout(
+      `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(slug)}`
+    );
+    if (res.status === 429) {
+      wikiEnLimitedUntil = Date.now() + RATE_LIMIT_COOLDOWN_MS;
+      return null;
+    }
+    if (!res.ok) return null;
+    const json = await res.json();
+    if (!json || json.type !== 'standard') return null;
+    return json.thumbnail?.source || json.originalimage?.source || null;
+  } catch {
+    return null;
+  }
+}
+
 function isValidMarvelSummary(summary) {
   if (!summary || summary.type !== 'standard') return false;
   if (!summary.thumbnail?.source) return false;
@@ -252,8 +300,27 @@ function isValidMarvelSummary(summary) {
 }
 
 export async function fetchMarvelWikiFallback(item) {
+  const mcuTitle = item?.mcuWikiTitle;
+  if (mcuTitle) {
+    const mcuThumb = await fetchMcuWikiSummary(mcuTitle);
+    if (mcuThumb) {
+      return {
+        cutout: null,
+        thumb: mcuThumb,
+        fallbackThumb: getMcuBackupUrl(item),
+        born: null,
+        positionEn: null,
+        source: 'Wikipedia MCU',
+      };
+    }
+  }
   const title = item?.wikiTitle || item?.apiQuery || item?.name;
-  if (!title || Date.now() < wikiEnLimitedUntil) return null;
+  if (!title || Date.now() < wikiEnLimitedUntil) {
+    const backup = getMcuBackupUrl(item);
+    return backup
+      ? { cutout: null, thumb: backup, fallbackThumb: null, born: null, positionEn: null, source: 'TMDB' }
+      : null;
+  }
   try {
     const slug = title.trim().replace(/\s+/g, '_');
     const res = await fetchJsonWithTimeout(
@@ -269,7 +336,7 @@ export async function fetchMarvelWikiFallback(item) {
     return {
       cutout: null,
       thumb: json.thumbnail.source,
-      fallbackThumb: null,
+      fallbackThumb: getMcuBackupUrl(item),
       born: null,
       positionEn: null,
       source: 'Wikipedia',
@@ -279,7 +346,87 @@ export async function fetchMarvelWikiFallback(item) {
   }
 }
 
+async function fetchMcuPortrait(item) {
+  const cache = loadCache();
+  const key = `mcu:${normalizePlayerName(item.id || item.name)}`;
+
+  if (Object.prototype.hasOwnProperty.call(cache, key) && cache[key]) {
+    return cache[key];
+  }
+  if (inflight.has(key)) {
+    return inflight.get(key);
+  }
+
+  const promise = (async () => {
+    const backup = getMcuBackupUrl(item);
+
+    // 1) Öncelik: Doğrulanmış MCU sinema kostümlü Wikipedia dosyası (600px, CORS: *)
+    if (item.wikiFile) {
+      const fileUrl = await fetchWikiFileThumb(item.wikiFile);
+      if (fileUrl) {
+        const result = {
+          cutout: null,
+          thumb: fileUrl,
+          fallbackThumb: backup,
+          born: null,
+          positionEn: null,
+          source: 'MCU Sinema',
+        };
+        cache[key] = result;
+        saveCache();
+        return result;
+      }
+    }
+
+    // 2) İkincil: Wikipedia EN MCU karakter sayfası özeti (film karesi)
+    if (item.mcuWikiTitle) {
+      const summaryUrl = await fetchMcuWikiSummary(item.mcuWikiTitle);
+      if (summaryUrl) {
+        const result = {
+          cutout: null,
+          thumb: summaryUrl,
+          fallbackThumb: backup,
+          born: null,
+          positionEn: null,
+          source: 'MCU Wiki',
+        };
+        cache[key] = result;
+        saveCache();
+        return result;
+      }
+    }
+
+    // 3) Üçüncül: Doğrulanmış TMDB canlı aksiyon oyuncu portresi
+    if (item.fallbackImage) {
+      const result = {
+        cutout: null,
+        thumb: item.fallbackImage,
+        fallbackThumb: item.heroSlug
+          ? `${SUPERHERO_CDN_BASE}/${encodeURIComponent(item.heroSlug)}.jpg`
+          : null,
+        born: null,
+        positionEn: null,
+        source: 'TMDB MCU',
+      };
+      cache[key] = result;
+      saveCache();
+      return result;
+    }
+
+    // 4) Son çare: Superhero API
+    return buildSuperheroPortrait(item);
+  })().finally(() => {
+    inflight.delete(key);
+  });
+
+  inflight.set(key, promise);
+  return promise;
+}
+
 export async function fetchPlayerPortrait(item) {
+  if (item?.mediaType === 'mcu' || item?.wikiFile || item?.mcuWikiTitle) {
+    return fetchMcuPortrait(item);
+  }
   if (item?.heroSlug) {
     return buildSuperheroPortrait(item);
   }
@@ -340,6 +487,14 @@ export async function fetchPlayerPortrait(item) {
 }
 
 export function getCachedPlayerPortrait(item) {
+  if (item?.mediaType === 'mcu' || item?.wikiFile || item?.mcuWikiTitle) {
+    const cache = loadCache();
+    const key = `mcu:${normalizePlayerName(item.id || item.name)}`;
+    if (Object.prototype.hasOwnProperty.call(cache, key) && cache[key]) {
+      return cache[key];
+    }
+    return null;
+  }
   if (item?.heroSlug) {
     return buildSuperheroPortrait(item);
   }

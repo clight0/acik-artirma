@@ -117,11 +117,629 @@ export function stopLiveMatchView() {
   activeController = null;
 }
 
+function pickTopHero(squad) {
+  const safe = Array.isArray(squad) ? squad.filter(Boolean) : [];
+  if (safe.length === 0) return null;
+  return [...safe].sort((a, b) => (b.rating || 0) - (a.rating || 0))[0];
+}
+
+function applyPortraitToElement(imgEl, initialsEl, hero) {
+  if (!imgEl || !hero) return;
+  const cached = getCachedPlayerPortrait(hero);
+  const src = cached?.cutout || cached?.thumb || '';
+  if (!src) {
+    imgEl.classList.add('hidden');
+    imgEl.classList.remove('loaded');
+    imgEl.removeAttribute('src');
+    initialsEl?.classList.remove('hidden');
+    return;
+  }
+  if (imgEl.dataset.heroId === String(hero.id) && imgEl.dataset.loadedSrc === src && imgEl.classList.contains('loaded')) {
+    return;
+  }
+  let triedFallback = false;
+  imgEl.dataset.heroId = String(hero.id);
+  imgEl.dataset.loadedSrc = src;
+  imgEl.classList.remove('hidden');
+  imgEl.classList.toggle('is-thumb', !cached?.cutout);
+  imgEl.onload = () => {
+    imgEl.classList.add('loaded');
+    initialsEl?.classList.add('hidden');
+  };
+  imgEl.onerror = () => {
+    if (!triedFallback && cached?.fallbackThumb && imgEl.src !== cached.fallbackThumb) {
+      triedFallback = true;
+      imgEl.dataset.loadedSrc = cached.fallbackThumb;
+      imgEl.src = cached.fallbackThumb;
+      return;
+    }
+    imgEl.classList.add('hidden');
+    imgEl.classList.remove('loaded');
+    initialsEl?.classList.remove('hidden');
+  };
+  imgEl.src = src;
+}
+
+function renderLiveBattleView(container, result, handlers = {}) {
+  const m = result.featuredMatch;
+  const ctrl = {
+    cancelled: false,
+    finished: false,
+    speed: 1,
+    liveScoreA: 0,
+    liveScoreB: 0,
+    hpA: 100,
+    hpB: 100,
+    roundIndex: 0,
+    timers: [],
+    rafId: null,
+    portraitJob: null,
+  };
+  activeController = ctrl;
+
+  const schedule = (fn, baseMs) => {
+    const id = setTimeout(() => {
+      if (ctrl.cancelled || ctrl.finished) return;
+      ctrl.timers = ctrl.timers.filter((t) => t !== id);
+      fn();
+    }, Math.max(40, Math.round(baseMs / ctrl.speed)));
+    ctrl.timers.push(id);
+    return id;
+  };
+
+  const finishOnce = () => {
+    if (ctrl.finished || ctrl.cancelled) return;
+    ctrl.finished = true;
+    stopLiveMatchView();
+    handlers.onFinish?.();
+  };
+
+  const roundEvents = Array.isArray(m.events)
+    ? m.events.filter((ev) => ev.type !== 'pen' && ev.minute < 90)
+    : [];
+  const penEvent = Array.isArray(m.events)
+    ? m.events.find((ev) => ev.type === 'pen' || ev.minute === 120)
+    : null;
+
+  const totalRounds = Math.max(1, roundEvents.length);
+  const squadA = Array.isArray(m.playerA.squad) ? m.playerA.squad.filter(Boolean) : [];
+  const squadB = Array.isArray(m.playerB.squad) ? m.playerB.squad.filter(Boolean) : [];
+  const mvpA = pickTopHero(squadA) || { id: 'a-mvp', name: m.playerA.name, pos: 'ATK', rating: 90 };
+  const mvpB = pickTopHero(squadB) || { id: 'b-mvp', name: m.playerB.name, pos: 'ATK', rating: 90 };
+
+  const winnerIsA = m.winnerId === m.playerA.id;
+  const hitsOnA = roundEvents.filter((ev) => ev.type === 'goal' && ev.attackingSide === 'B').length;
+  const hitsOnB = roundEvents.filter((ev) => ev.type === 'goal' && ev.attackingSide === 'A').length;
+  const hasFinalDuel = Boolean(m.decidedBy === 'penalties' && m.penalties);
+
+  // Plan per-hit HP drops so bars drain smoothly and match the battle winner cleanly
+  const targetEndHpA = winnerIsA
+    ? Math.max(22, 100 - Math.min(72, hitsOnA * 18 + (hasFinalDuel ? 12 : 0)))
+    : hasFinalDuel
+      ? 18
+      : 0;
+  const targetEndHpB = !winnerIsA
+    ? Math.max(22, 100 - Math.min(72, hitsOnB * 18 + (hasFinalDuel ? 12 : 0)))
+    : hasFinalDuel
+      ? 18
+      : 0;
+
+  const hpStepOnA = hitsOnA > 0 ? (100 - targetEndHpA) / hitsOnA : 0;
+  const hpStepOnB = hitsOnB > 0 ? (100 - targetEndHpB) / hitsOnB : 0;
+
+  let currentFighterA = mvpA;
+  let currentFighterB = mvpB;
+
+  const renderRosterStrip = (squad, team, side) =>
+    squad
+      .map(
+        (hero) => `
+          <div class="battle-roster-chip side-${side}" data-roster-side="${side}" data-hero-id="${escapeHtml(String(hero.id))}" style="--team-accent:${escapeHtml(team.color)}">
+            <span class="battle-roster-initials">${escapeHtml(getInitials(hero.name))}</span>
+            <img class="battle-roster-img hidden" alt="${escapeHtml(hero.name)}" />
+          </div>
+        `
+      )
+      .join('');
+
+  container.innerHTML = `
+    <main class="screen screen-fixed live-match-screen battle-live-screen" id="live-match-screen">
+      <header class="live-topbar">
+        <div class="live-brand-wrap">
+          <span class="live-pill is-battle"><span class="live-dot"></span>SAVAŞ</span>
+          <span class="live-subtitle">${result.isTournament ? 'Marvel Arena Turnuvası' : 'MCU Arena Savaşı'}</span>
+        </div>
+        <div class="live-topbar-actions">
+          <button type="button" id="live-speed-btn" class="live-ctrl-btn" aria-label="Oynatma hızı">1x</button>
+          <button type="button" id="live-skip-btn" class="live-ctrl-btn live-skip-btn">Sonuca Geç</button>
+        </div>
+      </header>
+
+      <div class="live-layout-grid battle-layout-grid">
+        <section class="battle-arena-col" aria-label="Marvel canlı savaş arenası">
+          <div class="battle-stage" id="battle-stage">
+            <div class="battle-stage-bg" aria-hidden="true"></div>
+            <div class="battle-beam" id="battle-beam" aria-hidden="true"></div>
+            <div class="battle-impact-ring" id="battle-impact-ring" aria-hidden="true"></div>
+
+            <div class="battle-fighters-row">
+              <article class="battle-fighter-card side-a" id="battle-fighter-a" style="--team-accent:${escapeHtml(m.playerA.color)}">
+                <div class="battle-fighter-top">
+                  <span class="battle-fighter-pos" id="battle-pos-a">${escapeHtml(mvpA.pos || 'ATK')}</span>
+                  <span class="battle-fighter-ovr display-num" id="battle-ovr-a">${escapeHtml(String(mvpA.rating ?? ''))}</span>
+                </div>
+                <div class="battle-fighter-portrait-wrap">
+                  <span class="battle-fighter-initials" id="battle-initials-a">${escapeHtml(getInitials(mvpA.name))}</span>
+                  <img class="battle-fighter-img hidden" id="battle-img-a" alt="${escapeHtml(mvpA.name)}" />
+                </div>
+                <div class="battle-fighter-name" id="battle-name-a">${escapeHtml(mvpA.name)}</div>
+                <div class="battle-dmg-float hidden" id="battle-dmg-a"></div>
+              </article>
+
+              <div class="battle-vs-core" id="battle-vs-core" aria-hidden="true">
+                <span class="battle-vs-text display-num">VS</span>
+              </div>
+
+              <article class="battle-fighter-card side-b" id="battle-fighter-b" style="--team-accent:${escapeHtml(m.playerB.color)}">
+                <div class="battle-fighter-top">
+                  <span class="battle-fighter-pos" id="battle-pos-b">${escapeHtml(mvpB.pos || 'ATK')}</span>
+                  <span class="battle-fighter-ovr display-num" id="battle-ovr-b">${escapeHtml(String(mvpB.rating ?? ''))}</span>
+                </div>
+                <div class="battle-fighter-portrait-wrap">
+                  <span class="battle-fighter-initials" id="battle-initials-b">${escapeHtml(getInitials(mvpB.name))}</span>
+                  <img class="battle-fighter-img hidden" id="battle-img-b" alt="${escapeHtml(mvpB.name)}" />
+                </div>
+                <div class="battle-fighter-name" id="battle-name-b">${escapeHtml(mvpB.name)}</div>
+                <div class="battle-dmg-float hidden" id="battle-dmg-b"></div>
+              </article>
+            </div>
+
+            <div class="battle-fx-bar">
+              <div class="battle-callout hidden" id="battle-callout"></div>
+              <div class="battle-combo-pill hidden" id="battle-combo-pill"></div>
+            </div>
+
+            <div class="battle-roster-strip" aria-label="Savaşan takımlar">
+              <div class="battle-roster-side side-a">${renderRosterStrip(squadA, m.playerA, 'A')}</div>
+              <span class="battle-roster-sep">⚡</span>
+              <div class="battle-roster-side side-b">${renderRosterStrip(squadB, m.playerB, 'B')}</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="live-side-col">
+          <div class="live-scoreboard battle-hud" aria-label="Savaş durumu">
+            <div class="live-sb-row">
+              <div class="live-sb-team">
+                <span class="chip-dot" style="background:${escapeHtml(m.playerA.color)}"></span>
+                <span class="live-sb-name">${escapeHtml(m.playerA.name)}</span>
+              </div>
+              <div class="live-sb-center">
+                <div class="live-sb-score display-num">
+                  <span id="live-score-a">0</span>
+                  <span class="live-sb-sep">-</span>
+                  <span id="live-score-b">0</span>
+                </div>
+                <span class="live-clock-pill battle-round-pill display-num" id="live-clock-pill">HAZIR</span>
+              </div>
+              <div class="live-sb-team right">
+                <span class="live-sb-name">${escapeHtml(m.playerB.name)}</span>
+                <span class="chip-dot" style="background:${escapeHtml(m.playerB.color)}"></span>
+              </div>
+            </div>
+
+            <div class="battle-hp-grid" aria-label="Takım can barları">
+              <div class="battle-hp-unit">
+                <div class="battle-hp-track">
+                  <div class="battle-hp-fill side-a" id="battle-hp-a" style="width:100%;--hp-color:${escapeHtml(m.playerA.color)}"></div>
+                </div>
+                <span class="battle-hp-val display-num" id="battle-hp-val-a">100%</span>
+              </div>
+              <div class="battle-hp-unit side-b">
+                <span class="battle-hp-val display-num" id="battle-hp-val-b">100%</span>
+                <div class="battle-hp-track">
+                  <div class="battle-hp-fill side-b" id="battle-hp-b" style="width:100%;--hp-color:${escapeHtml(m.playerB.color)}"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="live-progress-track">
+              <div class="live-progress-fill is-battle" id="live-progress-fill" style="width:0%"></div>
+            </div>
+          </div>
+
+          <section class="live-feed-box" aria-label="Savaş günlüğü">
+            <div class="section-label"><span>Savaş Günlüğü</span><span id="live-feed-status">Arena Hazır</span></div>
+            <div class="live-feed-list" id="live-feed-list">
+              <div class="live-feed-item muted">İki takım kozmik arenada karşı karşıya geldi!</div>
+            </div>
+          </section>
+        </section>
+      </div>
+    </main>
+  `;
+
+  const speedBtn = container.querySelector('#live-speed-btn');
+  const skipBtn = container.querySelector('#live-skip-btn');
+  const scoreAEl = container.querySelector('#live-score-a');
+  const scoreBEl = container.querySelector('#live-score-b');
+  const clockEl = container.querySelector('#live-clock-pill');
+  const progressEl = container.querySelector('#live-progress-fill');
+  const feedListEl = container.querySelector('#live-feed-list');
+  const feedStatusEl = container.querySelector('#live-feed-status');
+
+  const stageEl = container.querySelector('#battle-stage');
+  const beamEl = container.querySelector('#battle-beam');
+  const impactRingEl = container.querySelector('#battle-impact-ring');
+  const calloutEl = container.querySelector('#battle-callout');
+  const comboPillEl = container.querySelector('#battle-combo-pill');
+
+  const cardA = container.querySelector('#battle-fighter-a');
+  const posAEl = container.querySelector('#battle-pos-a');
+  const ovrAEl = container.querySelector('#battle-ovr-a');
+  const initAEl = container.querySelector('#battle-initials-a');
+  const imgAEl = container.querySelector('#battle-img-a');
+  const nameAEl = container.querySelector('#battle-name-a');
+  const dmgAEl = container.querySelector('#battle-dmg-a');
+
+  const cardB = container.querySelector('#battle-fighter-b');
+  const posBEl = container.querySelector('#battle-pos-b');
+  const ovrBEl = container.querySelector('#battle-ovr-b');
+  const initBEl = container.querySelector('#battle-initials-b');
+  const imgBEl = container.querySelector('#battle-img-b');
+  const nameBEl = container.querySelector('#battle-name-b');
+  const dmgBEl = container.querySelector('#battle-dmg-b');
+
+  const hpBarAEl = container.querySelector('#battle-hp-a');
+  const hpValAEl = container.querySelector('#battle-hp-val-a');
+  const hpBarBEl = container.querySelector('#battle-hp-b');
+  const hpValBEl = container.querySelector('#battle-hp-val-b');
+
+  speedBtn?.addEventListener('click', () => {
+    ctrl.speed = ctrl.speed === 1 ? 2 : 1;
+    speedBtn.textContent = `${ctrl.speed}x`;
+    speedBtn.classList.toggle('active', ctrl.speed === 2);
+  });
+
+  skipBtn?.addEventListener('click', finishOnce);
+
+  const updateRosterChip = (hero) => {
+    if (!hero) return;
+    const heroIdStr = String(hero.id);
+    container.querySelectorAll('.battle-roster-chip').forEach((chip) => {
+      if (chip.dataset.heroId !== heroIdStr) return;
+      const img = chip.querySelector('.battle-roster-img');
+      const init = chip.querySelector('.battle-roster-initials');
+      applyPortraitToElement(img, init, hero);
+    });
+  };
+
+  const setActiveRoster = (heroA, heroB) => {
+    container.querySelectorAll('.battle-roster-chip').forEach((chip) => {
+      const side = chip.dataset.rosterSide;
+      const id = chip.dataset.heroId;
+      const isMatch = (side === 'A' && heroA && id === String(heroA.id)) || (side === 'B' && heroB && id === String(heroB.id));
+      chip.classList.toggle('is-active', isMatch);
+    });
+  };
+
+  const setFighterCard = (side, hero) => {
+    if (!hero) return;
+    if (side === 'A') {
+      currentFighterA = hero;
+      if (posAEl) posAEl.textContent = hero.pos || 'ATK';
+      if (ovrAEl) ovrAEl.textContent = String(hero.rating ?? '');
+      if (nameAEl) nameAEl.textContent = hero.name;
+      if (initAEl) initAEl.textContent = getInitials(hero.name);
+      applyPortraitToElement(imgAEl, initAEl, hero);
+    } else {
+      currentFighterB = hero;
+      if (posBEl) posBEl.textContent = hero.pos || 'ATK';
+      if (ovrBEl) ovrBEl.textContent = String(hero.rating ?? '');
+      if (nameBEl) nameBEl.textContent = hero.name;
+      if (initBEl) initBEl.textContent = getInitials(hero.name);
+      applyPortraitToElement(imgBEl, initBEl, hero);
+    }
+  };
+
+  // Prefetch all 12 fighters' live-action MCU portraits immediately
+  const allHeroes = [...squadA, ...squadB];
+  allHeroes.forEach(updateRosterChip);
+  setFighterCard('A', mvpA);
+  setFighterCard('B', mvpB);
+  setActiveRoster(mvpA, mvpB);
+
+  if (allHeroes.length > 0) {
+    ctrl.portraitJob = fetchPortraitsBatch(
+      allHeroes,
+      (hero) => {
+        if (ctrl.cancelled || ctrl.finished) return;
+        updateRosterChip(hero);
+        if (currentFighterA && String(currentFighterA.id) === String(hero.id)) {
+          applyPortraitToElement(imgAEl, initAEl, hero);
+        }
+        if (currentFighterB && String(currentFighterB.id) === String(hero.id)) {
+          applyPortraitToElement(imgBEl, initBEl, hero);
+        }
+      },
+      4
+    );
+  }
+
+  const clearCardStates = () => {
+    cardA?.classList.remove('is-lunge-right', 'is-hit', 'is-block', 'is-dodge');
+    cardB?.classList.remove('is-lunge-left', 'is-hit', 'is-block', 'is-dodge');
+    stageEl?.classList.remove('is-shake');
+    beamEl?.classList.remove('fire-right', 'fire-left');
+    impactRingEl?.classList.remove('burst');
+    dmgAEl?.classList.add('hidden');
+    dmgBEl?.classList.add('hidden');
+  };
+
+  const showCallout = (text, variant = 'hit') => {
+    if (!calloutEl) return;
+    calloutEl.textContent = text;
+    calloutEl.className = `battle-callout is-${variant}`;
+    void calloutEl.offsetWidth;
+  };
+
+  const hideCallout = () => {
+    calloutEl?.classList.add('hidden');
+  };
+
+  const showCombo = (assistHero) => {
+    if (!comboPillEl) return;
+    if (assistHero?.name) {
+      comboPillEl.textContent = `⚡ Kombo: ${assistHero.name}`;
+      comboPillEl.classList.remove('hidden');
+    } else {
+      comboPillEl.classList.add('hidden');
+    }
+  };
+
+  const showDamageFloat = (side, text, variant = 'dmg') => {
+    const el = side === 'A' ? dmgAEl : dmgBEl;
+    if (!el) return;
+    el.textContent = text;
+    el.className = `battle-dmg-float is-${variant}`;
+    void el.offsetWidth;
+  };
+
+  const updateHp = (side, nextHp) => {
+    const clamped = Math.max(0, Math.min(100, Math.round(nextHp)));
+    if (side === 'A') {
+      ctrl.hpA = clamped;
+      if (hpBarAEl) {
+        hpBarAEl.style.width = `${clamped}%`;
+        hpBarAEl.classList.toggle('is-low', clamped <= 30);
+      }
+      if (hpValAEl) hpValAEl.textContent = `${clamped}%`;
+    } else {
+      ctrl.hpB = clamped;
+      if (hpBarBEl) {
+        hpBarBEl.style.width = `${clamped}%`;
+        hpBarBEl.classList.toggle('is-low', clamped <= 30);
+      }
+      if (hpValBEl) hpValBEl.textContent = `${clamped}%`;
+    }
+  };
+
+  const popScore = (side) => {
+    const el = side === 'A' ? scoreAEl : scoreBEl;
+    if (!el) return;
+    el.classList.remove('score-pop');
+    void el.offsetWidth;
+    el.classList.add('score-pop');
+  };
+
+  const prependFeed = (ev) => {
+    if (!feedListEl) return;
+    const item = document.createElement('div');
+    item.className = `live-feed-item ${ev.type === 'goal' || ev.type === 'pen' ? 'is-goal' : ev.type === 'post' ? 'is-post' : ''}`;
+    const roundLabel = ev.type === 'pen' || ev.minute === 120 ? 'FİN' : `R${ev.round || ctrl.roundIndex}`;
+    item.innerHTML = `
+      <span class="live-feed-min">${escapeHtml(roundLabel)}</span>
+      <span class="chip-dot" style="background:${escapeHtml(ev.teamColor || '#e2ac49')}"></span>
+      <span class="live-feed-text">${escapeHtml(ev.text)}</span>
+    `;
+    feedListEl.prepend(item);
+    while (feedListEl.children.length > 5) {
+      feedListEl.lastElementChild?.remove();
+    }
+  };
+
+  const fireBeam = (fromSide, color) => {
+    if (!beamEl) return;
+    beamEl.style.setProperty('--beam-color', color || '#f59e0b');
+    beamEl.classList.remove('fire-right', 'fire-left');
+    void beamEl.offsetWidth;
+    beamEl.classList.add(fromSide === 'A' ? 'fire-right' : 'fire-left');
+  };
+
+  const burstImpact = (color) => {
+    if (!impactRingEl) return;
+    impactRingEl.style.setProperty('--impact-color', color || '#ef4444');
+    impactRingEl.classList.remove('burst');
+    void impactRingEl.offsetWidth;
+    impactRingEl.classList.add('burst');
+  };
+
+  const finishBattleSequence = () => {
+    clearCardStates();
+    showCombo(null);
+    const winnerTeam = winnerIsA ? m.playerA : m.playerB;
+    setFighterCard('A', mvpA);
+    setFighterCard('B', mvpB);
+    setActiveRoster(winnerIsA ? mvpA : null, !winnerIsA ? mvpB : null);
+    if (winnerIsA) {
+      cardA?.classList.add('is-winner');
+      cardB?.classList.add('is-ko');
+      updateHp('B', 0);
+    } else {
+      cardB?.classList.add('is-winner');
+      cardA?.classList.add('is-ko');
+      updateHp('A', 0);
+    }
+    if (clockEl) clockEl.textContent = 'ZAFER';
+    if (progressEl) progressEl.style.width = '100%';
+    if (feedStatusEl) feedStatusEl.textContent = 'Savaş Sona Erdi';
+    if (skipBtn) skipBtn.textContent = 'Sonuç Ekranı »';
+    showCallout(`${winnerTeam.name.toUpperCase()} KAZANDI!`, 'victory');
+    sound.whistle();
+    schedule(finishOnce, 1350);
+  };
+
+  const runFinalDuelSequence = () => {
+    clearCardStates();
+    showCombo(null);
+    if (clockEl) clockEl.textContent = 'FİNAL';
+    if (feedStatusEl) feedStatusEl.textContent = 'Final Düellosu!';
+    setFighterCard('A', mvpA);
+    setFighterCard('B', mvpB);
+    setActiveRoster(mvpA, mvpB);
+    showCallout('BERABERLİK · FİNAL DÜELLOSU!', 'duel');
+    sound.kick();
+
+    schedule(() => {
+      const atkSide = winnerIsA ? 'A' : 'B';
+      const atkColor = winnerIsA ? m.playerA.color : m.playerB.color;
+      (winnerIsA ? cardA : cardB)?.classList.add(winnerIsA ? 'is-lunge-right' : 'is-lunge-left');
+      fireBeam(atkSide, atkColor);
+      sound.kick();
+    }, 680);
+
+    schedule(() => {
+      const defSide = winnerIsA ? 'B' : 'A';
+      const atkColor = winnerIsA ? m.playerA.color : m.playerB.color;
+      (defSide === 'A' ? cardA : cardB)?.classList.add('is-hit');
+      stageEl?.classList.add('is-shake');
+      burstImpact(atkColor);
+      showDamageFloat(defSide, 'KO! -25 HP', 'dmg');
+      updateHp(defSide, 0);
+      sound.goal();
+      showCallout(`FİNAL DÜELLOSU: ${m.penalties.a} - ${m.penalties.b}`, 'victory');
+      if (penEvent) prependFeed(penEvent);
+    }, 1020);
+
+    schedule(() => {
+      finishBattleSequence();
+    }, 2350);
+  };
+
+  const runNextRound = () => {
+    if (ctrl.cancelled || ctrl.finished) return;
+
+    if (ctrl.roundIndex >= roundEvents.length) {
+      if (hasFinalDuel) {
+        runFinalDuelSequence();
+      } else {
+        finishBattleSequence();
+      }
+      return;
+    }
+
+    const ev = roundEvents[ctrl.roundIndex];
+    ctrl.roundIndex += 1;
+
+    clearCardStates();
+    hideCallout();
+
+    const atkSide = ev.attackingSide || ev.side || 'A';
+    const isAtkA = atkSide === 'A';
+    const attacker = ev.attacker || ev.scorer || ev.shooter || (isAtkA ? mvpA : mvpB);
+    const defender = ev.defender || ev.keeper || (isAtkA ? mvpB : mvpA);
+
+    const fighterA = isAtkA ? attacker : defender;
+    const fighterB = isAtkA ? defender : attacker;
+    const atkColor = isAtkA ? m.playerA.color : m.playerB.color;
+
+    setFighterCard('A', fighterA);
+    setFighterCard('B', fighterB);
+    setActiveRoster(fighterA, fighterB);
+    showCombo(ev.type === 'goal' ? ev.assist : null);
+
+    if (clockEl) clockEl.textContent = `R${ctrl.roundIndex}/${totalRounds}`;
+    if (progressEl) {
+      progressEl.style.width = `${Math.min(95, Math.round((ctrl.roundIndex / totalRounds) * 95))}%`;
+    }
+    if (feedStatusEl) {
+      feedStatusEl.textContent = `Raund ${ctrl.roundIndex}/${totalRounds}`;
+    }
+
+    // 1) Lunge & Energy Beam
+    schedule(() => {
+      (isAtkA ? cardA : cardB)?.classList.add(isAtkA ? 'is-lunge-right' : 'is-lunge-left');
+      fireBeam(atkSide, atkColor);
+      sound.kick();
+    }, 400);
+
+    // 2) Resolution (Hit / Block / Dodge)
+    schedule(() => {
+      const defSide = isAtkA ? 'B' : 'A';
+      const defCard = defSide === 'A' ? cardA : cardB;
+
+      if (ev.type === 'goal') {
+        defCard?.classList.add('is-hit');
+        stageEl?.classList.add('is-shake');
+        burstImpact(atkColor);
+        const dmgVal = ev.damage || 20;
+        showDamageFloat(defSide, `-${dmgVal} HP`, 'dmg');
+        if (isAtkA) {
+          ctrl.liveScoreA += 1;
+          if (scoreAEl) scoreAEl.textContent = String(ctrl.liveScoreA);
+          popScore('A');
+          updateHp('B', ctrl.hpB - hpStepOnB);
+        } else {
+          ctrl.liveScoreB += 1;
+          if (scoreBEl) scoreBEl.textContent = String(ctrl.liveScoreB);
+          popScore('B');
+          updateHp('A', ctrl.hpA - hpStepOnA);
+        }
+        showCallout(ev.assist ? 'SÜPER KOMBO!' : 'KRİTİK DARBE!', 'hit');
+        if (feedStatusEl) feedStatusEl.textContent = ev.assist ? 'Süper Kombo!' : 'Kritik Darbe!';
+        sound.goal();
+      } else if (ev.type === 'save') {
+        defCard?.classList.add('is-block');
+        showDamageFloat(defSide, 'BLOK!', 'block');
+        showCallout(`BLOKLANDI · ${defender.name}`, 'block');
+        if (feedStatusEl) feedStatusEl.textContent = 'Kritik Savunma!';
+        sound.save();
+      } else {
+        defCard?.classList.add('is-dodge');
+        showDamageFloat(defSide, 'SIYRILDI!', 'dodge');
+        showCallout('SON ANDA SIYRILDI!', 'dodge');
+        if (feedStatusEl) feedStatusEl.textContent = 'Kıl Payı Kaçış!';
+        sound.post();
+      }
+
+      prependFeed(ev);
+    }, 740);
+
+    // 3) Advance to next round
+    const roundDuration = ev.type === 'goal' ? 1900 : 1480;
+    schedule(() => {
+      runNextRound();
+    }, roundDuration);
+  };
+
+  sound.whistle();
+  showCallout('ARENA SAVAŞI BAŞLIYOR!', 'duel');
+  schedule(() => {
+    hideCallout();
+    runNextRound();
+  }, 850);
+}
+
 export function renderLiveMatchView(container, result, handlers = {}) {
   stopLiveMatchView();
 
   const m = result.featuredMatch;
   const isBattle = result.matchType === 'battle' || m.matchType === 'battle';
+  if (isBattle) {
+    renderLiveBattleView(container, result, handlers);
+    return;
+  }
+
   const ctrl = {
     cancelled: false,
     finished: false,

@@ -78,17 +78,34 @@ function pickMarvelTank(squad) {
   return [...squad].sort((a, b) => b.rating - a.rating)[0] || squad[0];
 }
 
+function pickMarvelDefender(squad) {
+  if (!squad.length) return { name: 'Rakip', pos: 'TNK', rating: 80 };
+  const weights = squad.map((p) => (p.pos === 'TNK' ? 3.2 : p.pos === 'ATK' ? 2.2 : 1.8));
+  const total = weights.reduce((a, b) => a + b, 0);
+  let r = Math.random() * total;
+  for (let i = 0; i < squad.length; i += 1) {
+    r -= weights[i];
+    if (r <= 0) return squad[i];
+  }
+  return squad[0];
+}
+
+function pickMarvelMvp(squad) {
+  if (!squad.length) return { name: 'Kahraman', pos: 'ATK', rating: 85 };
+  return [...squad].sort((a, b) => (b.rating || 0) - (a.rating || 0))[0];
+}
+
 const MARVEL_HIT_VERBS = [
-  'yıkıcı komboyla puanı aldı',
-  'kritik enerji darbesi indirdi',
-  'rakip hattını yarıp geçti',
+  'yıkıcı komboyla vurdu',
+  'enerji patlamasıyla sarstı',
+  'ağır darbe indirdi',
   'özel gücüyle üstünlük kurdu',
 ];
 
 const MARVEL_BLOCK_VERBS = [
-  'kritik saldırıyı savuşturdu',
+  'kritik saldırıyı blokladı',
   'enerji kalkanıyla atağı kesti',
-  'rakip komboyu anında blokladı',
+  'rakip hamlesini savuşturdu',
 ];
 
 function samplePoisson(lambda) {
@@ -109,7 +126,7 @@ export function simulateMatch(playerA, playerB, pack, allowDraw = false) {
   const statsB = computeSquadStats(playerB.squad, pack);
 
   const diff = statsA.overallPower - statsB.overallPower;
-  const baseLambda = isBattle ? 1.85 : 1.45;
+  const baseLambda = isBattle ? 1.95 : 1.45;
   const diffSlope = isBattle ? 0.17 : 0.14;
   const lambdaA = Math.max(0.45, Math.min(4.2, baseLambda + diff * diffSlope));
   const lambdaB = Math.max(0.45, Math.min(4.2, baseLambda - diff * diffSlope));
@@ -128,6 +145,7 @@ export function simulateMatch(playerA, playerB, pack, allowDraw = false) {
 
   for (let i = 0; i < goalsA; i += 1) {
     const scorer = isBattle ? pickMarvelAttacker(playerA.squad) : pickScorer(playerA.squad);
+    const defender = isBattle ? pickMarvelDefender(playerB.squad) : gkB;
     const assist =
       Math.random() < 0.72
         ? isBattle
@@ -135,21 +153,25 @@ export function simulateMatch(playerA, playerB, pack, allowDraw = false) {
           : pickAssister(playerA.squad, scorer.id)
         : null;
     const hitVerb = MARVEL_HIT_VERBS[Math.floor(Math.random() * MARVEL_HIT_VERBS.length)];
+    const damage = isBattle ? 15 + Math.floor(Math.random() * 14) + (assist ? 4 : 0) : 0;
     events.push({
       minute: 4 + Math.floor(Math.random() * 84),
       side: 'A',
       attackingSide: 'A',
       type: 'goal',
       scorer,
+      attacker: scorer,
+      defender,
       assist,
-      keeper: gkB,
+      keeper: defender,
+      damage,
       shotY: Number((0.24 + Math.random() * 0.52).toFixed(2)),
       teamName: playerA.name,
       teamColor: playerA.color,
       text: isBattle
         ? assist
-          ? `DARBE! ${scorer.name} ${hitVerb}! (Kombo: ${assist.name})`
-          : `KRİTİK! ${scorer.name} ${hitVerb}!`
+          ? `DARBE! ${scorer.name} → ${defender?.name || 'Rakip'} (-${damage} HP, Kombo: ${assist.name})`
+          : `KRİTİK! ${scorer.name}, ${defender?.name || 'rakibe'} ${hitVerb} (-${damage} HP)`
         : assist
           ? `GOL! ${scorer.name} (Asist: ${assist.name})`
           : `GOL! ${scorer.name}`,
@@ -158,6 +180,7 @@ export function simulateMatch(playerA, playerB, pack, allowDraw = false) {
 
   for (let i = 0; i < goalsB; i += 1) {
     const scorer = isBattle ? pickMarvelAttacker(playerB.squad) : pickScorer(playerB.squad);
+    const defender = isBattle ? pickMarvelDefender(playerA.squad) : gkA;
     const assist =
       Math.random() < 0.72
         ? isBattle
@@ -165,21 +188,25 @@ export function simulateMatch(playerA, playerB, pack, allowDraw = false) {
           : pickAssister(playerB.squad, scorer.id)
         : null;
     const hitVerb = MARVEL_HIT_VERBS[Math.floor(Math.random() * MARVEL_HIT_VERBS.length)];
+    const damage = isBattle ? 15 + Math.floor(Math.random() * 14) + (assist ? 4 : 0) : 0;
     events.push({
       minute: 4 + Math.floor(Math.random() * 84),
       side: 'B',
       attackingSide: 'B',
       type: 'goal',
       scorer,
+      attacker: scorer,
+      defender,
       assist,
-      keeper: gkA,
+      keeper: defender,
+      damage,
       shotY: Number((0.24 + Math.random() * 0.52).toFixed(2)),
       teamName: playerB.name,
       teamColor: playerB.color,
       text: isBattle
         ? assist
-          ? `DARBE! ${scorer.name} ${hitVerb}! (Kombo: ${assist.name})`
-          : `KRİTİK! ${scorer.name} ${hitVerb}!`
+          ? `DARBE! ${scorer.name} → ${defender?.name || 'Rakip'} (-${damage} HP, Kombo: ${assist.name})`
+          : `KRİTİK! ${scorer.name}, ${defender?.name || 'rakibe'} ${hitVerb} (-${damage} HP)`
         : assist
           ? `GOL! ${scorer.name} (Asist: ${assist.name})`
           : `GOL! ${scorer.name}`,
@@ -196,11 +223,16 @@ export function simulateMatch(playerA, playerB, pack, allowDraw = false) {
       attackingSide: 'B',
       type: 'save',
       shooter: shooterB,
+      attacker: shooterB,
+      defender: gkA,
       keeper: gkA,
+      damage: 0,
       shotY: Number((0.28 + Math.random() * 0.44).toFixed(2)),
       teamName: playerA.name,
       teamColor: playerA.color,
-      text: isBattle ? `${gkA.name} ${blockVerb}!` : `${gkA.name} mutlak golü çıkardı!`,
+      text: isBattle
+        ? `BLOK! ${gkA.name}, ${shooterB.name} saldırısını ${blockVerb}!`
+        : `${gkA.name} mutlak golü çıkardı!`,
     });
   }
   if (gkB) {
@@ -212,41 +244,54 @@ export function simulateMatch(playerA, playerB, pack, allowDraw = false) {
       attackingSide: 'A',
       type: 'save',
       shooter: shooterA,
+      attacker: shooterA,
+      defender: gkB,
       keeper: gkB,
+      damage: 0,
       shotY: Number((0.28 + Math.random() * 0.44).toFixed(2)),
       teamName: playerB.name,
       teamColor: playerB.color,
-      text: isBattle ? `${gkB.name} ${blockVerb}!` : `${gkB.name} kritik kurtarış yaptı!`,
+      text: isBattle
+        ? `BLOK! ${gkB.name}, ${shooterA.name} saldırısını ${blockVerb}!`
+        : `${gkB.name} kritik kurtarış yaptı!`,
     });
   }
 
   if (goalsA + goalsB <= 1) {
     const postSide = diff >= 0 ? 'A' : 'B';
     const postTeam = postSide === 'A' ? playerA : playerB;
+    const oppTeam = postSide === 'A' ? playerB : playerA;
     const shooter = isBattle ? pickMarvelAttacker(postTeam.squad) : pickScorer(postTeam.squad);
+    const defender = isBattle ? pickMarvelDefender(oppTeam.squad) : null;
     events.push({
       minute: 28 + Math.floor(Math.random() * 48),
       side: postSide,
       attackingSide: postSide,
       type: 'post',
       shooter,
+      attacker: shooter,
+      defender,
+      damage: 0,
       shotY: Math.random() < 0.5 ? 0.21 : 0.79,
       teamName: postTeam.name,
       teamColor: postTeam.color,
       text: isBattle
-        ? `${shooter.name} güçlü hamle yaptı ama rakip son anda sıyrıldı!`
+        ? `SIYRILDI! ${defender?.name || 'Rakip'}, ${shooter.name} saldırısından son anda kaçtı!`
         : `${shooter.name}'in sert şutu direkten döndü!`,
     });
   }
 
   events.sort((a, b) => a.minute - b.minute);
   let lastMin = 0;
+  let roundCounter = 0;
   for (const ev of events) {
     if (ev.minute < 90) {
       if (ev.minute <= lastMin) {
         ev.minute = Math.min(89, lastMin + 1);
       }
       lastMin = ev.minute;
+      roundCounter += 1;
+      ev.round = roundCounter;
     }
   }
 
@@ -270,14 +315,22 @@ export function simulateMatch(playerA, playerB, pack, allowDraw = false) {
     }
     penalties = { a: penA, b: penB };
     winnerId = penA > penB ? playerA.id : playerB.id;
+    const mvpA = pickMarvelMvp(playerA.squad);
+    const mvpB = pickMarvelMvp(playerB.squad);
+    const winnerIsA = winnerId === playerA.id;
     events.push({
       minute: 120,
-      side: winnerId === playerA.id ? 'A' : 'B',
+      round: null,
+      side: winnerIsA ? 'A' : 'B',
+      attackingSide: winnerIsA ? 'A' : 'B',
       type: 'pen',
-      teamName: winnerId === playerA.id ? playerA.name : playerB.name,
-      teamColor: winnerId === playerA.id ? playerA.color : playerB.color,
+      attacker: winnerIsA ? mvpA : mvpB,
+      defender: winnerIsA ? mvpB : mvpA,
+      damage: 25,
+      teamName: winnerIsA ? playerA.name : playerB.name,
+      teamColor: winnerIsA ? playerA.color : playerB.color,
       text: isBattle
-        ? `Final Düellosu: ${penA} - ${penB}`
+        ? `FİNAL DÜELLOSU! ${(winnerIsA ? mvpA : mvpB).name} son darbeyle zaferi getirdi (${penA}-${penB})`
         : `Penaltılar: ${penA} - ${penB}`,
     });
   }

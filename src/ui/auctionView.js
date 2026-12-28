@@ -878,6 +878,13 @@ function buildMirrorHalfHtml(lot, pack, tier, lotKey, flipped) {
   `;
 }
 
+function prefetchUpcomingPortraits(state) {
+  if (!state?.pack?.supportsLiveApi || !Array.isArray(state.pool)) return;
+  state.pool.slice(0, 2).forEach((nextLot) => {
+    if (nextLot) fetchPlayerPortrait(nextLot).catch(() => {});
+  });
+}
+
 function renderTabletopMirrorCard(container, state) {
   const slot = container.querySelector('#lot-card-slot');
   const lot = state.currentLot;
@@ -914,6 +921,7 @@ function renderTabletopMirrorCard(container, state) {
         );
       });
     });
+    prefetchUpcomingPortraits(state);
   }
 }
 
@@ -988,6 +996,7 @@ function renderLotCard(container, state) {
         }
       );
     });
+    prefetchUpcomingPortraits(state);
   }
 }
 

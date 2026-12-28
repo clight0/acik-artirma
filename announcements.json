@@ -1,6 +1,16 @@
 {
-  "updatedAt": "2026-12-28T16:56:13.386Z",
+  "updatedAt": "2026-12-28T21:22:47.879Z",
   "messages": [
+    {
+      "id": "msg-1798492967879",
+      "title": "Sa",
+      "body": "Test",
+      "category": "duyuru",
+      "pinned": false,
+      "showPopup": true,
+      "author": "Admin",
+      "createdAt": "2026-12-28T21:22:47.879Z"
+    },
     {
       "id": "msg-1798475113586",
       "title": "Sa",

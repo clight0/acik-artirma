@@ -15,13 +15,13 @@ export function computeBotValuation(state, bot, item) {
   const lock = getReserveLock(bot, state.pack);
   if (lock.slotsLeft === 0) return 0;
 
-  // Bot zaten 1 kaleci aldıysa ikinci kaleciye kesinlikle teklif vermez
+  // Bot zaten 1 kaleci aldıysa (Futbol paketinde) ikinci kaleciye kesinlikle teklif vermez
   const samePosCount = countPosition(bot.squad, item.pos);
-  if (item.pos === 'KL' && samePosCount >= 1) {
+  if (state.pack.requiredSlots?.KL && item.pos === 'KL' && samePosCount >= 1) {
     return 0;
   }
 
-  // 1) Reytinge göre bütçeye ölçekli TL değeri (50 TL / 11 oyuncu ≈ 4.55 TL ortalama)
+  // 1) Reytinge göre bütçeye ölçekli TL değeri (Futbol 50/11 ≈ 4.55 TL, Marvel 30/6 = 5.00 TL)
   const normalized = Math.max(0, (item.rating - 64) / 31); // 0..1
   const avgBudget =
     !state.pack.unlimitedBudget && state.pack.squadSize > 0
@@ -39,8 +39,16 @@ export function computeBotValuation(state, bot, item) {
     valuation *= budgetFactor;
   }
 
-  // 3) Pozisyon ihtiyacı
-  if (item.pos === 'KL') {
+  // 3) Pozisyon / Rol ihtiyacı
+  if (state.pack.matchType === 'battle') {
+    if (samePosCount === 0) {
+      valuation += state.pack.unlimitedBudget ? 1.15 : avgBudget * 0.24;
+    } else if (samePosCount === 1) {
+      valuation += state.pack.unlimitedBudget ? 0.25 : avgBudget * 0.05;
+    } else if (samePosCount >= 2) {
+      valuation *= 0.52;
+    }
+  } else if (item.pos === 'KL') {
     if (lock.needsGK) {
       valuation += lock.slotsLeft <= 3
         ? (state.pack.unlimitedBudget ? 5.0 : avgBudget * 0.9)

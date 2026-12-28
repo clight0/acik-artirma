@@ -8,14 +8,14 @@ import {
   isPlayerDone,
   isQuadTabletopMode,
 } from '../game/engine.js';
-import { fetchPlayerPortrait } from '../services/sportsdb.js';
+import { fetchMarvelWikiFallback, fetchPlayerPortrait } from '../services/sportsdb.js';
 import {
   escapeHtml,
   formatStepLabel,
   formatTL,
   getTierInfo,
   ICONS,
-  renderJerseySvg,
+  renderItemArtwork,
 } from './icons.js';
 
 let currentRenderedLotRound = -1;
@@ -629,7 +629,12 @@ function updateStandardHeader(container, state) {
   const kicker = container.querySelector('#auction-kicker');
   const title = container.querySelector('#auction-round-title');
   const hammerBtn = container.querySelector('#hammer-sell-btn');
-  if (kicker) kicker.textContent = `Açık Artırma · ${state.pack.name}`;
+  if (kicker) {
+    kicker.textContent =
+      state.pack.matchType === 'battle'
+        ? `Açık Artırma · ${state.pack.name} (Marvel)`
+        : `Açık Artırma · ${state.pack.name}`;
+  }
   if (title) {
     title.textContent =
       state.phase === 'paused' ? 'Duraklatıldı' : `Tur #${state.roundNumber}`;
@@ -744,11 +749,14 @@ function updateStandardDock(container, state) {
   const maxPos = Boolean(
     state.currentLot && isMaxPositionReached(activePlayer, state.currentLot.pos, state.pack)
   );
+  const lotPos = state.currentLot?.pos || '';
+  const lotPosLabel = state.pack.positionLabels?.[lotPos] || lotPos;
+  const lotPosCap = state.pack.maxSlots?.[lotPos] || 2;
   const infoText =
-    lock.mustBuyGKNow && state.currentLot?.pos !== 'KL'
+    lock.mustBuyGKNow && lotPos !== 'KL'
       ? `<span class="gk-alert">Son boş yer! Sadece KL (Kaleci) alabilirsin.</span>`
       : maxPos
-        ? `<span class="gk-alert">Kaleci limiti doldu (En fazla ${state.pack.maxSlots?.KL || 2} KL).</span>`
+        ? `<span class="gk-alert">${escapeHtml(lotPosLabel)} limiti doldu (En fazla ${lotPosCap} ${escapeHtml(lotPos)}).</span>`
         : lock.unlimited
           ? `<span>Kalan yer: <strong>${lock.slotsLeft}</strong></span><span>Bütçe: <strong>Limitsiz (∞)</strong></span>`
           : `<span>Kalan yer: <strong>${lock.slotsLeft}</strong></span><span>Bakiye: <strong>${formatTL(activePlayer.balance ?? 0)}</strong></span>`;
@@ -798,15 +806,50 @@ function updateStandardDock(container, state) {
   }
 }
 
+function attachPortraitWithFallback(img, lot, portrait, isStillValid, onLoaded) {
+  const primarySrc = portrait?.cutout || portrait?.thumb;
+  if (!primarySrc) return;
+  let stage = 0;
+
+  img.onload = () => {
+    if (!isStillValid()) return;
+    onLoaded(stage === 0 ? portrait.source : stage === 1 ? 'Superhero Mirror' : 'Wikipedia', Boolean(portrait.cutout && stage === 0));
+  };
+
+  img.onerror = () => {
+    if (!isStillValid()) return;
+    if (stage === 0 && portrait.fallbackThumb) {
+      stage = 1;
+      img.src = portrait.fallbackThumb;
+      return;
+    }
+    if (stage < 2 && lot.heroSlug) {
+      stage = 2;
+      fetchMarvelWikiFallback(lot).then((wiki) => {
+        if (!isStillValid()) return;
+        if (wiki?.thumb) {
+          img.src = wiki.thumb;
+        } else {
+          img.remove();
+        }
+      });
+      return;
+    }
+    img.remove();
+  };
+
+  img.src = primarySrc;
+}
+
 /* ==========================================
    ÇİFT YÖNLÜ MASA KARTI (ÜST 180° + ALT 0°)
    4'lü Masa ve 1v1 Dikey Karşılıklı Modlar İçin
    ========================================== */
-function buildMirrorHalfHtml(lot, tier, lotKey, flipped) {
+function buildMirrorHalfHtml(lot, pack, tier, lotKey, flipped) {
   return `
     <article class="tabletop-card tier-${tier.id} ${flipped ? 'is-flipped' : ''}" data-lot-key="${escapeHtml(lotKey)}">
       <div class="tt-visual-wrap" data-tt-visual>
-        ${renderJerseySvg(lot)}
+        ${renderItemArtwork(lot, pack)}
         <img
           class="tt-portrait-img"
           data-tt-img
@@ -845,31 +888,30 @@ function renderTabletopMirrorCard(container, state) {
 
   slot.innerHTML = `
     <div class="tabletop-mirror-wrap" id="active-lot-card" data-lot-key="${escapeHtml(lotKey)}">
-      ${buildMirrorHalfHtml(lot, tier, lotKey, true)}
+      ${buildMirrorHalfHtml(lot, state.pack, tier, lotKey, true)}
       <div class="tabletop-mirror-divider" aria-hidden="true"></div>
-      ${buildMirrorHalfHtml(lot, tier, lotKey, false)}
+      ${buildMirrorHalfHtml(lot, state.pack, tier, lotKey, false)}
     </div>
   `;
 
   if (state.pack.supportsLiveApi) {
     fetchPlayerPortrait(lot).then((portrait) => {
       const wrap = container.querySelector('#active-lot-card');
-      if (!wrap || wrap.dataset.lotKey !== lotKey) return;
-      const src = portrait?.cutout || portrait?.thumb;
-      if (!src) return;
+      if (!wrap || wrap.dataset.lotKey !== lotKey || !portrait) return;
 
       wrap.querySelectorAll('[data-tt-img]').forEach((img) => {
         const vWrap = img.closest('[data-tt-visual]');
-        img.onload = () => {
-          if (wrap.dataset.lotKey !== lotKey) return;
-          img.classList.add('loaded');
-          if (!portrait.cutout) img.classList.add('is-thumb');
-          vWrap?.classList.add('has-portrait');
-        };
-        img.onerror = () => {
-          img.remove();
-        };
-        img.src = src;
+        attachPortraitWithFallback(
+          img,
+          lot,
+          portrait,
+          () => wrap.dataset.lotKey === lotKey,
+          (_source, isCutout) => {
+            img.classList.add('loaded');
+            if (!isCutout) img.classList.add('is-thumb');
+            vWrap?.classList.add('has-portrait');
+          }
+        );
       });
     });
   }
@@ -900,7 +942,7 @@ function renderLotCard(container, state) {
       </div>
 
       <div class="lot-visual-wrap" id="lot-visual-wrap">
-        ${renderJerseySvg(lot)}
+        ${renderItemArtwork(lot, state.pack)}
         <img
           id="lot-portrait-img"
           class="lot-portrait-img"
@@ -926,26 +968,25 @@ function renderLotCard(container, state) {
   if (state.pack.supportsLiveApi) {
     fetchPlayerPortrait(lot).then((portrait) => {
       const card = container.querySelector('#active-lot-card');
-      if (!card || card.dataset.lotKey !== lotKey) return;
-      const src = portrait?.cutout || portrait?.thumb;
-      if (!src) return;
+      if (!card || card.dataset.lotKey !== lotKey || !portrait) return;
 
       const img = card.querySelector('#lot-portrait-img');
       const wrap = card.querySelector('#lot-visual-wrap');
       const sourceDot = card.querySelector('#api-source-dot');
       if (!img || !wrap) return;
 
-      img.onload = () => {
-        if (card.dataset.lotKey !== lotKey) return;
-        img.classList.add('loaded');
-        if (!portrait.cutout) img.classList.add('is-thumb');
-        wrap.classList.add('has-portrait');
-        if (sourceDot) sourceDot.textContent = portrait.source || 'Canlı Foto';
-      };
-      img.onerror = () => {
-        img.remove();
-      };
-      img.src = src;
+      attachPortraitWithFallback(
+        img,
+        lot,
+        portrait,
+        () => card.dataset.lotKey === lotKey,
+        (source, isCutout) => {
+          img.classList.add('loaded');
+          if (!isCutout) img.classList.add('is-thumb');
+          wrap.classList.add('has-portrait');
+          if (sourceDot) sourceDot.textContent = source || 'Canlı Foto';
+        }
+      );
     });
   }
 }

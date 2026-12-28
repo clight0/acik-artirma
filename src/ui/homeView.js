@@ -120,21 +120,29 @@ export function renderHomeView(container, config, handlers) {
         </button>
 
         <section class="hero-block" aria-label="Oyun kuralları özeti">
-          <h2 class="hero-heading">${activePack.unlimitedBudget ? "Limitsiz Teklif Ver, 11'ini Kur, Sahada Kazan." : "Bütçeni Yönet, 11'ini Kur, Sahada Kazan."}</h2>
-          <p class="hero-copy">
-            ${activePack.unlimitedBudget ? 'Süre ve para sınırı yok.' : `${activePack.startingBudget.toFixed(0)} TL bütçe${activePack.noTimeLimit ? ', süresiz' : `, ${activePack.roundSeconds}sn tur`} · Bakiye bitince boş yerler bedelsiz tamamlanır.`}
+          <h2 class="hero-heading" id="hero-heading">${escapeHtml(
+            activePack.unlimitedBudget
+              ? activePack.heroTitleUnlimited || "Limitsiz Teklif Ver, Kadronu Kur, Kazan."
+              : activePack.heroTitle || "Bütçeni Yönet, Kadronu Kur, Kazan."
+          )}</h2>
+          <p class="hero-copy" id="hero-copy">
+            ${escapeHtml(
+              activePack.unlimitedBudget
+                ? 'Süre ve para sınırı yok.'
+                : `${activePack.startingBudget.toFixed(0)} TL bütçe${activePack.noTimeLimit ? ', süresiz' : `, ${activePack.roundSeconds}sn tur`} · Bakiye bitince boş yerler bedelsiz tamamlanır.`
+            )}
           </p>
           <div class="hero-rules">
             <div class="rule-chip">
-              <strong>${activePack.unlimitedBudget ? 'Limitsiz' : `${activePack.startingBudget.toFixed(0)} TL`}</strong>
+              <strong id="hero-rule-budget">${activePack.unlimitedBudget ? 'Limitsiz' : `${activePack.startingBudget.toFixed(0)} TL`}</strong>
               <span>Bütçe</span>
             </div>
             <div class="rule-chip">
-              <strong>${activePack.squadSize} Kişi</strong>
-              <span>En az 1 KL</span>
+              <strong id="hero-rule-squad">${activePack.squadSize} Kişi</strong>
+              <span id="hero-rule-squad-sub">${escapeHtml(activePack.squadRuleLabel || 'Kadro')}</span>
             </div>
             <div class="rule-chip">
-              <strong>${activePack.noTimeLimit ? 'Sınırsız' : `${activePack.roundSeconds}sn`}</strong>
+              <strong id="hero-rule-time">${activePack.noTimeLimit ? 'Sınırsız' : `${activePack.roundSeconds}sn`}</strong>
               <span>Süre</span>
             </div>
           </div>
@@ -157,10 +165,14 @@ export function renderHomeView(container, config, handlers) {
                 >
                   <div class="pack-card-top">
                     <span class="pack-icon">${getPackIcon(pack.id)}</span>
-                    <span class="pack-badge">${pack.badge}</span>
+                    <span class="pack-badge">${escapeHtml(pack.badge)}</span>
                   </div>
-                  <div class="pack-name">${pack.name}</div>
-                  <div class="pack-desc">${pack.available ? `${pack.itemCount} oyuncu · Yerel JSON` : pack.subtitle}</div>
+                  <div class="pack-name">${escapeHtml(pack.name)}</div>
+                  <div class="pack-desc">${escapeHtml(
+                    pack.available
+                      ? `${pack.itemCount} ${pack.itemUnit || 'oyuncu'} · ${pack.packMetaTag || 'Yerel JSON'}`
+                      : pack.subtitle
+                  )}</div>
                 </button>
               `;
             }).join('')}
@@ -267,10 +279,40 @@ export function renderHomeView(container, config, handlers) {
   container.querySelectorAll('[data-pack-id]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const packId = btn.dataset.packId;
+      const nextPack = AUCTION_PACKS.find((p) => p.id === packId);
+      if (!nextPack || !nextPack.available) return;
       handlers.onSelectPack(packId);
       container.querySelectorAll('[data-pack-id]').forEach((card) => {
         card.classList.toggle('active', card.dataset.packId === packId && !card.disabled);
       });
+
+      const headingEl = container.querySelector('#hero-heading');
+      const copyEl = container.querySelector('#hero-copy');
+      const budgetEl = container.querySelector('#hero-rule-budget');
+      const squadEl = container.querySelector('#hero-rule-squad');
+      const squadSubEl = container.querySelector('#hero-rule-squad-sub');
+      const timeEl = container.querySelector('#hero-rule-time');
+
+      if (headingEl) {
+        headingEl.textContent = nextPack.unlimitedBudget
+          ? nextPack.heroTitleUnlimited || "Limitsiz Teklif Ver, Kadronu Kur, Kazan."
+          : nextPack.heroTitle || "Bütçeni Yönet, Kadronu Kur, Kazan.";
+      }
+      if (copyEl) {
+        copyEl.textContent = nextPack.unlimitedBudget
+          ? 'Süre ve para sınırı yok.'
+          : `${nextPack.startingBudget.toFixed(0)} TL bütçe${nextPack.noTimeLimit ? ', süresiz' : `, ${nextPack.roundSeconds}sn tur`} · Bakiye bitince boş yerler bedelsiz tamamlanır.`;
+      }
+      if (budgetEl) {
+        budgetEl.textContent = nextPack.unlimitedBudget
+          ? 'Limitsiz'
+          : `${nextPack.startingBudget.toFixed(0)} TL`;
+      }
+      if (squadEl) squadEl.textContent = `${nextPack.squadSize} Kişi`;
+      if (squadSubEl) squadSubEl.textContent = nextPack.squadRuleLabel || 'Kadro';
+      if (timeEl) {
+        timeEl.textContent = nextPack.noTimeLimit ? 'Sınırsız' : `${nextPack.roundSeconds}sn`;
+      }
     });
   });
 }

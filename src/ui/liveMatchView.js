@@ -4,13 +4,15 @@ import { escapeHtml, getInitials, ICONS } from './icons.js';
 
 let activeController = null;
 
-function shortName(fullName) {
-  const parts = String(fullName || '').trim().split(/\s+/);
+function shortName(fullName, isBattle = false) {
+  const clean = String(fullName || '').trim();
+  if (isBattle) return clean;
+  const parts = clean.split(/\s+/);
   if (parts.length <= 1) return parts[0] || '';
   return parts[parts.length - 1];
 }
 
-function pickLineupTokens(squad, side) {
+function pickLineupTokens(squad, side, isBattle = false) {
   const safeSquad = Array.isArray(squad) ? squad : [];
   const used = new Set();
   const pick = (pos, count) => {
@@ -24,10 +26,23 @@ function pickLineupTokens(squad, side) {
     }
     return out;
   };
-  const gks = pick('KL', 1);
-  const defs = pick('DEF', 2);
-  const mids = pick('ORT', 2);
-  const fwds = pick('FOR', 1);
+
+  let gks;
+  let defs;
+  let mids;
+  let fwds;
+  if (isBattle) {
+    gks = pick('TNK', 1);
+    defs = [...pick('TNK', 1), ...pick('TEK', 2)].slice(0, 2);
+    mids = [...pick('MYS', 2), ...pick('TEK', 1)].slice(0, 2);
+    fwds = pick('ATK', 1);
+  } else {
+    gks = pick('KL', 1);
+    defs = pick('DEF', 2);
+    mids = pick('ORT', 2);
+    fwds = pick('FOR', 1);
+  }
+
   const remaining = safeSquad.filter((p) => p && !used.has(p.id));
   const fill = (arr, target) => {
     while (arr.length < target && remaining.length > 0) {
@@ -45,7 +60,7 @@ function pickLineupTokens(squad, side) {
   const bx = (pct) => (isA ? pct : 100 - pct);
 
   const slots = [
-    { role: 'gk', player: gks[0] || null, x: bx(8), y: 50 },
+    { role: 'gk', player: gks[0] || null, x: bx(isBattle ? 11 : 8), y: 50 },
     { role: 'def0', player: defs[0] || null, x: bx(23), y: 31 },
     { role: 'def1', player: defs[1] || null, x: bx(23), y: 69 },
     { role: 'mid0', player: mids[0] || null, x: bx(38), y: 34 },
@@ -53,6 +68,37 @@ function pickLineupTokens(squad, side) {
     { role: 'fwd', player: fwds[0] || null, x: bx(53), y: 50 },
   ];
   return slots;
+}
+
+function renderLiveStageSvg(isBattle) {
+  if (isBattle) {
+    return `
+      <svg class="live-pitch-svg" viewBox="0 0 640 400" preserveAspectRatio="none" aria-hidden="true">
+        <rect x="18" y="18" width="604" height="364" fill="none" stroke="rgba(226,172,73,0.38)" stroke-width="2.5" rx="14"/>
+        <line x1="320" y1="18" x2="320" y2="382" stroke="rgba(239,68,68,0.34)" stroke-width="2" stroke-dasharray="8 8"/>
+        <circle cx="320" cy="200" r="70" fill="none" stroke="rgba(226,172,73,0.28)" stroke-width="2.5"/>
+        <circle cx="320" cy="200" r="34" fill="none" stroke="rgba(168,85,247,0.4)" stroke-width="2"/>
+        <polygon points="320,126 384,163 384,237 320,274 256,237 256,163" fill="none" stroke="rgba(245,241,230,0.18)" stroke-width="1.6"/>
+        <circle cx="320" cy="200" r="5" fill="rgba(226,172,73,0.75)"/>
+        <rect x="18" y="110" width="76" height="180" fill="none" stroke="rgba(226,172,73,0.24)" stroke-width="2" rx="8"/>
+        <rect x="546" y="110" width="76" height="180" fill="none" stroke="rgba(226,172,73,0.24)" stroke-width="2" rx="8"/>
+      </svg>
+    `;
+  }
+  return `
+    <svg class="live-pitch-svg" viewBox="0 0 640 400" preserveAspectRatio="none" aria-hidden="true">
+      <rect x="18" y="18" width="604" height="364" fill="none" stroke="rgba(245,241,230,0.44)" stroke-width="3" rx="6"/>
+      <line x1="320" y1="18" x2="320" y2="382" stroke="rgba(245,241,230,0.4)" stroke-width="2.5"/>
+      <circle cx="320" cy="200" r="52" fill="none" stroke="rgba(245,241,230,0.4)" stroke-width="2.5"/>
+      <circle cx="320" cy="200" r="4" fill="rgba(245,241,230,0.7)"/>
+      <rect x="18" y="92" width="96" height="216" fill="none" stroke="rgba(245,241,230,0.38)" stroke-width="2.5"/>
+      <rect x="18" y="142" width="38" height="116" fill="none" stroke="rgba(245,241,230,0.34)" stroke-width="2"/>
+      <circle cx="84" cy="200" r="3" fill="rgba(245,241,230,0.6)"/>
+      <rect x="526" y="92" width="96" height="216" fill="none" stroke="rgba(245,241,230,0.38)" stroke-width="2.5"/>
+      <rect x="584" y="142" width="38" height="116" fill="none" stroke="rgba(245,241,230,0.34)" stroke-width="2"/>
+      <circle cx="556" cy="200" r="3" fill="rgba(245,241,230,0.6)"/>
+    </svg>
+  `;
 }
 
 export function stopLiveMatchView() {
@@ -75,6 +121,7 @@ export function renderLiveMatchView(container, result, handlers = {}) {
   stopLiveMatchView();
 
   const m = result.featuredMatch;
+  const isBattle = result.matchType === 'battle' || m.matchType === 'battle';
   const ctrl = {
     cancelled: false,
     finished: false,
@@ -124,13 +171,13 @@ export function renderLiveMatchView(container, result, handlers = {}) {
     ctrl.portraitJob = fetchPortraitsBatch(involvedPlayers, () => {}, 3);
   }
 
-  const tokensA = pickLineupTokens(m.playerA.squad, 'A');
-  const tokensB = pickLineupTokens(m.playerB.squad, 'B');
+  const tokensA = pickLineupTokens(m.playerA.squad, 'A', isBattle);
+  const tokensB = pickLineupTokens(m.playerB.squad, 'B', isBattle);
 
   const renderTokensHtml = (tokens, team, side) =>
     tokens
       .map((slot) => {
-        const label = slot.player ? shortName(slot.player.name) : team.name;
+        const label = slot.player ? shortName(slot.player.name, isBattle) : team.name;
         const rating = slot.player?.rating ?? '';
         return `
           <div
@@ -150,7 +197,15 @@ export function renderLiveMatchView(container, result, handlers = {}) {
       <header class="live-topbar">
         <div class="live-brand-wrap">
           <span class="live-pill"><span class="live-dot"></span>CANLI</span>
-          <span class="live-subtitle">${result.isTournament ? 'Turnuva Maçı' : 'Canlı Maç Yayını'}</span>
+          <span class="live-subtitle">${
+            isBattle
+              ? result.isTournament
+                ? 'Arena Turnuvası'
+                : 'Marvel Arena Savaşı'
+              : result.isTournament
+                ? 'Turnuva Maçı'
+                : 'Canlı Maç Yayını'
+          }</span>
         </div>
         <div class="live-topbar-actions">
           <button type="button" id="live-speed-btn" class="live-ctrl-btn" aria-label="Oynatma hızı">1x</button>
@@ -159,25 +214,14 @@ export function renderLiveMatchView(container, result, handlers = {}) {
       </header>
 
       <div class="live-layout-grid">
-        <section class="live-pitch-col" aria-label="Canlı maç sahası">
-          <div class="live-pitch-stage" id="live-pitch-stage">
-            <svg class="live-pitch-svg" viewBox="0 0 640 400" preserveAspectRatio="none" aria-hidden="true">
-              <rect x="18" y="18" width="604" height="364" fill="none" stroke="rgba(245,241,230,0.44)" stroke-width="3" rx="6"/>
-              <line x1="320" y1="18" x2="320" y2="382" stroke="rgba(245,241,230,0.4)" stroke-width="2.5"/>
-              <circle cx="320" cy="200" r="52" fill="none" stroke="rgba(245,241,230,0.4)" stroke-width="2.5"/>
-              <circle cx="320" cy="200" r="4" fill="rgba(245,241,230,0.7)"/>
-              <rect x="18" y="92" width="96" height="216" fill="none" stroke="rgba(245,241,230,0.38)" stroke-width="2.5"/>
-              <rect x="18" y="142" width="38" height="116" fill="none" stroke="rgba(245,241,230,0.34)" stroke-width="2"/>
-              <circle cx="84" cy="200" r="3" fill="rgba(245,241,230,0.6)"/>
-              <rect x="526" y="92" width="96" height="216" fill="none" stroke="rgba(245,241,230,0.38)" stroke-width="2.5"/>
-              <rect x="584" y="142" width="38" height="116" fill="none" stroke="rgba(245,241,230,0.34)" stroke-width="2"/>
-              <circle cx="556" cy="200" r="3" fill="rgba(245,241,230,0.6)"/>
-            </svg>
+        <section class="live-pitch-col" aria-label="${isBattle ? 'Canlı savaş arenası' : 'Canlı maç sahası'}">
+          <div class="live-pitch-stage ${isBattle ? 'is-arena' : ''}" id="live-pitch-stage">
+            ${renderLiveStageSvg(isBattle)}
 
-            <div class="live-goal live-goal-left" id="live-goal-left">
+            <div class="live-goal live-goal-left ${isBattle ? 'is-arena-zone' : ''}" id="live-goal-left">
               <div class="live-net" id="live-net-left"></div>
             </div>
-            <div class="live-goal live-goal-right" id="live-goal-right">
+            <div class="live-goal live-goal-right ${isBattle ? 'is-arena-zone' : ''}" id="live-goal-right">
               <div class="live-net" id="live-net-right"></div>
             </div>
 
@@ -188,7 +232,7 @@ export function renderLiveMatchView(container, result, handlers = {}) {
               ${renderTokensHtml(tokensB, m.playerB, 'B')}
             </div>
 
-            <div class="live-ball" id="live-ball" style="left:50%;top:50%">
+            <div class="live-ball ${isBattle ? 'is-energy-orb' : ''}" id="live-ball" style="left:50%;top:50%">
               <span class="live-ball-core"></span>
             </div>
 
@@ -198,7 +242,7 @@ export function renderLiveMatchView(container, result, handlers = {}) {
             <div class="live-goal-overlay hidden" id="live-goal-overlay" aria-live="polite">
               <div class="live-goal-card" id="live-goal-card">
                 <div class="live-goal-kicker">
-                  <span id="goal-ov-title">GOOOL!</span>
+                  <span id="goal-ov-title">${isBattle ? 'DARBE!' : 'GOOOL!'}</span>
                   <span id="goal-ov-min" class="live-goal-min">0'</span>
                 </div>
                 <div class="live-goal-body">
@@ -230,7 +274,7 @@ export function renderLiveMatchView(container, result, handlers = {}) {
                   <span class="live-sb-sep">-</span>
                   <span id="live-score-b">0</span>
                 </div>
-                <span class="live-clock-pill display-num" id="live-clock-pill">01'</span>
+                <span class="live-clock-pill display-num" id="live-clock-pill">${isBattle ? '01s' : "01'"}</span>
               </div>
               <div class="live-sb-team right">
                 <span class="live-sb-name">${escapeHtml(m.playerB.name)}</span>
@@ -243,9 +287,9 @@ export function renderLiveMatchView(container, result, handlers = {}) {
           </div>
 
           <section class="live-feed-box" aria-label="Canlı anlatım">
-            <div class="section-label"><span>Canlı Anlatım</span><span id="live-feed-status">Başlama Vuruşu</span></div>
+            <div class="section-label"><span>Canlı Anlatım</span><span id="live-feed-status">${isBattle ? 'Arena Açıldı' : 'Başlama Vuruşu'}</span></div>
             <div class="live-feed-list" id="live-feed-list">
-              <div class="live-feed-item muted">Hakem düdüğü çaldı, mücadele başladı!</div>
+              <div class="live-feed-item muted">${isBattle ? 'Kozmik arena hazır, büyük kapışma başladı!' : 'Hakem düdüğü çaldı, mücadele başladı!'}</div>
             </div>
           </section>
         </section>
@@ -377,7 +421,8 @@ export function renderLiveMatchView(container, result, handlers = {}) {
     if (!feedListEl) return;
     const item = document.createElement('div');
     item.className = `live-feed-item ${ev.type === 'goal' ? 'is-goal' : ev.type === 'post' ? 'is-post' : ''}`;
-    const minText = ev.minute === 120 ? 'PEN' : `${ev.minute}'`;
+    const minText =
+      ev.minute === 120 ? (isBattle ? 'FİN' : 'PEN') : isBattle ? `${ev.minute}s` : `${ev.minute}'`;
     item.innerHTML = `
       <span class="live-feed-min">${escapeHtml(minText)}</span>
       <span class="chip-dot" style="background:${escapeHtml(ev.teamColor || '#e2ac49')}"></span>
@@ -399,13 +444,13 @@ export function renderLiveMatchView(container, result, handlers = {}) {
 
   const showGoalOverlay = (ev) => {
     if (!goalOverlayEl || !goalCardEl) return;
-    const scorer = ev.scorer || { name: 'Oyuncu', rating: '', pos: '' };
+    const scorer = ev.scorer || { name: isBattle ? 'Kahraman' : 'Oyuncu', rating: '', pos: '' };
     const cached = getCachedPlayerPortrait(scorer);
     const src = cached?.cutout || cached?.thumb || '';
 
     goalCardEl.style.setProperty('--goal-accent', ev.teamColor || '#e2ac49');
-    if (goalTitleEl) goalTitleEl.textContent = 'GOOOL!';
-    if (goalMinEl) goalMinEl.textContent = `${ev.minute}'`;
+    if (goalTitleEl) goalTitleEl.textContent = isBattle ? 'DARBE!' : 'GOOOL!';
+    if (goalMinEl) goalMinEl.textContent = isBattle ? `${ev.minute}s` : `${ev.minute}'`;
     if (goalTeamEl) {
       goalTeamEl.textContent = ev.teamName || '';
       goalTeamEl.style.color = ev.teamColor || '#f2cf84';
@@ -414,7 +459,13 @@ export function renderLiveMatchView(container, result, handlers = {}) {
       goalScorerEl.textContent = `${scorer.rating ? `${scorer.rating} ` : ''}${scorer.name}`;
     }
     if (goalAssistEl) {
-      goalAssistEl.textContent = ev.assist?.name ? `Asist: ${ev.assist.name}` : 'Klas bitiriş!';
+      goalAssistEl.textContent = isBattle
+        ? ev.assist?.name
+          ? `Kombo: ${ev.assist.name}`
+          : 'Özel güç saldırısı!'
+        : ev.assist?.name
+          ? `Asist: ${ev.assist.name}`
+          : 'Klas bitiriş!';
     }
     if (goalInitialsEl) {
       goalInitialsEl.textContent = getInitials(scorer.name);
@@ -422,12 +473,18 @@ export function renderLiveMatchView(container, result, handlers = {}) {
     }
     if (goalImgEl) {
       if (src) {
+        let triedFallback = false;
         goalImgEl.classList.remove('hidden');
         goalImgEl.classList.toggle('is-thumb', !cached?.cutout);
         goalImgEl.onload = () => {
           goalInitialsEl?.classList.add('hidden');
         };
         goalImgEl.onerror = () => {
+          if (!triedFallback && cached?.fallbackThumb) {
+            triedFallback = true;
+            goalImgEl.src = cached.fallbackThumb;
+            return;
+          }
           goalImgEl.classList.add('hidden');
           goalInitialsEl?.classList.remove('hidden');
         };
@@ -457,24 +514,24 @@ export function renderLiveMatchView(container, result, handlers = {}) {
     const gkDiveY = ev.shotY < 0.5 ? 62 : 38;
     const atkColor = ev.teamColor || '#e2ac49';
 
-    if (feedStatusEl) feedStatusEl.textContent = 'Tehlikeli Atak!';
+    if (feedStatusEl) feedStatusEl.textContent = isBattle ? 'Süper Saldırı!' : 'Tehlikeli Atak!';
     resetFormation(isA ? 14 : -14, 520);
 
-    // 1) Build-up: pass from assister (or scorer) to edge of penalty box
-    const buildName = ev.assist?.name ? shortName(ev.assist.name) : shortName(ev.scorer?.name);
+    // 1) Build-up: pass / combo setup
+    const buildName = ev.assist?.name ? shortName(ev.assist.name, isBattle) : shortName(ev.scorer?.name, isBattle);
     setTokenPos(isA ? 'A-mid0' : 'B-mid0', xPass, yPass, 420);
     setBall(xPass, yPass, 340);
-    showCarrier(buildName || 'Atak', xPass, yPass, atkColor);
+    showCarrier(buildName || (isBattle ? 'Kombo' : 'Atak'), xPass, yPass, atkColor);
     sound.kick();
 
     schedule(() => {
       setTokenPos(isA ? 'A-fwd' : 'B-fwd', xBox, yBox, 380);
       setBall(xBox, yBox, 320);
-      showCarrier(shortName(ev.scorer?.name) || 'Şut', xBox, yBox, atkColor);
+      showCarrier(shortName(ev.scorer?.name, isBattle) || (isBattle ? 'Saldırı' : 'Şut'), xBox, yBox, atkColor);
       sound.kick();
     }, 340);
 
-    // 2) Shot & Goal!
+    // 2) Shot / Strike!
     schedule(() => {
       showStreak(xBox, yBox, xGoal, yGoal, atkColor);
       setBall(xGoal, yGoal, 280);
@@ -482,7 +539,7 @@ export function renderLiveMatchView(container, result, handlers = {}) {
       sound.kick();
     }, 680);
 
-    // 3) Net ripple + Score update + Celebration Overlay
+    // 3) Impact + Score update + Celebration Overlay
     schedule(() => {
       hideCarrier();
       triggerNetRipple(isA ? 'right' : 'left');
@@ -497,7 +554,7 @@ export function renderLiveMatchView(container, result, handlers = {}) {
         popScore('B');
       }
       prependFeed(ev);
-      if (feedStatusEl) feedStatusEl.textContent = 'GOL!';
+      if (feedStatusEl) feedStatusEl.textContent = isBattle ? 'DARBE!' : 'GOL!';
       showGoalOverlay(ev);
     }, 1060);
 
@@ -506,7 +563,7 @@ export function renderLiveMatchView(container, result, handlers = {}) {
       hideGoalOverlay();
       setBall(50, 50, 320);
       resetFormation(0, 460);
-      if (feedStatusEl) feedStatusEl.textContent = 'Oyun Sürüyor';
+      if (feedStatusEl) feedStatusEl.textContent = isBattle ? 'Savaş Sürüyor' : 'Oyun Sürüyor';
       onDone();
     }, 2600);
   };
@@ -520,11 +577,11 @@ export function renderLiveMatchView(container, result, handlers = {}) {
     const gkKey = isA ? 'B-gk' : 'A-gk';
     const shooterColor = isA ? m.playerA.color : m.playerB.color;
 
-    if (feedStatusEl) feedStatusEl.textContent = 'Şut Fırsatı!';
+    if (feedStatusEl) feedStatusEl.textContent = isBattle ? 'Enerji Atışı!' : 'Şut Fırsatı!';
     resetFormation(isA ? 11 : -11, 420);
     setTokenPos(isA ? 'A-fwd' : 'B-fwd', xShot, yShot, 300);
     setBall(xShot, yShot, 260);
-    showCarrier(shortName(ev.shooter?.name) || 'Şut', xShot, yShot, shooterColor);
+    showCarrier(shortName(ev.shooter?.name, isBattle) || (isBattle ? 'Saldırı' : 'Şut'), xShot, yShot, shooterColor);
     sound.kick();
 
     schedule(() => {
@@ -537,16 +594,21 @@ export function renderLiveMatchView(container, result, handlers = {}) {
       hideCarrier();
       sound.save();
       setBall(isA ? 82 : 18, ev.shotY < 0.5 ? 14 : 86, 360);
-      showBanner(`KURTARIŞ! ${shortName(ev.keeper?.name || 'Kaleci')}`, 'save');
+      showBanner(
+        isBattle
+          ? `BLOK! ${shortName(ev.keeper?.name || 'Tank', true)}`
+          : `KURTARIŞ! ${shortName(ev.keeper?.name || 'Kaleci')}`,
+        'save'
+      );
       prependFeed(ev);
-      if (feedStatusEl) feedStatusEl.textContent = 'Kritik Kurtarış';
+      if (feedStatusEl) feedStatusEl.textContent = isBattle ? 'Kritik Savunma' : 'Kritik Kurtarış';
     }, 480);
 
     schedule(() => {
       hideBanner();
       resetFormation(0, 400);
       setBall(isA ? 64 : 36, 50, 320);
-      if (feedStatusEl) feedStatusEl.textContent = 'Oyun Sürüyor';
+      if (feedStatusEl) feedStatusEl.textContent = isBattle ? 'Savaş Sürüyor' : 'Oyun Sürüyor';
       onDone();
     }, 1320);
   };
@@ -558,10 +620,10 @@ export function renderLiveMatchView(container, result, handlers = {}) {
     const xPost = isA ? 95.5 : 4.5;
     const yPost = Math.max(24, Math.min(76, (ev.shotY ?? 0.21) * 100));
 
-    if (feedStatusEl) feedStatusEl.textContent = 'Sert Şut!';
+    if (feedStatusEl) feedStatusEl.textContent = isBattle ? 'Güçlü Hamle!' : 'Sert Şut!';
     resetFormation(isA ? 12 : -12, 380);
     setBall(xShot, yShot, 240);
-    showCarrier(shortName(ev.shooter?.name) || 'Şut', xShot, yShot, ev.teamColor || '#e2ac49');
+    showCarrier(shortName(ev.shooter?.name, isBattle) || (isBattle ? 'Saldırı' : 'Şut'), xShot, yShot, ev.teamColor || '#e2ac49');
     sound.kick();
 
     schedule(() => {
@@ -573,33 +635,33 @@ export function renderLiveMatchView(container, result, handlers = {}) {
       hideCarrier();
       sound.post();
       setBall(isA ? 81 : 19, ev.shotY < 0.5 ? 36 : 64, 340);
-      showBanner('DİREKTEN DÖNDÜ!', 'post');
+      showBanner(isBattle ? 'SON ANDA SIYRILDI!' : 'DİREKTEN DÖNDÜ!', 'post');
       prependFeed(ev);
-      if (feedStatusEl) feedStatusEl.textContent = 'Direkten Döndü!';
+      if (feedStatusEl) feedStatusEl.textContent = isBattle ? 'Kıl Payı!' : 'Direkten Döndü!';
     }, 460);
 
     schedule(() => {
       hideBanner();
       resetFormation(0, 420);
-      if (feedStatusEl) feedStatusEl.textContent = 'Oyun Sürüyor';
+      if (feedStatusEl) feedStatusEl.textContent = isBattle ? 'Savaş Sürüyor' : 'Oyun Sürüyor';
       onDone();
     }, 1300);
   };
 
   const finishMatchSequence = () => {
-    if (clockEl) clockEl.textContent = 'MS';
+    if (clockEl) clockEl.textContent = isBattle ? 'SON' : 'MS';
     if (progressEl) progressEl.style.width = '100%';
-    if (feedStatusEl) feedStatusEl.textContent = 'Maç Sona Erdi';
+    if (feedStatusEl) feedStatusEl.textContent = isBattle ? 'Savaş Sona Erdi' : 'Maç Sona Erdi';
     if (skipBtn) skipBtn.textContent = 'Sonuç Ekranı »';
     sound.whistle();
-    showBanner('MAÇ BİTTİ!', 'info');
+    showBanner(isBattle ? 'SAVAŞ BİTTİ!' : 'MAÇ BİTTİ!', 'info');
     schedule(finishOnce, 1100);
   };
 
   const runPenaltySequence = () => {
-    if (clockEl) clockEl.textContent = 'PEN';
-    if (feedStatusEl) feedStatusEl.textContent = 'Penaltı Atışları';
-    showBanner('BERABERLİK · PENALTILAR!', 'post');
+    if (clockEl) clockEl.textContent = isBattle ? 'FİN' : 'PEN';
+    if (feedStatusEl) feedStatusEl.textContent = isBattle ? 'Final Düellosu' : 'Penaltı Atışları';
+    showBanner(isBattle ? 'BERABERLİK · FİNAL DÜELLOSU!' : 'BERABERLİK · PENALTILAR!', 'post');
 
     schedule(() => {
       const winnerIsA = m.winnerId === m.playerA.id;
@@ -618,7 +680,12 @@ export function renderLiveMatchView(container, result, handlers = {}) {
       schedule(() => {
         triggerNetRipple(winnerIsA ? 'right' : 'left');
         sound.goal();
-        showBanner(`PENALTILAR: ${m.penalties.a} - ${m.penalties.b}`, 'goal');
+        showBanner(
+          isBattle
+            ? `FİNAL DÜELLOSU: ${m.penalties.a} - ${m.penalties.b}`
+            : `PENALTILAR: ${m.penalties.a} - ${m.penalties.b}`,
+          'goal'
+        );
         if (penEvent) prependFeed(penEvent);
       }, 520);
 
@@ -641,7 +708,11 @@ export function renderLiveMatchView(container, result, handlers = {}) {
       return;
     }
 
-    if (clockEl) clockEl.textContent = `${String(ctrl.minute).padStart(2, '0')}'`;
+    if (clockEl) {
+      clockEl.textContent = isBattle
+        ? `${String(ctrl.minute).padStart(2, '0')}s`
+        : `${String(ctrl.minute).padStart(2, '0')}'`;
+    }
     if (progressEl) progressEl.style.width = `${Math.min(100, Math.round((ctrl.minute / 90) * 100))}%`;
 
     const nextEv = matchEvents[ctrl.eventIndex];

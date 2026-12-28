@@ -61,20 +61,26 @@ export function shuffle(list) {
 
 /**
  * Dengeli deste üretici:
- * - Her dalgada KL / DEF / ORT / FOR oranlarını dengeli dağıtır
- * - İlk 6 kart içinde en az 1 KL (kaleci) olmasını garanti eder
- * - Aynı mevkinin üst üste 2'den fazla gelmesini engeller
+ * - Her dalgada paketin rollerini dengeli dağıtır
+ * - Zorunlu KL varsa ilk 6 kart içinde en az 1 KL olmasını garanti eder
+ * - Aynı rolün/mevkinin üst üste 2'den fazla gelmesini engeller
  */
-export function buildBalancedDeck(items) {
-  const buckets = {
-    KL: shuffle(items.filter((p) => p.pos === 'KL')),
-    DEF: shuffle(items.filter((p) => p.pos === 'DEF')),
-    ORT: shuffle(items.filter((p) => p.pos === 'ORT')),
-    FOR: shuffle(items.filter((p) => p.pos === 'FOR')),
-    OTHER: shuffle(items.filter((p) => !['KL', 'DEF', 'ORT', 'FOR'].includes(p.pos))),
-  };
+export function buildBalancedDeck(items, pack = null) {
+  const order =
+    Array.isArray(pack?.positionOrder) && pack.positionOrder.length > 0
+      ? pack.positionOrder
+      : ['KL', 'DEF', 'ORT', 'FOR'];
+  const waveTemplate =
+    Array.isArray(pack?.deckWaveTemplate) && pack.deckWaveTemplate.length > 0
+      ? pack.deckWaveTemplate
+      : ['KL', 'DEF', 'DEF', 'DEF', 'ORT', 'ORT', 'ORT', 'FOR', 'FOR'];
 
-  const waveTemplate = ['KL', 'DEF', 'DEF', 'DEF', 'ORT', 'ORT', 'ORT', 'FOR', 'FOR'];
+  const orderSet = new Set(order);
+  const buckets = { OTHER: shuffle(items.filter((p) => !orderSet.has(p.pos))) };
+  for (const pos of order) {
+    buckets[pos] = shuffle(items.filter((p) => p.pos === pos));
+  }
+
   const result = [];
 
   const pushAntiStreak = (candidates) => {
@@ -94,42 +100,39 @@ export function buildBalancedDeck(items) {
     }
   };
 
-  while (
-    buckets.KL.length > 0 ||
-    buckets.DEF.length > 0 ||
-    buckets.ORT.length > 0 ||
-    buckets.FOR.length > 0 ||
-    buckets.OTHER.length > 0
-  ) {
+  const hasRemaining = () =>
+    buckets.OTHER.length > 0 || order.some((pos) => buckets[pos].length > 0);
+
+  while (hasRemaining()) {
     const wave = [];
     for (const pos of waveTemplate) {
-      if (buckets[pos].length > 0) {
+      if (buckets[pos] && buckets[pos].length > 0) {
         wave.push(buckets[pos].pop());
       }
     }
     if (wave.length === 0) {
-      const leftovers = [
-        ...buckets.KL.splice(0),
-        ...buckets.DEF.splice(0),
-        ...buckets.ORT.splice(0),
-        ...buckets.FOR.splice(0),
-        ...buckets.OTHER.splice(0),
-      ];
+      const leftovers = [...buckets.OTHER.splice(0)];
+      for (const pos of order) {
+        leftovers.push(...buckets[pos].splice(0));
+      }
       pushAntiStreak(leftovers);
       break;
     }
     pushAntiStreak(wave);
   }
 
-  // İlk 6 kart içinde en az 1 KL olmasını garanti et
-  const firstGkIdx = result.findIndex((p) => p.pos === 'KL');
-  if (firstGkIdx >= 6) {
-    const targetIdx = 2 + Math.floor(Math.random() * 4); // 2..5 arası
-    const [gk] = result.splice(firstGkIdx, 1);
-    result.splice(targetIdx, 0, gk);
+  // Zorunlu kaleci paketi ise ilk 6 kart içinde en az 1 KL olmasını garanti et
+  const requiresGK = pack ? Boolean(pack.requiredSlots?.KL) : true;
+  if (requiresGK) {
+    const firstGkIdx = result.findIndex((p) => p.pos === 'KL');
+    if (firstGkIdx >= 6) {
+      const targetIdx = 2 + Math.floor(Math.random() * 4); // 2..5 arası
+      const [gk] = result.splice(firstGkIdx, 1);
+      result.splice(targetIdx, 0, gk);
+    }
   }
 
-  // Dalga sınırlarında oluşabilecek 3+ ardışık aynı mevki dizilerini temizle
+  // Dalga sınırlarında oluşabilecek 3+ ardışık aynı mevki/rol dizilerini temizle
   for (let i = 2; i < result.length; i += 1) {
     if (result[i].pos === result[i - 1].pos && result[i].pos === result[i - 2].pos) {
       const swapIdx = result.findIndex((item, idx) => idx > i && item.pos !== result[i].pos);
@@ -187,7 +190,7 @@ export function createGameState(pack, modeId, customNames = null) {
     pack,
     mode,
     players,
-    pool: buildBalancedDeck(pack.items),
+    pool: buildBalancedDeck(pack.items, pack),
     unsoldPool: [],
     roundNumber: 0,
     currentLot: null,
@@ -298,7 +301,7 @@ export function evaluateBid(state, player, amount) {
     return { allowed: false, reason: 'Kapalı', code: 'PHASE' };
   }
   if (lock.slotsLeft === 0) {
-    return { allowed: false, reason: 'Kadro dolu (11/11)', code: 'FULL' };
+    return { allowed: false, reason: `Kadro dolu (${state.pack.squadSize}/${state.pack.squadSize})`, code: 'FULL' };
   }
   if (!canPlayerAffordAnyBid(player, state.pack)) {
     return { allowed: false, reason: 'Bakiye bitti', code: 'NO_FUNDS' };
@@ -367,6 +370,18 @@ export function allPlayersComplete(state) {
 }
 
 function getPreferredFreePositions(player, pack) {
+  if (pack.matchType === 'battle') {
+    const order =
+      Array.isArray(pack.positionOrder) && pack.positionOrder.length > 0
+        ? pack.positionOrder
+        : ['TNK', 'ATK', 'MYS', 'TEK'];
+    return order
+      .filter((pos) => !isMaxPositionReached(player, pos, pack))
+      .map((pos) => ({ pos, c: countPosition(player.squad, pos) }))
+      .sort((a, b) => a.c - b.c)
+      .map((entry) => entry.pos);
+  }
+
   const gk = countPosition(player.squad, 'KL');
   const def = countPosition(player.squad, 'DEF');
   const ort = countPosition(player.squad, 'ORT');
@@ -411,6 +426,7 @@ function pickReserveLotForFreeFill(state) {
   }
 
   const preferredPos = getPreferredFreePositions(target, state.pack);
+  const lowThreshold = state.pack.matchType === 'battle' ? 81 : 77;
 
   for (const pos of preferredPos) {
     const indices = [];
@@ -419,21 +435,25 @@ function pickReserveLotForFreeFill(state) {
     }
     if (indices.length === 0) continue;
 
-    // Alt/yedek reytingli oyuncuları (<= 77 OVR) önceliklendir; en düşük 4 aday arasından rastgele seç
+    // Alt/yedek reytingli kartları önceliklendir; en düşük 4 aday arasından rastgele seç
     indices.sort((a, b) => state.pool[a].rating - state.pool[b].rating);
-    const lowTier = indices.filter((i) => state.pool[i].rating <= 77);
+    const lowTier = indices.filter((i) => state.pool[i].rating <= lowThreshold);
     const shortList = lowTier.length > 0 ? lowTier.slice(0, 4) : indices.slice(0, 4);
     return shortList[Math.floor(Math.random() * shortList.length)];
   }
 
-  // Son çare: KL hariç en düşük reytingli oyuncu
-  const nonGk = [];
+  // Son çare: hedef oyuncunun maxSlots sınırına takılmayan (ve gerekirse KL olmayan) en düşük reytingli kart
+  const requiresGK = Boolean(state.pack.requiredSlots?.KL);
+  const fallbackIndices = [];
   for (let i = 0; i < state.pool.length; i += 1) {
-    if (state.pool[i].pos !== 'KL') nonGk.push(i);
+    const candidate = state.pool[i];
+    if (requiresGK && candidate.pos === 'KL') continue;
+    if (isMaxPositionReached(target, candidate.pos, state.pack)) continue;
+    fallbackIndices.push(i);
   }
-  if (nonGk.length > 0) {
-    nonGk.sort((a, b) => state.pool[a].rating - state.pool[b].rating);
-    return nonGk[0];
+  if (fallbackIndices.length > 0) {
+    fallbackIndices.sort((a, b) => state.pool[a].rating - state.pool[b].rating);
+    return fallbackIndices[0];
   }
   return 0;
 }
@@ -448,24 +468,27 @@ export function pickNextLot(state) {
   // Havuz biterse satılmayanları dengeli karıştırıp geri koy; gerekirse kalanları ekle
   if (state.pool.length === 0) {
     if (state.unsoldPool.length > 0) {
-      state.pool = buildBalancedDeck(state.unsoldPool);
+      state.pool = buildBalancedDeck(state.unsoldPool, state.pack);
       state.unsoldPool = [];
     } else {
       const takenIds = new Set(
         state.players.flatMap((p) => p.squad.map((s) => s.id))
       );
       const remaining = state.pack.items.filter((item) => !takenIds.has(item.id));
-      state.pool = buildBalancedDeck(remaining.length > 0 ? remaining : state.pack.items);
+      state.pool = buildBalancedDeck(
+        remaining.length > 0 ? remaining : state.pack.items,
+        state.pack
+      );
     }
   }
 
   let pickedIndex = -1;
 
-  // Tüm eksik kadrolu oyuncuların bakiyesi bittiyse: bedelsiz yedek + eksik mevki tamamlama fazı
+  // Tüm eksik kadrolu oyuncuların bakiyesi bittiyse: bedelsiz yedek + eksik mevki/rol tamamlama fazı
   if (isFreeFillPhase(state)) {
     pickedIndex = pickReserveLotForFreeFill(state);
-  } else {
-    // Ücretli faz: yalnızca hâlâ teklif verebilen oyuncuların kaleci ihtiyacına göre acil KL çek
+  } else if (state.pack.requiredSlots?.KL) {
+    // Ücretli faz (Futbol): yalnızca hâlâ teklif verebilen oyuncuların kaleci ihtiyacına göre acil KL çek
     const activePaying = state.players.filter(
       (p) => !isPlayerDone(p, state.pack) && canPlayerAffordAnyBid(p, state.pack)
     );
@@ -662,13 +685,15 @@ export function applyPass(state, playerId) {
 
 function pickFreeRecipient(state, lot) {
   if (!isFreeFillPhase(state)) return null;
+  const requiresGK = Boolean(state.pack.requiredSlots?.KL);
 
   const candidates = state.players.filter((p) => {
     if (p.squad.length >= state.pack.squadSize) return false;
     if (canPlayerAffordAnyBid(p, state.pack)) return false;
     const lock = getReserveLock(p, state.pack);
     if (lock.mustBuyGKNow && lot.pos !== 'KL') return false;
-    if (lot.pos === 'KL' && countPosition(p.squad, 'KL') >= 1) return false;
+    if (requiresGK && lot.pos === 'KL' && countPosition(p.squad, 'KL') >= 1) return false;
+    if (isMaxPositionReached(p, lot.pos, state.pack)) return false;
     return true;
   });
   if (candidates.length === 0) {
@@ -687,7 +712,7 @@ function pickFreeRecipient(state, lot) {
   }
 
   candidates.sort((a, b) => {
-    if (lot.pos === 'KL') {
+    if (requiresGK && lot.pos === 'KL') {
       const aNeeds = getReserveLock(a, state.pack).needsGK ? 1 : 0;
       const bNeeds = getReserveLock(b, state.pack).needsGK ? 1 : 0;
       if (aNeeds !== bNeeds) return bNeeds - aNeeds;
@@ -774,10 +799,14 @@ export function settleCurrentLot(state) {
 }
 
 /**
- * Kadro istatistikleri: Ortalama reyting, Kimya (kulüp & ülke uyumu), Pozisyon Dengesi ve Toplam Güç.
+ * Kadro istatistikleri: Ortalama reyting, Kimya (kulüp/ekip & ülke/taraf uyumu),
+ * Pozisyon/Rol Dengesi ve Toplam Güç.
  */
 export function computeSquadStats(squad, pack) {
-  const posCounts = { KL: 0, DEF: 0, ORT: 0, FOR: 0 };
+  const isBattle = pack?.matchType === 'battle';
+  const posCounts = isBattle
+    ? { TNK: 0, ATK: 0, MYS: 0, TEK: 0 }
+    : { KL: 0, DEF: 0, ORT: 0, FOR: 0 };
   const clubCounts = {};
   const countryCounts = {};
   let ratingSum = 0;
@@ -793,7 +822,7 @@ export function computeSquadStats(squad, pack) {
 
   const avgRating = squad.length > 0 ? roundMoney(ratingSum / squad.length) : 0;
 
-  // Kimya puanı: aynı kulüp (12 puan/çift) + aynı ülke (6 puan/çift)
+  // Kimya puanı: aynı kulüp/ekip + aynı ülke/taraf
   let clubLinks = 0;
   let countryLinks = 0;
   Object.values(clubCounts).forEach((count) => {
@@ -803,50 +832,74 @@ export function computeSquadStats(squad, pack) {
     if (count >= 2) countryLinks += (count * (count - 1)) / 2;
   });
 
-  const rawChem = 25 + clubLinks * 11 + countryLinks * 5;
+  const rawChem = isBattle
+    ? 25 + clubLinks * 12 + countryLinks * 3
+    : 25 + clubLinks * 11 + countryLinks * 5;
   const chemistry = squad.length === 0 ? 0 : Math.min(100, Math.round(rawChem));
 
-  // Pozisyon dengesi (100 üzerinden)
+  // Pozisyon / Rol dengesi (100 üzerinden)
   let balanceScore = 0;
   if (squad.length > 0) {
-    balanceScore = 40;
-    if (posCounts.KL >= 1) balanceScore += 22;
-    else balanceScore -= 25;
+    if (isBattle) {
+      const roleCounts = [posCounts.TNK || 0, posCounts.ATK || 0, posCounts.MYS || 0, posCounts.TEK || 0];
+      const distinctRoles = roleCounts.filter((c) => c > 0).length;
+      const maxRole = Math.max(...roleCounts);
 
-    if (posCounts.KL > 2) balanceScore -= (posCounts.KL - 2) * 10;
+      if (distinctRoles >= 4) balanceScore = maxRole <= 2 ? 100 : 92;
+      else if (distinctRoles === 3) balanceScore = maxRole <= 2 ? 86 : 78;
+      else if (distinctRoles === 2) balanceScore = 62;
+      else balanceScore = 38;
 
-    if (posCounts.DEF >= 3 && posCounts.DEF <= 5) balanceScore += 14;
-    else if (posCounts.DEF >= 2) balanceScore += 6;
-    else balanceScore -= 8;
+      balanceScore = Math.max(20, Math.min(100, balanceScore));
+    } else {
+      balanceScore = 40;
+      if (posCounts.KL >= 1) balanceScore += 22;
+      else balanceScore -= 25;
 
-    if (posCounts.ORT >= 2 && posCounts.ORT <= 5) balanceScore += 14;
-    else if (posCounts.ORT >= 1) balanceScore += 6;
-    else balanceScore -= 8;
+      if (posCounts.KL > 2) balanceScore -= (posCounts.KL - 2) * 10;
 
-    if (posCounts.FOR >= 1 && posCounts.FOR <= 4) balanceScore += 10;
-    else balanceScore -= 6;
+      if (posCounts.DEF >= 3 && posCounts.DEF <= 5) balanceScore += 14;
+      else if (posCounts.DEF >= 2) balanceScore += 6;
+      else balanceScore -= 8;
 
-    balanceScore = Math.max(15, Math.min(100, balanceScore));
+      if (posCounts.ORT >= 2 && posCounts.ORT <= 5) balanceScore += 14;
+      else if (posCounts.ORT >= 1) balanceScore += 6;
+      else balanceScore -= 8;
+
+      if (posCounts.FOR >= 1 && posCounts.FOR <= 4) balanceScore += 10;
+      else balanceScore -= 6;
+
+      balanceScore = Math.max(15, Math.min(100, balanceScore));
+    }
   }
 
-  // Birleşik maç gücü (simülasyon için)
+  // Birleşik maç/arena gücü (simülasyon için)
   const overallPower =
     squad.length === 0
       ? 0
       : roundMoney(avgRating + (chemistry - 45) * 0.085 + (balanceScore - 60) * 0.075);
 
-  // En iyi kulüp & ülke bağları
+  // En iyi kulüp/ekip & ülke/taraf bağları
   const topClub = Object.entries(clubCounts).sort((a, b) => b[1] - a[1])[0];
   const topCountry = Object.entries(countryCounts).sort((a, b) => b[1] - a[1])[0];
 
-  // Formasyon tahmini (KL hariç)
-  const def = posCounts.DEF;
-  const ort = posCounts.ORT;
-  const fwd = posCounts.FOR;
-  const formation =
-    squad.length >= pack.squadSize
-      ? `${def}-${ort}-${fwd}`
-      : `${def}-${ort}-${fwd} (${squad.length}/${pack.squadSize})`;
+  // Formasyon / rol dağılımı özeti
+  let formation;
+  if (isBattle) {
+    const roleSummary = `${posCounts.TNK || 0}T-${posCounts.ATK || 0}A-${posCounts.MYS || 0}M-${posCounts.TEK || 0}K`;
+    formation =
+      squad.length >= pack.squadSize
+        ? roleSummary
+        : `${roleSummary} (${squad.length}/${pack.squadSize})`;
+  } else {
+    const def = posCounts.DEF;
+    const ort = posCounts.ORT;
+    const fwd = posCounts.FOR;
+    formation =
+      squad.length >= pack.squadSize
+        ? `${def}-${ort}-${fwd}`
+        : `${def}-${ort}-${fwd} (${squad.length}/${pack.squadSize})`;
+  }
 
   return {
     count: squad.length,

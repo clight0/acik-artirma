@@ -624,6 +624,10 @@
 .pos-DEF { color: #67c2f0; }
 .pos-ORT { color: #54d694; }
 .pos-FOR { color: #f48674; }
+.pos-TNK { color: #f2cf84; }
+.pos-ATK { color: #f48674; }
+.pos-MYS { color: #c084fc; }
+.pos-TEK { color: #67c2f0; }
 
 .lot-meta-right {
   display: flex;
@@ -3931,6 +3935,39 @@
     max-width: 86px;
   }
 }
+
+/* ==========================================
+   MARVEL / SİNEMA ARENA TEMASI
+   ========================================== */
+.pitch-container.is-arena {
+  background:
+    radial-gradient(circle at 50% 48%, rgba(168, 85, 247, 0.22), transparent 56%),
+    radial-gradient(circle at 18% 15%, rgba(220, 38, 38, 0.22), transparent 48%),
+    radial-gradient(circle at 82% 85%, rgba(226, 172, 73, 0.18), transparent 48%),
+    linear-gradient(180deg, #161024 0%, #1d1226 52%, #13111f 100%);
+  border-color: rgba(226, 172, 73, 0.34);
+}
+
+.live-pitch-stage.is-arena {
+  background:
+    radial-gradient(circle at 50% 50%, rgba(168, 85, 247, 0.24), transparent 54%),
+    radial-gradient(circle at 14% 50%, rgba(220, 38, 38, 0.24), transparent 42%),
+    radial-gradient(circle at 86% 50%, rgba(56, 189, 248, 0.2), transparent 42%),
+    linear-gradient(90deg, #1a1024 0%, #141226 50%, #101729 100%);
+  border-color: rgba(226, 172, 73, 0.34);
+}
+
+.live-goal.is-arena-zone .live-net {
+  background: linear-gradient(180deg, rgba(226, 172, 73, 0.28), rgba(168, 85, 247, 0.32));
+  border-color: rgba(226, 172, 73, 0.72);
+  box-shadow: 0 0 12px rgba(226, 172, 73, 0.32);
+}
+
+.live-ball.is-energy-orb .live-ball-core {
+  background: radial-gradient(circle at 35% 35%, #fff7d6 0%, #f59e0b 48%, #a855f7 100%);
+  box-shadow: 0 0 14px rgba(245, 158, 11, 0.9), 0 0 26px rgba(168, 85, 247, 0.72);
+}
+
 
 
 

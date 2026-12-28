@@ -17,11 +17,15 @@
 
 const CACHE_KEY = 'acik_artirma_player_media_v2';
 const SPORTSDB_BASE_URL = 'https://www.thesportsdb.com/api/v1/json/123';
+const SUPERHERO_CDN_BASE = 'https://cdn.jsdelivr.net/gh/akabab/superhero-api@0.3.0/api/images/md';
+const SUPERHERO_MIRROR_BASE = 'https://akabab.github.io/superhero-api/api/images/md';
 const REQUEST_TIMEOUT_MS = 3500;
 const RATE_LIMIT_COOLDOWN_MS = 60_000;
 
 const FOOTBALL_DESC_RE =
   /football|soccer|goalkeeper|midfielder|forward|defender|striker|winger|futbol|kaleci|forvet|defans|orta saha/i;
+const MARVEL_DESC_RE =
+  /marvel|superhero|supervillain|comic|avenger|x-men|mutant|character|fictional|asgard|spider|fantastic four/i;
 
 let memoryCache = null;
 let sportsdbLimitedUntil = 0;
@@ -225,7 +229,60 @@ async function fetchWikiSearch(lang, query) {
   }
 }
 
+function buildSuperheroPortrait(item) {
+  if (!item?.heroSlug) return null;
+  const slug = encodeURIComponent(item.heroSlug);
+  return {
+    cutout: null,
+    thumb: `${SUPERHERO_CDN_BASE}/${slug}.jpg`,
+    fallbackThumb: `${SUPERHERO_MIRROR_BASE}/${slug}.jpg`,
+    born: null,
+    positionEn: null,
+    source: 'Superhero API',
+  };
+}
+
+function isValidMarvelSummary(summary) {
+  if (!summary || summary.type !== 'standard') return false;
+  if (!summary.thumbnail?.source) return false;
+  const desc = String(summary.description || '');
+  const extract = String(summary.extract || '').slice(0, 220);
+  if (!desc && !extract) return true;
+  return MARVEL_DESC_RE.test(`${desc} ${extract}`);
+}
+
+export async function fetchMarvelWikiFallback(item) {
+  const title = item?.wikiTitle || item?.apiQuery || item?.name;
+  if (!title || Date.now() < wikiEnLimitedUntil) return null;
+  try {
+    const slug = title.trim().replace(/\s+/g, '_');
+    const res = await fetchJsonWithTimeout(
+      `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(slug)}`
+    );
+    if (res.status === 429) {
+      wikiEnLimitedUntil = Date.now() + RATE_LIMIT_COOLDOWN_MS;
+      return null;
+    }
+    if (!res.ok) return null;
+    const json = await res.json();
+    if (!isValidMarvelSummary(json)) return null;
+    return {
+      cutout: null,
+      thumb: json.thumbnail.source,
+      fallbackThumb: null,
+      born: null,
+      positionEn: null,
+      source: 'Wikipedia',
+    };
+  } catch {
+    return null;
+  }
+}
+
 export async function fetchPlayerPortrait(item) {
+  if (item?.heroSlug) {
+    return buildSuperheroPortrait(item);
+  }
   if (!item?.name && !item?.apiQuery) return null;
 
   const cache = loadCache();
@@ -283,6 +340,9 @@ export async function fetchPlayerPortrait(item) {
 }
 
 export function getCachedPlayerPortrait(item) {
+  if (item?.heroSlug) {
+    return buildSuperheroPortrait(item);
+  }
   if (!item?.name && !item?.apiQuery) return null;
   const cache = loadCache();
   const key = normalizePlayerName(item.apiQuery || item.name);

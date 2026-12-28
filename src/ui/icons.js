@@ -88,6 +88,47 @@ export function renderJerseySvg(item, numberText) {
   `;
 }
 
+export function renderHeroEmblemSvg(item, numberText) {
+  const primary = item.colors?.[0] || '#b91c1c';
+  const secondary = item.colors?.[1] || '#e2ac49';
+  const textColor = getContrastText(primary);
+  const display = numberText ?? getInitials(item.name);
+
+  return `
+    <svg class="jersey-svg hero-emblem-svg" viewBox="0 0 120 120" aria-hidden="true">
+      <defs>
+        <linearGradient id="hg-${item.id}" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="${primary}" />
+          <stop offset="100%" stop-color="${primary}" stop-opacity="0.78" />
+        </linearGradient>
+      </defs>
+      <!-- gölge -->
+      <ellipse cx="60" cy="109" rx="32" ry="5.5" fill="rgba(0,0,0,0.38)" />
+      <!-- dış kalkan -->
+      <path d="M60 11 L100 26 L94 70 C91 88 76 100 60 106 C44 100 29 88 26 70 L20 26 Z"
+            fill="url(#hg-${item.id})" stroke="${secondary}" stroke-width="3.2" stroke-linejoin="round" />
+      <!-- iç enerji çerçevesi -->
+      <path d="M60 19 L91 31 L86 67 C84 81 72 91 60 96 C48 91 36 81 34 67 L29 31 Z"
+            fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="1.4" stroke-linejoin="round" />
+      <!-- çapraz parlama şeridi -->
+      <path d="M27 56 L93 36 L91 48 L29 68 Z" fill="${secondary}" fill-opacity="0.28" />
+      <!-- harfler -->
+      <text x="60" y="61" text-anchor="middle" dominant-baseline="middle"
+            font-family="Barlow Condensed, sans-serif" font-weight="800" font-size="33"
+            fill="${textColor}" stroke="rgba(0,0,0,0.22)" stroke-width="0.8" letter-spacing="0.8">
+        ${display}
+      </text>
+    </svg>
+  `;
+}
+
+export function renderItemArtwork(item, pack, numberText) {
+  if (pack?.matchType === 'battle') {
+    return renderHeroEmblemSvg(item, numberText);
+  }
+  return renderJerseySvg(item, numberText);
+}
+
 export function getTierInfo(rating) {
   if (rating >= 90) return { id: 'icon', label: 'İKON' };
   if (rating >= 84) return { id: 'gold', label: 'ALTIN' };

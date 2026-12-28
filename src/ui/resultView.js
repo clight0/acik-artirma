@@ -10,6 +10,7 @@ function barPct(a, b) {
 
 export function renderResultView(container, result, handlers) {
   const { isTournament, featuredMatch: m, standings, champion } = result;
+  const isBattle = result.matchType === 'battle' || m.matchType === 'battle';
   const powBar = barPct(m.statsA.overallPower, m.statsB.overallPower);
   const chemBar = barPct(m.statsA.chemistry, m.statsB.chemistry);
   const balBar = barPct(m.statsA.balanceScore, m.statsB.balanceScore);
@@ -23,7 +24,7 @@ export function renderResultView(container, result, handlers) {
           <thead>
             <tr>
               <th>#</th>
-              <th>Takım</th>
+              <th>${isBattle ? 'Ekip' : 'Takım'}</th>
               <th class="num">O</th>
               <th class="num">Av</th>
               <th class="num">P</th>
@@ -58,11 +59,11 @@ export function renderResultView(container, result, handlers) {
     <main class="screen result-screen" id="result-screen">
       <section class="champion-banner" aria-label="Kazanan">
         <div class="champion-trophy">${ICONS.trophy}</div>
-        <div class="champion-kicker">${isTournament ? 'Turnuva Şampiyonu' : 'Maçın Kazananı'}</div>
+        <div class="champion-kicker">${isTournament ? 'Turnuva Şampiyonu' : isBattle ? 'Arena Şampiyonu' : 'Maçın Kazananı'}</div>
         <h1 class="champion-name" style="color:${champion.color}">${champion.name}</h1>
       </section>
 
-      <section class="scoreboard" aria-label="Maç skoru ve karşılaştırma">
+      <section class="scoreboard" aria-label="Skor ve karşılaştırma">
         <div class="scoreboard-teams">
           <div class="sb-team">
             <div class="sb-dot" style="background:${m.playerA.color}"></div>
@@ -78,9 +79,9 @@ export function renderResultView(container, result, handlers) {
         </div>
         ${
           m.penalties
-            ? `<div class="sb-pen">Penaltılarla karar: ${m.penalties.a} - ${m.penalties.b}</div>`
+            ? `<div class="sb-pen">${isBattle ? 'Final düellosuyla karar' : 'Penaltılarla karar'}: ${m.penalties.a} - ${m.penalties.b}</div>`
             : isTournament
-              ? `<div class="sb-pen" style="color:var(--ink-muted)">Öne Çıkan Zirve Maçı</div>`
+              ? `<div class="sb-pen" style="color:var(--ink-muted)">${isBattle ? 'Öne Çıkan Zirve Kapışması' : 'Öne Çıkan Zirve Maçı'}</div>`
               : ''
         }
 
@@ -112,7 +113,7 @@ export function renderResultView(container, result, handlers) {
           <div class="compare-row">
             <span class="compare-val">${m.statsA.balanceScore}</span>
             <div class="compare-center">
-              <span class="compare-label">Pozisyon Dengesi</span>
+              <span class="compare-label">${isBattle ? 'Rol Dengesi' : 'Pozisyon Dengesi'}</span>
               <div class="compare-bar">
                 <div class="compare-bar-a" style="width:${balBar.a}%"></div>
                 <div class="compare-bar-b" style="width:${balBar.b}%"></div>
@@ -124,7 +125,7 @@ export function renderResultView(container, result, handlers) {
           <div class="compare-row">
             <span class="compare-val">%${m.possessionA}</span>
             <div class="compare-center">
-              <span class="compare-label">Topla Oynama</span>
+              <span class="compare-label">${isBattle ? 'Arena Hakimiyeti' : 'Topla Oynama'}</span>
               <div class="compare-bar">
                 <div class="compare-bar-a" style="width:${possBar.a}%"></div>
                 <div class="compare-bar-b" style="width:${possBar.b}%"></div>
@@ -137,14 +138,14 @@ export function renderResultView(container, result, handlers) {
 
       ${standingsHtml}
 
-      <section class="timeline-card" aria-label="Maç olayları">
-        <div class="section-label"><span>Maç Özeti</span><span>${m.shotsA} - ${m.shotsB} Şut</span></div>
+      <section class="timeline-card" aria-label="${isBattle ? 'Savaş olayları' : 'Maç olayları'}">
+        <div class="section-label"><span>${isBattle ? 'Savaş Özeti' : 'Maç Özeti'}</span><span>${m.shotsA} - ${m.shotsB} ${isBattle ? 'Hamle' : 'Şut'}</span></div>
         <div class="timeline-list">
           ${m.events
             .map(
               (ev, idx) => `
             <div class="timeline-item ${ev.type === 'goal' ? 'goal' : ''}" style="animation-delay:${idx * 70}ms">
-              <span class="timeline-min">${ev.minute === 120 ? 'PEN' : `${ev.minute}'`}</span>
+              <span class="timeline-min">${ev.minute === 120 ? (isBattle ? 'FİN' : 'PEN') : isBattle ? `${ev.minute}s` : `${ev.minute}'`}</span>
               <span class="chip-dot" style="background:${ev.teamColor}"></span>
               <span>${ev.text}</span>
             </div>
@@ -157,7 +158,7 @@ export function renderResultView(container, result, handlers) {
       <div class="result-actions result-actions-3">
         <button type="button" id="watch-replay-btn" class="btn-secondary btn-replay-accent">
           ${ICONS.tv}
-          <span>Golleri İzle</span>
+          <span>${isBattle ? 'Savaşı İzle' : 'Golleri İzle'}</span>
         </button>
         <button type="button" id="resimulate-btn" class="btn-secondary">
           ${ICONS.refresh}
@@ -165,7 +166,7 @@ export function renderResultView(container, result, handlers) {
         </button>
         <button type="button" id="view-squads-result-btn" class="btn-secondary">
           ${ICONS.pitch}
-          <span>Kadrolar</span>
+          <span>${isBattle ? 'Ekipler' : 'Kadrolar'}</span>
         </button>
       </div>
 

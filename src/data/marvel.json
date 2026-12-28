@@ -1,0 +1,1294 @@
+[
+  {
+    "id": "mv-01",
+    "name": "Thanos",
+    "apiQuery": "Thanos",
+    "heroSlug": "655-thanos",
+    "wikiTitle": "Thanos",
+    "pos": "TNK",
+    "rating": 95,
+    "club": "Kozmik",
+    "country": "Kötü",
+    "flag": "💀",
+    "colors": [
+      "#5b2c86",
+      "#e2ac49"
+    ],
+    "tag": "Deli Titan"
+  },
+  {
+    "id": "mv-02",
+    "name": "Thor",
+    "apiQuery": "Thor",
+    "heroSlug": "659-thor",
+    "wikiTitle": "Thor_(Marvel_Comics)",
+    "pos": "TNK",
+    "rating": 93,
+    "club": "Asgard",
+    "country": "Kahraman",
+    "flag": "🛡️",
+    "colors": [
+      "#b91c1c",
+      "#60a5fa"
+    ],
+    "tag": "Yıldırım Tanrısı"
+  },
+  {
+    "id": "mv-03",
+    "name": "Hulk",
+    "apiQuery": "Hulk",
+    "heroSlug": "332-hulk",
+    "wikiTitle": "Hulk",
+    "pos": "TNK",
+    "rating": 91,
+    "club": "Avengers",
+    "country": "Kahraman",
+    "flag": "🛡️",
+    "colors": [
+      "#1f9d55",
+      "#6b21a8"
+    ],
+    "tag": "Durdurulamaz"
+  },
+  {
+    "id": "mv-04",
+    "name": "Sentry",
+    "apiQuery": "Sentry",
+    "heroSlug": "583-sentry",
+    "wikiTitle": "Sentry_(Robert_Reynolds)",
+    "pos": "TNK",
+    "rating": 91,
+    "club": "Avengers",
+    "country": "Anti-Kahraman",
+    "flag": "⚡",
+    "colors": [
+      "#eab308",
+      "#1d4ed8"
+    ],
+    "tag": "Milyon Güneş"
+  },
+  {
+    "id": "mv-05",
+    "name": "Captain Marvel",
+    "apiQuery": "Captain Marvel",
+    "heroSlug": "157-captain-marvel",
+    "wikiTitle": "Carol_Danvers",
+    "pos": "TNK",
+    "rating": 90,
+    "club": "Avengers",
+    "country": "Kahraman",
+    "flag": "🛡️",
+    "colors": [
+      "#dc2626",
+      "#facc15"
+    ],
+    "tag": "Kozmik Güç"
+  },
+  {
+    "id": "mv-06",
+    "name": "Venom",
+    "apiQuery": "Venom",
+    "heroSlug": "687-venom",
+    "wikiTitle": "Venom_(character)",
+    "pos": "TNK",
+    "rating": 87,
+    "club": "Örümcek Evreni",
+    "country": "Anti-Kahraman",
+    "flag": "⚡",
+    "colors": [
+      "#111827",
+      "#f3f4f6"
+    ],
+    "tag": "Simbiyot"
+  },
+  {
+    "id": "mv-07",
+    "name": "Juggernaut",
+    "apiQuery": "Juggernaut",
+    "heroSlug": "374-juggernaut",
+    "wikiTitle": "Juggernaut_(character)",
+    "pos": "TNK",
+    "rating": 86,
+    "club": "X-Men",
+    "country": "Anti-Kahraman",
+    "flag": "⚡",
+    "colors": [
+      "#7c2d12",
+      "#d97706"
+    ],
+    "tag": "Yıkım Duvarı"
+  },
+  {
+    "id": "mv-08",
+    "name": "Red Hulk",
+    "apiQuery": "Red Hulk",
+    "heroSlug": "547-red-hulk",
+    "wikiTitle": "Thunderbolt_Ross",
+    "pos": "TNK",
+    "rating": 86,
+    "club": "Avengers",
+    "country": "Anti-Kahraman",
+    "flag": "⚡",
+    "colors": [
+      "#b91c1c",
+      "#1f2937"
+    ],
+    "tag": "Alevli Öfke"
+  },
+  {
+    "id": "mv-09",
+    "name": "Namor",
+    "apiQuery": "Namor",
+    "heroSlug": "481-namor",
+    "wikiTitle": "Namor",
+    "pos": "TNK",
+    "rating": 86,
+    "club": "Fantastik Dörtlü",
+    "country": "Anti-Kahraman",
+    "flag": "⚡",
+    "colors": [
+      "#0f766e",
+      "#f59e0b"
+    ],
+    "tag": "Denizler Kralı"
+  },
+  {
+    "id": "mv-10",
+    "name": "Beta Ray Bill",
+    "apiQuery": "Beta Ray Bill",
+    "heroSlug": "79-beta-ray-bill",
+    "wikiTitle": "Beta_Ray_Bill",
+    "pos": "TNK",
+    "rating": 85,
+    "club": "Asgard",
+    "country": "Kahraman",
+    "flag": "🛡️",
+    "colors": [
+      "#b91c1c",
+      "#eab308"
+    ],
+    "tag": "Stormbreaker"
+  },
+  {
+    "id": "mv-11",
+    "name": "Thing",
+    "apiQuery": "Thing",
+    "heroSlug": "658-thing",
+    "wikiTitle": "Thing_(comics)",
+    "pos": "TNK",
+    "rating": 85,
+    "club": "Fantastik Dörtlü",
+    "country": "Kahraman",
+    "flag": "🛡️",
+    "colors": [
+      "#d97706",
+      "#2563eb"
+    ],
+    "tag": "Kaya Yumruk"
+  },
+  {
+    "id": "mv-12",
+    "name": "She-Hulk",
+    "apiQuery": "She-Hulk",
+    "heroSlug": "589-she-hulk",
+    "wikiTitle": "She-Hulk",
+    "pos": "TNK",
+    "rating": 85,
+    "club": "Avengers",
+    "country": "Kahraman",
+    "flag": "🛡️",
+    "colors": [
+      "#16a34a",
+      "#9333ea"
+    ],
+    "tag": "Yeşil Dev"
+  },
+  {
+    "id": "mv-13",
+    "name": "Colossus",
+    "apiQuery": "Colossus",
+    "heroSlug": "185-colossus",
+    "wikiTitle": "Colossus_(character)",
+    "pos": "TNK",
+    "rating": 84,
+    "club": "X-Men",
+    "country": "Kahraman",
+    "flag": "🛡️",
+    "colors": [
+      "#94a3b8",
+      "#dc2626"
+    ],
+    "tag": "Çelik Zırh"
+  },
+  {
+    "id": "mv-14",
+    "name": "Abomination",
+    "apiQuery": "Abomination",
+    "heroSlug": "4-abomination",
+    "wikiTitle": "Abomination_(character)",
+    "pos": "TNK",
+    "rating": 84,
+    "club": "Kötüler Birliği",
+    "country": "Kötü",
+    "flag": "💀",
+    "colors": [
+      "#3f6212",
+      "#1c1917"
+    ],
+    "tag": "Gama Canavarı"
+  },
+  {
+    "id": "mv-15",
+    "name": "Groot",
+    "apiQuery": "Groot",
+    "heroSlug": "303-groot",
+    "wikiTitle": "Groot",
+    "pos": "TNK",
+    "rating": 83,
+    "club": "Galaksinin Koruyucuları",
+    "country": "Kahraman",
+    "flag": "🛡️",
+    "colors": [
+      "#78350f",
+      "#4d7c0f"
+    ],
+    "tag": "Ben Groot"
+  },
+  {
+    "id": "mv-16",
+    "name": "Drax",
+    "apiQuery": "Drax the Destroyer",
+    "heroSlug": "234-drax-the-destroyer",
+    "wikiTitle": "Drax_the_Destroyer",
+    "pos": "TNK",
+    "rating": 82,
+    "club": "Galaksinin Koruyucuları",
+    "country": "Kahraman",
+    "flag": "🛡️",
+    "colors": [
+      "#475569",
+      "#dc2626"
+    ],
+    "tag": "Yok Edici"
+  },
+  {
+    "id": "mv-17",
+    "name": "Luke Cage",
+    "apiQuery": "Luke Cage",
+    "heroSlug": "416-luke-cage",
+    "wikiTitle": "Luke_Cage",
+    "pos": "TNK",
+    "rating": 81,
+    "club": "Defenders",
+    "country": "Kahraman",
+    "flag": "🛡️",
+    "colors": [
+      "#ca8a04",
+      "#1f2937"
+    ],
+    "tag": "Kurşun Geçirmez"
+  },
+  {
+    "id": "mv-18",
+    "name": "Kingpin",
+    "apiQuery": "Kingpin",
+    "heroSlug": "391-kingpin",
+    "wikiTitle": "Kingpin_(character)",
+    "pos": "TNK",
+    "rating": 78,
+    "club": "Defenders",
+    "country": "Kötü",
+    "flag": "💀",
+    "colors": [
+      "#f3f4f6",
+      "#581c87"
+    ],
+    "tag": "Yeraltı Patronu"
+  },
+  {
+    "id": "mv-19",
+    "name": "Rhino",
+    "apiQuery": "Rhino",
+    "heroSlug": "556-rhino",
+    "wikiTitle": "Rhino_(character)",
+    "pos": "TNK",
+    "rating": 76,
+    "club": "Örümcek Evreni",
+    "country": "Kötü",
+    "flag": "💀",
+    "colors": [
+      "#64748b",
+      "#334155"
+    ],
+    "tag": "Zırhlı Hücum"
+  },
+  {
+    "id": "mv-20",
+    "name": "Spider-Man",
+    "apiQuery": "Spider-Man",
+    "heroSlug": "620-spider-man",
+    "wikiTitle": "Spider-Man",
+    "pos": "ATK",
+    "rating": 90,
+    "club": "Örümcek Evreni",
+    "country": "Kahraman",
+    "flag": "🛡️",
+    "colors": [
+      "#dc2626",
+      "#1d4ed8"
+    ],
+    "tag": "Ağ Ustası"
+  },
+  {
+    "id": "mv-21",
+    "name": "Wolverine",
+    "apiQuery": "Wolverine",
+    "heroSlug": "717-wolverine",
+    "wikiTitle": "Wolverine_(character)",
+    "pos": "ATK",
+    "rating": 89,
+    "club": "X-Men",
+    "country": "Anti-Kahraman",
+    "flag": "⚡",
+    "colors": [
+      "#eab308",
+      "#1e3a8a"
+    ],
+    "tag": "Adamantium"
+  },
+  {
+    "id": "mv-22",
+    "name": "Captain America",
+    "apiQuery": "Captain America",
+    "heroSlug": "149-captain-america",
+    "wikiTitle": "Captain_America",
+    "pos": "ATK",
+    "rating": 88,
+    "club": "Avengers",
+    "country": "Kahraman",
+    "flag": "🛡️",
+    "colors": [
+      "#1d4ed8",
+      "#dc2626"
+    ],
+    "tag": "İlk Yenilmez"
+  },
+  {
+    "id": "mv-23",
+    "name": "Black Panther",
+    "apiQuery": "Black Panther",
+    "heroSlug": "106-black-panther",
+    "wikiTitle": "Black_Panther_(character)",
+    "pos": "ATK",
+    "rating": 88,
+    "club": "Avengers",
+    "country": "Kahraman",
+    "flag": "🛡️",
+    "colors": [
+      "#111827",
+      "#a855f7"
+    ],
+    "tag": "Wakanda Kralı"
+  },
+  {
+    "id": "mv-24",
+    "name": "Deadpool",
+    "apiQuery": "Deadpool",
+    "heroSlug": "213-deadpool",
+    "wikiTitle": "Deadpool",
+    "pos": "ATK",
+    "rating": 88,
+    "club": "X-Men",
+    "country": "Anti-Kahraman",
+    "flag": "⚡",
+    "colors": [
+      "#b91c1c",
+      "#111827"
+    ],
+    "tag": "Ölümsüz Çene"
+  },
+  {
+    "id": "mv-25",
+    "name": "Carnage",
+    "apiQuery": "Carnage",
+    "heroSlug": "162-carnage",
+    "wikiTitle": "Carnage_(character)",
+    "pos": "ATK",
+    "rating": 86,
+    "club": "Örümcek Evreni",
+    "country": "Kötü",
+    "flag": "💀",
+    "colors": [
+      "#991b1b",
+      "#111827"
+    ],
+    "tag": "Kaos Simbiyot"
+  },
+  {
+    "id": "mv-26",
+    "name": "Quicksilver",
+    "apiQuery": "Quicksilver",
+    "heroSlug": "536-quicksilver",
+    "wikiTitle": "Quicksilver_(Marvel_Comics)",
+    "pos": "ATK",
+    "rating": 84,
+    "club": "X-Men",
+    "country": "Kahraman",
+    "flag": "🛡️",
+    "colors": [
+      "#38bdf8",
+      "#e2e8f0"
+    ],
+    "tag": "Süper Hız"
+  },
+  {
+    "id": "mv-27",
+    "name": "Gamora",
+    "apiQuery": "Gamora",
+    "heroSlug": "275-gamora",
+    "wikiTitle": "Gamora",
+    "pos": "ATK",
+    "rating": 83,
+    "club": "Galaksinin Koruyucuları",
+    "country": "Kahraman",
+    "flag": "🛡️",
+    "colors": [
+      "#15803d",
+      "#7e22ce"
+    ],
+    "tag": "Galaksi Suikastçısı"
+  },
+  {
+    "id": "mv-28",
+    "name": "Daredevil",
+    "apiQuery": "Daredevil",
+    "heroSlug": "201-daredevil",
+    "wikiTitle": "Daredevil_(Marvel_Comics_character)",
+    "pos": "ATK",
+    "rating": 82,
+    "club": "Defenders",
+    "country": "Kahraman",
+    "flag": "🛡️",
+    "colors": [
+      "#991b1b",
+      "#1c1917"
+    ],
+    "tag": "Korkusuz"
+  },
+  {
+    "id": "mv-29",
+    "name": "Winter Soldier",
+    "apiQuery": "Winter Soldier",
+    "heroSlug": "714-winter-soldier",
+    "wikiTitle": "Bucky_Barnes",
+    "pos": "ATK",
+    "rating": 82,
+    "club": "Avengers",
+    "country": "Anti-Kahraman",
+    "flag": "⚡",
+    "colors": [
+      "#334155",
+      "#dc2626"
+    ],
+    "tag": "Metal Kol"
+  },
+  {
+    "id": "mv-30",
+    "name": "Shang-Chi",
+    "apiQuery": "Shang-Chi",
+    "heroSlug": "587-shang-chi",
+    "wikiTitle": "Shang-Chi",
+    "pos": "ATK",
+    "rating": 82,
+    "club": "Avengers",
+    "country": "Kahraman",
+    "flag": "🛡️",
+    "colors": [
+      "#dc2626",
+      "#f59e0b"
+    ],
+    "tag": "Kung Fu Ustası"
+  },
+  {
+    "id": "mv-31",
+    "name": "Blade",
+    "apiQuery": "Blade",
+    "heroSlug": "112-blade",
+    "wikiTitle": "Blade_(character)",
+    "pos": "ATK",
+    "rating": 82,
+    "club": "Defenders",
+    "country": "Anti-Kahraman",
+    "flag": "⚡",
+    "colors": [
+      "#18181b",
+      "#dc2626"
+    ],
+    "tag": "Vampir Avcısı"
+  },
+  {
+    "id": "mv-32",
+    "name": "Moon Knight",
+    "apiQuery": "Moon Knight",
+    "heroSlug": "470-moon-knight",
+    "wikiTitle": "Moon_Knight",
+    "pos": "ATK",
+    "rating": 82,
+    "club": "Defenders",
+    "country": "Anti-Kahraman",
+    "flag": "⚡",
+    "colors": [
+      "#e2e8f0",
+      "#334155"
+    ],
+    "tag": "Ay Şövalyesi"
+  },
+  {
+    "id": "mv-33",
+    "name": "Spider-Gwen",
+    "apiQuery": "Spider-Gwen",
+    "heroSlug": "619-spider-gwen",
+    "wikiTitle": "Gwen_Stacy_(Spider-Gwen)",
+    "pos": "ATK",
+    "rating": 81,
+    "club": "Örümcek Evreni",
+    "country": "Kahraman",
+    "flag": "🛡️",
+    "colors": [
+      "#f8fafc",
+      "#ec4899"
+    ],
+    "tag": "Ghost-Spider"
+  },
+  {
+    "id": "mv-34",
+    "name": "Nightcrawler",
+    "apiQuery": "Nightcrawler",
+    "heroSlug": "490-nightcrawler",
+    "wikiTitle": "Nightcrawler_(character)",
+    "pos": "ATK",
+    "rating": 81,
+    "club": "X-Men",
+    "country": "Kahraman",
+    "flag": "🛡️",
+    "colors": [
+      "#1e3a8a",
+      "#dc2626"
+    ],
+    "tag": "Işınlanma"
+  },
+  {
+    "id": "mv-35",
+    "name": "Black Widow",
+    "apiQuery": "Black Widow",
+    "heroSlug": "107-black-widow",
+    "wikiTitle": "Black_Widow_(Natasha_Romanova)",
+    "pos": "ATK",
+    "rating": 80,
+    "club": "Avengers",
+    "country": "Kahraman",
+    "flag": "🛡️",
+    "colors": [
+      "#18181b",
+      "#ef4444"
+    ],
+    "tag": "Süper Ajan"
+  },
+  {
+    "id": "mv-36",
+    "name": "Hawkeye",
+    "apiQuery": "Hawkeye",
+    "heroSlug": "313-hawkeye",
+    "wikiTitle": "Hawkeye_(Clint_Barton)",
+    "pos": "ATK",
+    "rating": 80,
+    "club": "Avengers",
+    "country": "Kahraman",
+    "flag": "🛡️",
+    "colors": [
+      "#581c87",
+      "#1e293b"
+    ],
+    "tag": "Keskin Okçu"
+  },
+  {
+    "id": "mv-37",
+    "name": "Punisher",
+    "apiQuery": "Punisher",
+    "heroSlug": "530-punisher",
+    "wikiTitle": "Punisher",
+    "pos": "ATK",
+    "rating": 79,
+    "club": "Defenders",
+    "country": "Anti-Kahraman",
+    "flag": "⚡",
+    "colors": [
+      "#111827",
+      "#f8fafc"
+    ],
+    "tag": "İntikamcı"
+  },
+  {
+    "id": "mv-38",
+    "name": "Elektra",
+    "apiQuery": "Elektra",
+    "heroSlug": "238-elektra",
+    "wikiTitle": "Elektra_(character)",
+    "pos": "ATK",
+    "rating": 74,
+    "club": "Defenders",
+    "country": "Anti-Kahraman",
+    "flag": "⚡",
+    "colors": [
+      "#be123c",
+      "#1c1917"
+    ],
+    "tag": "Kızıl Hançer"
+  },
+  {
+    "id": "mv-39",
+    "name": "Galactus",
+    "apiQuery": "Galactus",
+    "heroSlug": "273-galactus",
+    "wikiTitle": "Galactus",
+    "pos": "MYS",
+    "rating": 95,
+    "club": "Kozmik",
+    "country": "Kötü",
+    "flag": "💀",
+    "colors": [
+      "#7e22ce",
+      "#2563eb"
+    ],
+    "tag": "Dünya Yiyen"
+  },
+  {
+    "id": "mv-40",
+    "name": "Scarlet Witch",
+    "apiQuery": "Scarlet Witch",
+    "heroSlug": "579-scarlet-witch",
+    "wikiTitle": "Scarlet_Witch",
+    "pos": "MYS",
+    "rating": 94,
+    "club": "Avengers",
+    "country": "Anti-Kahraman",
+    "flag": "⚡",
+    "colors": [
+      "#b91c1c",
+      "#ec4899"
+    ],
+    "tag": "Kaos Büyüsü"
+  },
+  {
+    "id": "mv-41",
+    "name": "Doctor Strange",
+    "apiQuery": "Doctor Strange",
+    "heroSlug": "226-doctor-strange",
+    "wikiTitle": "Doctor_Strange",
+    "pos": "MYS",
+    "rating": 93,
+    "club": "Avengers",
+    "country": "Kahraman",
+    "flag": "🛡️",
+    "colors": [
+      "#1d4ed8",
+      "#dc2626"
+    ],
+    "tag": "Yüce Büyücü"
+  },
+  {
+    "id": "mv-42",
+    "name": "Silver Surfer",
+    "apiQuery": "Silver Surfer",
+    "heroSlug": "598-silver-surfer",
+    "wikiTitle": "Silver_Surfer",
+    "pos": "MYS",
+    "rating": 92,
+    "club": "Kozmik",
+    "country": "Kahraman",
+    "flag": "🛡️",
+    "colors": [
+      "#cbd5e1",
+      "#38bdf8"
+    ],
+    "tag": "Kozmik Sörfçü"
+  },
+  {
+    "id": "mv-43",
+    "name": "Odin",
+    "apiQuery": "Odin",
+    "heroSlug": "498-odin",
+    "wikiTitle": "Odin_(Marvel_Comics)",
+    "pos": "MYS",
+    "rating": 92,
+    "club": "Asgard",
+    "country": "Kahraman",
+    "flag": "🛡️",
+    "colors": [
+      "#d97706",
+      "#7f1d1d"
+    ],
+    "tag": "Tüm Babası"
+  },
+  {
+    "id": "mv-44",
+    "name": "Phoenix",
+    "apiQuery": "Phoenix",
+    "heroSlug": "517-phoenix",
+    "wikiTitle": "Jean_Grey",
+    "pos": "MYS",
+    "rating": 92,
+    "club": "X-Men",
+    "country": "Anti-Kahraman",
+    "flag": "⚡",
+    "colors": [
+      "#ea580c",
+      "#facc15"
+    ],
+    "tag": "Anka Gücü"
+  },
+  {
+    "id": "mv-45",
+    "name": "Dormammu",
+    "apiQuery": "Dormammu",
+    "heroSlug": "232-dormammu",
+    "wikiTitle": "Dormammu",
+    "pos": "MYS",
+    "rating": 91,
+    "club": "Kozmik",
+    "country": "Kötü",
+    "flag": "💀",
+    "colors": [
+      "#7c3aed",
+      "#f97316"
+    ],
+    "tag": "Karanlık Boyut"
+  },
+  {
+    "id": "mv-46",
+    "name": "Magneto",
+    "apiQuery": "Magneto",
+    "heroSlug": "423-magneto",
+    "wikiTitle": "Magneto_(Marvel_Comics)",
+    "pos": "MYS",
+    "rating": 90,
+    "club": "X-Men",
+    "country": "Anti-Kahraman",
+    "flag": "⚡",
+    "colors": [
+      "#991b1b",
+      "#7e22ce"
+    ],
+    "tag": "Manyetizma"
+  },
+  {
+    "id": "mv-47",
+    "name": "Apocalypse",
+    "apiQuery": "Apocalypse",
+    "heroSlug": "35-apocalypse",
+    "wikiTitle": "Apocalypse_(character)",
+    "pos": "MYS",
+    "rating": 90,
+    "club": "X-Men",
+    "country": "Kötü",
+    "flag": "💀",
+    "colors": [
+      "#1e40af",
+      "#64748b"
+    ],
+    "tag": "İlk Mutant"
+  },
+  {
+    "id": "mv-48",
+    "name": "Hela",
+    "apiQuery": "Hela",
+    "heroSlug": "321-hela",
+    "wikiTitle": "Hela_(character)",
+    "pos": "MYS",
+    "rating": 89,
+    "club": "Asgard",
+    "country": "Kötü",
+    "flag": "💀",
+    "colors": [
+      "#15803d",
+      "#111827"
+    ],
+    "tag": "Ölüm Tanrıçası"
+  },
+  {
+    "id": "mv-49",
+    "name": "Vision",
+    "apiQuery": "Vision",
+    "heroSlug": "697-vision",
+    "wikiTitle": "Vision_(Marvel_Comics)",
+    "pos": "MYS",
+    "rating": 89,
+    "club": "Avengers",
+    "country": "Kahraman",
+    "flag": "🛡️",
+    "colors": [
+      "#be123c",
+      "#eab308"
+    ],
+    "tag": "Zihin Taşı"
+  },
+  {
+    "id": "mv-50",
+    "name": "Professor X",
+    "apiQuery": "Professor X",
+    "heroSlug": "527-professor-x",
+    "wikiTitle": "Professor_X",
+    "pos": "MYS",
+    "rating": 88,
+    "club": "X-Men",
+    "country": "Kahraman",
+    "flag": "🛡️",
+    "colors": [
+      "#1d4ed8",
+      "#eab308"
+    ],
+    "tag": "Üstün Telepat"
+  },
+  {
+    "id": "mv-51",
+    "name": "Storm",
+    "apiQuery": "Storm",
+    "heroSlug": "638-storm",
+    "wikiTitle": "Storm_(Marvel_Comics)",
+    "pos": "MYS",
+    "rating": 88,
+    "club": "X-Men",
+    "country": "Kahraman",
+    "flag": "🛡️",
+    "colors": [
+      "#f8fafc",
+      "#38bdf8"
+    ],
+    "tag": "Fırtına Kraliçesi"
+  },
+  {
+    "id": "mv-52",
+    "name": "Ghost Rider",
+    "apiQuery": "Ghost Rider",
+    "heroSlug": "280-ghost-rider",
+    "wikiTitle": "Ghost_Rider",
+    "pos": "MYS",
+    "rating": 87,
+    "club": "Defenders",
+    "country": "Anti-Kahraman",
+    "flag": "⚡",
+    "colors": [
+      "#ea580c",
+      "#18181b"
+    ],
+    "tag": "Cehennem Ateşi"
+  },
+  {
+    "id": "mv-53",
+    "name": "Loki",
+    "apiQuery": "Loki",
+    "heroSlug": "414-loki",
+    "wikiTitle": "Loki_(Marvel_Comics)",
+    "pos": "MYS",
+    "rating": 87,
+    "club": "Asgard",
+    "country": "Anti-Kahraman",
+    "flag": "⚡",
+    "colors": [
+      "#15803d",
+      "#eab308"
+    ],
+    "tag": "Kurnazlık Tanrısı"
+  },
+  {
+    "id": "mv-54",
+    "name": "Adam Warlock",
+    "apiQuery": "Warlock",
+    "heroSlug": "705-warlock",
+    "wikiTitle": "Adam_Warlock",
+    "pos": "MYS",
+    "rating": 87,
+    "club": "Galaksinin Koruyucuları",
+    "country": "Kahraman",
+    "flag": "🛡️",
+    "colors": [
+      "#eab308",
+      "#991b1b"
+    ],
+    "tag": "Ruh Taşı"
+  },
+  {
+    "id": "mv-55",
+    "name": "Human Torch",
+    "apiQuery": "Human Torch",
+    "heroSlug": "333-human-torch",
+    "wikiTitle": "Human_Torch",
+    "pos": "MYS",
+    "rating": 85,
+    "club": "Fantastik Dörtlü",
+    "country": "Kahraman",
+    "flag": "🛡️",
+    "colors": [
+      "#f97316",
+      "#2563eb"
+    ],
+    "tag": "Süpernova"
+  },
+  {
+    "id": "mv-56",
+    "name": "Invisible Woman",
+    "apiQuery": "Invisible Woman",
+    "heroSlug": "344-invisible-woman",
+    "wikiTitle": "Invisible_Woman",
+    "pos": "MYS",
+    "rating": 85,
+    "club": "Fantastik Dörtlü",
+    "country": "Kahraman",
+    "flag": "🛡️",
+    "colors": [
+      "#2563eb",
+      "#93c5fd"
+    ],
+    "tag": "Güç Kalkanı"
+  },
+  {
+    "id": "mv-57",
+    "name": "Mantis",
+    "apiQuery": "Mantis",
+    "heroSlug": "431-mantis",
+    "wikiTitle": "Mantis_(Marvel_Comics)",
+    "pos": "MYS",
+    "rating": 74,
+    "club": "Galaksinin Koruyucuları",
+    "country": "Kahraman",
+    "flag": "🛡️",
+    "colors": [
+      "#16a34a",
+      "#a3e635"
+    ],
+    "tag": "Empati Gücü"
+  },
+  {
+    "id": "mv-58",
+    "name": "Iron Man",
+    "apiQuery": "Iron Man",
+    "heroSlug": "346-iron-man",
+    "wikiTitle": "Iron_Man",
+    "pos": "TEK",
+    "rating": 92,
+    "club": "Avengers",
+    "country": "Kahraman",
+    "flag": "🛡️",
+    "colors": [
+      "#b91c1c",
+      "#eab308"
+    ],
+    "tag": "Dahi Zırh"
+  },
+  {
+    "id": "mv-59",
+    "name": "Doctor Doom",
+    "apiQuery": "Doctor Doom",
+    "heroSlug": "222-doctor-doom",
+    "wikiTitle": "Doctor_Doom",
+    "pos": "TEK",
+    "rating": 91,
+    "club": "Fantastik Dörtlü",
+    "country": "Kötü",
+    "flag": "💀",
+    "colors": [
+      "#15803d",
+      "#94a3b8"
+    ],
+    "tag": "Latveria Hükümdarı"
+  },
+  {
+    "id": "mv-60",
+    "name": "Ultron",
+    "apiQuery": "Ultron",
+    "heroSlug": "680-ultron",
+    "wikiTitle": "Ultron",
+    "pos": "TEK",
+    "rating": 90,
+    "club": "Kötüler Birliği",
+    "country": "Kötü",
+    "flag": "💀",
+    "colors": [
+      "#64748b",
+      "#ef4444"
+    ],
+    "tag": "Yapay Kıyamet"
+  },
+  {
+    "id": "mv-61",
+    "name": "Kang",
+    "apiQuery": "Kang",
+    "heroSlug": "379-kang",
+    "wikiTitle": "Kang_the_Conqueror",
+    "pos": "TEK",
+    "rating": 87,
+    "club": "Kozmik",
+    "country": "Kötü",
+    "flag": "💀",
+    "colors": [
+      "#15803d",
+      "#7c3aed"
+    ],
+    "tag": "Zaman Fatihi"
+  },
+  {
+    "id": "mv-62",
+    "name": "Nova",
+    "apiQuery": "Nova",
+    "heroSlug": "496-nova",
+    "wikiTitle": "Nova_(Richard_Rider)",
+    "pos": "TEK",
+    "rating": 86,
+    "club": "Kozmik",
+    "country": "Kahraman",
+    "flag": "🛡️",
+    "colors": [
+      "#1d4ed8",
+      "#facc15"
+    ],
+    "tag": "Nova Gücü"
+  },
+  {
+    "id": "mv-63",
+    "name": "Mister Fantastic",
+    "apiQuery": "Mister Fantastic",
+    "heroSlug": "456-mister-fantastic",
+    "wikiTitle": "Mister_Fantastic",
+    "pos": "TEK",
+    "rating": 85,
+    "club": "Fantastik Dörtlü",
+    "country": "Kahraman",
+    "flag": "🛡️",
+    "colors": [
+      "#2563eb",
+      "#e2e8f0"
+    ],
+    "tag": "Süper Deha"
+  },
+  {
+    "id": "mv-64",
+    "name": "War Machine",
+    "apiQuery": "War Machine",
+    "heroSlug": "703-war-machine",
+    "wikiTitle": "War_Machine",
+    "pos": "TEK",
+    "rating": 85,
+    "club": "Avengers",
+    "country": "Kahraman",
+    "flag": "🛡️",
+    "colors": [
+      "#334155",
+      "#94a3b8"
+    ],
+    "tag": "Ağır Ateş"
+  },
+  {
+    "id": "mv-65",
+    "name": "Green Goblin",
+    "apiQuery": "Green Goblin",
+    "heroSlug": "299-green-goblin",
+    "wikiTitle": "Green_Goblin",
+    "pos": "TEK",
+    "rating": 84,
+    "club": "Örümcek Evreni",
+    "country": "Kötü",
+    "flag": "💀",
+    "colors": [
+      "#15803d",
+      "#7e22ce"
+    ],
+    "tag": "Balkabağı Bombası"
+  },
+  {
+    "id": "mv-66",
+    "name": "Cable",
+    "apiQuery": "Cable",
+    "heroSlug": "145-cable",
+    "wikiTitle": "Cable_(character)",
+    "pos": "TEK",
+    "rating": 84,
+    "club": "X-Men",
+    "country": "Anti-Kahraman",
+    "flag": "⚡",
+    "colors": [
+      "#475569",
+      "#f59e0b"
+    ],
+    "tag": "Zaman Askeri"
+  },
+  {
+    "id": "mv-67",
+    "name": "Ant-Man",
+    "apiQuery": "Ant-Man II",
+    "heroSlug": "31-ant-man-ii",
+    "wikiTitle": "Scott_Lang",
+    "pos": "TEK",
+    "rating": 83,
+    "club": "Avengers",
+    "country": "Kahraman",
+    "flag": "🛡️",
+    "colors": [
+      "#b91c1c",
+      "#64748b"
+    ],
+    "tag": "Kuantum Boyut"
+  },
+  {
+    "id": "mv-68",
+    "name": "Doctor Octopus",
+    "apiQuery": "Doctor Octopus",
+    "heroSlug": "225-doctor-octopus",
+    "wikiTitle": "Doctor_Octopus",
+    "pos": "TEK",
+    "rating": 83,
+    "club": "Örümcek Evreni",
+    "country": "Kötü",
+    "flag": "💀",
+    "colors": [
+      "#15803d",
+      "#eab308"
+    ],
+    "tag": "Mekanik Kollar"
+  },
+  {
+    "id": "mv-69",
+    "name": "Star-Lord",
+    "apiQuery": "Star-Lord",
+    "heroSlug": "630-star-lord",
+    "wikiTitle": "Star-Lord",
+    "pos": "TEK",
+    "rating": 81,
+    "club": "Galaksinin Koruyucuları",
+    "country": "Kahraman",
+    "flag": "🛡️",
+    "colors": [
+      "#991b1b",
+      "#475569"
+    ],
+    "tag": "Efsane Kaptan"
+  },
+  {
+    "id": "mv-70",
+    "name": "Rocket Raccoon",
+    "apiQuery": "Rocket Raccoon",
+    "heroSlug": "566-rocket-raccoon",
+    "wikiTitle": "Rocket_Raccoon",
+    "pos": "TEK",
+    "rating": 80,
+    "club": "Galaksinin Koruyucuları",
+    "country": "Kahraman",
+    "flag": "🛡️",
+    "colors": [
+      "#c2410c",
+      "#1e3a8a"
+    ],
+    "tag": "Silah Uzmanı"
+  },
+  {
+    "id": "mv-71",
+    "name": "Falcon",
+    "apiQuery": "Falcon",
+    "heroSlug": "251-falcon",
+    "wikiTitle": "Sam_Wilson_(Marvel_Comics)",
+    "pos": "TEK",
+    "rating": 80,
+    "club": "Avengers",
+    "country": "Kahraman",
+    "flag": "🛡️",
+    "colors": [
+      "#b91c1c",
+      "#cbd5e1"
+    ],
+    "tag": "Çelik Kanat"
+  },
+  {
+    "id": "mv-72",
+    "name": "Mysterio",
+    "apiQuery": "Mysterio",
+    "heroSlug": "479-mysterio",
+    "wikiTitle": "Mysterio",
+    "pos": "TEK",
+    "rating": 79,
+    "club": "Örümcek Evreni",
+    "country": "Kötü",
+    "flag": "💀",
+    "colors": [
+      "#15803d",
+      "#7e22ce"
+    ],
+    "tag": "İllüzyon Ustası"
+  },
+  {
+    "id": "mv-73",
+    "name": "Nick Fury",
+    "apiQuery": "Nick Fury",
+    "heroSlug": "489-nick-fury",
+    "wikiTitle": "Nick_Fury",
+    "pos": "TEK",
+    "rating": 79,
+    "club": "Avengers",
+    "country": "Kahraman",
+    "flag": "🛡️",
+    "colors": [
+      "#18181b",
+      "#64748b"
+    ],
+    "tag": "S.H.I.E.L.D. Şefi"
+  },
+  {
+    "id": "mv-74",
+    "name": "Nebula",
+    "apiQuery": "Nebula",
+    "heroSlug": "487-nebula",
+    "wikiTitle": "Nebula_(character)",
+    "pos": "TEK",
+    "rating": 78,
+    "club": "Galaksinin Koruyucuları",
+    "country": "Anti-Kahraman",
+    "flag": "⚡",
+    "colors": [
+      "#1d4ed8",
+      "#7e22ce"
+    ],
+    "tag": "Sibernetik"
+  },
+  {
+    "id": "mv-75",
+    "name": "Red Skull",
+    "apiQuery": "Red Skull",
+    "heroSlug": "550-red-skull",
+    "wikiTitle": "Red_Skull",
+    "pos": "TEK",
+    "rating": 76,
+    "club": "Kötüler Birliği",
+    "country": "Kötü",
+    "flag": "💀",
+    "colors": [
+      "#991b1b",
+      "#18181b"
+    ],
+    "tag": "Hydra Lideri"
+  },
+  {
+    "id": "mv-76",
+    "name": "MODOK",
+    "apiQuery": "MODOK",
+    "heroSlug": "463-modok",
+    "wikiTitle": "MODOK",
+    "pos": "TEK",
+    "rating": 72,
+    "club": "Kötüler Birliği",
+    "country": "Kötü",
+    "flag": "💀",
+    "colors": [
+      "#eab308",
+      "#7e22ce"
+    ],
+    "tag": "Süper Zihin"
+  }
+]

@@ -4,18 +4,16 @@ import { escapeHtml, formatTL, getInitials, ICONS } from './icons.js';
 
 let activeBatchJob = null;
 
-function shortName(fullName) {
-  const parts = (fullName || '').trim().split(/\s+/);
+function shortName(fullName, isBattle = false) {
+  const clean = (fullName || '').trim();
+  if (isBattle) return clean;
+  const parts = clean.split(/\s+/);
   if (parts.length === 1) return parts[0];
   return parts[parts.length - 1];
 }
 
-function buildRowsForPitch(squad) {
-  const gks = squad.filter((p) => p.pos === 'KL');
-  const defs = squad.filter((p) => p.pos === 'DEF');
-  const mids = squad.filter((p) => p.pos === 'ORT');
-  const fwds = squad.filter((p) => p.pos === 'FOR');
-
+function buildRowsForPitch(squad, pack) {
+  const isBattle = pack?.matchType === 'battle';
   const rows = [];
   const pushSplit = (list, labelEmpty) => {
     if (list.length === 0) {
@@ -29,12 +27,51 @@ function buildRowsForPitch(squad) {
     }
   };
 
-  pushSplit(fwds, 'FOR');
-  pushSplit(mids, 'ORT');
-  pushSplit(defs, 'DEF');
-  pushSplit(gks, 'KL');
+  if (isBattle) {
+    pushSplit(squad.filter((p) => p.pos === 'ATK'), 'ATK');
+    pushSplit(squad.filter((p) => p.pos === 'MYS'), 'MYS');
+    pushSplit(squad.filter((p) => p.pos === 'TEK'), 'TEK');
+    pushSplit(squad.filter((p) => p.pos === 'TNK'), 'TNK');
+    return rows;
+  }
+
+  pushSplit(squad.filter((p) => p.pos === 'FOR'), 'FOR');
+  pushSplit(squad.filter((p) => p.pos === 'ORT'), 'ORT');
+  pushSplit(squad.filter((p) => p.pos === 'DEF'), 'DEF');
+  pushSplit(squad.filter((p) => p.pos === 'KL'), 'KL');
 
   return rows;
+}
+
+function renderFieldSvg(isBattle) {
+  if (isBattle) {
+    return `
+      <svg class="pitch-lines arena-lines" viewBox="0 0 360 500" preserveAspectRatio="none" aria-hidden="true">
+        <rect x="14" y="14" width="332" height="472" fill="none" stroke="rgba(226,172,73,0.34)" stroke-width="2" rx="14"/>
+        <line x1="14" y1="250" x2="346" y2="250" stroke="rgba(239,68,68,0.28)" stroke-width="1.8" stroke-dasharray="6 6"/>
+        <circle cx="180" cy="250" r="68" fill="none" stroke="rgba(226,172,73,0.26)" stroke-width="2"/>
+        <circle cx="180" cy="250" r="34" fill="none" stroke="rgba(168,85,247,0.34)" stroke-width="1.6"/>
+        <polygon points="180,170 248,210 248,290 180,330 112,290 112,210" fill="none" stroke="rgba(245,241,230,0.16)" stroke-width="1.5"/>
+        <circle cx="180" cy="250" r="4" fill="rgba(226,172,73,0.65)"/>
+        <path d="M56 14 L56 44 L26 44" fill="none" stroke="rgba(226,172,73,0.4)" stroke-width="2"/>
+        <path d="M304 14 L304 44 L334 44" fill="none" stroke="rgba(226,172,73,0.4)" stroke-width="2"/>
+        <path d="M56 486 L56 456 L26 456" fill="none" stroke="rgba(226,172,73,0.4)" stroke-width="2"/>
+        <path d="M304 486 L304 456 L334 456" fill="none" stroke="rgba(226,172,73,0.4)" stroke-width="2"/>
+      </svg>
+    `;
+  }
+  return `
+    <svg class="pitch-lines" viewBox="0 0 360 500" preserveAspectRatio="none" aria-hidden="true">
+      <rect x="14" y="14" width="332" height="472" fill="none" stroke="rgba(245,241,230,0.42)" stroke-width="2" rx="4"/>
+      <line x1="14" y1="250" x2="346" y2="250" stroke="rgba(245,241,230,0.4)" stroke-width="2"/>
+      <circle cx="180" cy="250" r="46" fill="none" stroke="rgba(245,241,230,0.4)" stroke-width="2"/>
+      <circle cx="180" cy="250" r="3" fill="rgba(245,241,230,0.65)"/>
+      <rect x="92" y="14" width="176" height="68" fill="none" stroke="rgba(245,241,230,0.38)" stroke-width="2"/>
+      <rect x="132" y="14" width="96" height="24" fill="none" stroke="rgba(245,241,230,0.34)" stroke-width="2"/>
+      <rect x="92" y="418" width="176" height="68" fill="none" stroke="rgba(245,241,230,0.38)" stroke-width="2"/>
+      <rect x="132" y="462" width="96" height="24" fill="none" stroke="rgba(245,241,230,0.34)" stroke-width="2"/>
+    </svg>
+  `;
 }
 
 export function renderSquadView(container, state, selectedPlayerId, isDraftFinished, handlers) {
@@ -43,18 +80,21 @@ export function renderSquadView(container, state, selectedPlayerId, isDraftFinis
     activeBatchJob = null;
   }
 
+  const isBattle = state.pack?.matchType === 'battle';
   const player =
     state.players.find((p) => p.id === selectedPlayerId) || state.players[0];
   const stats = computeSquadStats(player.squad, state.pack);
-  const rows = buildRowsForPitch(player.squad);
+  const rows = buildRowsForPitch(player.squad, state.pack);
   const isDense = rows.length >= 5;
 
+  const clubLabel = state.pack.clubLabel || 'Kulüp';
+  const countryLabel = state.pack.countryLabel || 'Ülke';
   const chemNotes = [];
   if (stats.topClub) {
-    chemNotes.push(`Kulüp bağı: ${stats.topClub.name} (×${stats.topClub.count})`);
+    chemNotes.push(`${clubLabel} bağı: ${stats.topClub.name} (×${stats.topClub.count})`);
   }
   if (stats.topCountry) {
-    chemNotes.push(`Ülke bağı: ${stats.topCountry.name} (×${stats.topCountry.count})`);
+    chemNotes.push(`${countryLabel} uyumu: ${stats.topCountry.name} (×${stats.topCountry.count})`);
   }
   chemNotes.push(
     state.pack.unlimitedBudget
@@ -77,11 +117,19 @@ export function renderSquadView(container, state, selectedPlayerId, isDraftFinis
     )
     .join('');
 
+  const simCtaLabel = isBattle
+    ? state.players.length === 4
+      ? 'Arena Turnuvasını Başlat'
+      : 'Arenada Kapış!'
+    : state.players.length === 4
+      ? 'Turnuvayı Simüle Et'
+      : 'Maçı Simüle Et';
+
   const ctaHtml = isDraftFinished
     ? `
       <button type="button" id="simulate-match-btn" class="btn-primary squad-cta-btn">
         ${ICONS.play}
-        <span>${state.players.length === 4 ? 'Turnuvayı Simüle Et' : 'Maçı Simüle Et'}</span>
+        <span>${simCtaLabel}</span>
       </button>
     `
     : `
@@ -103,7 +151,7 @@ export function renderSquadView(container, state, selectedPlayerId, isDraftFinis
           ${ICONS.back}
         </button>
         <div class="squad-header-meta">
-          <div class="auction-round-kicker">${isDraftFinished ? 'Kadrolar Hazır!' : 'Müzayede Duraklatıldı'}</div>
+          <div class="auction-round-kicker">${isDraftFinished ? (isBattle ? 'Ekipler Hazır!' : 'Kadrolar Hazır!') : 'Müzayede Duraklatıldı'}</div>
           <div class="auction-round-title">${escapeHtml(player.name)} · ${player.squad.length}/${state.pack.squadSize}</div>
         </div>
         <nav class="squad-tabs squad-tabs-inline" aria-label="Oyuncu kadroları">
@@ -116,17 +164,8 @@ export function renderSquadView(container, state, selectedPlayerId, isDraftFinis
       </nav>
 
       <div class="squad-body">
-        <section class="pitch-container" aria-label="11 kişilik saha dizilimi">
-          <svg class="pitch-lines" viewBox="0 0 360 500" preserveAspectRatio="none" aria-hidden="true">
-            <rect x="14" y="14" width="332" height="472" fill="none" stroke="rgba(245,241,230,0.42)" stroke-width="2" rx="4"/>
-            <line x1="14" y1="250" x2="346" y2="250" stroke="rgba(245,241,230,0.4)" stroke-width="2"/>
-            <circle cx="180" cy="250" r="46" fill="none" stroke="rgba(245,241,230,0.4)" stroke-width="2"/>
-            <circle cx="180" cy="250" r="3" fill="rgba(245,241,230,0.65)"/>
-            <rect x="92" y="14" width="176" height="68" fill="none" stroke="rgba(245,241,230,0.38)" stroke-width="2"/>
-            <rect x="132" y="14" width="96" height="24" fill="none" stroke="rgba(245,241,230,0.34)" stroke-width="2"/>
-            <rect x="92" y="418" width="176" height="68" fill="none" stroke="rgba(245,241,230,0.38)" stroke-width="2"/>
-            <rect x="132" y="462" width="96" height="24" fill="none" stroke="rgba(245,241,230,0.34)" stroke-width="2"/>
-          </svg>
+        <section class="pitch-container ${isBattle ? 'is-arena' : ''}" aria-label="${isBattle ? 'Marvel ekip dizilimi' : '11 kişilik saha dizilimi'}">
+          ${renderFieldSvg(isBattle)}
 
           <div class="pitch-formation-badge">${escapeHtml(stats.formation)}</div>
 
@@ -158,6 +197,7 @@ export function renderSquadView(container, state, selectedPlayerId, isDraftFinis
                             <img
                               class="pitch-avatar-img ${src ? 'loaded' : ''} ${isThumb ? 'is-thumb' : ''}"
                               ${src ? `src="${escapeHtml(src)}"` : ''}
+                              ${cached?.fallbackThumb ? `data-fallback-src="${escapeHtml(cached.fallbackThumb)}"` : ''}
                               alt="${escapeHtml(slot.name)}"
                               decoding="async"
                             />
@@ -165,7 +205,7 @@ export function renderSquadView(container, state, selectedPlayerId, isDraftFinis
                           <span class="pitch-rating-badge">${slot.rating}</span>
                           <span class="pitch-pos-mini">${escapeHtml(slot.pos)}</span>
                         </div>
-                        <div class="pitch-player-name">${escapeHtml(shortName(slot.name))}</div>
+                        <div class="pitch-player-name">${escapeHtml(shortName(slot.name, isBattle))}</div>
                         <div class="pitch-price-tag">${(slot.paid || 0).toFixed(2)} TL</div>
                       </div>
                     `;
@@ -190,7 +230,7 @@ export function renderSquadView(container, state, selectedPlayerId, isDraftFinis
             </div>
             <div class="stat-tile">
               <strong>${stats.balanceScore || '-'}</strong>
-              <span>Denge</span>
+              <span>${isBattle ? 'Rol Dengesi' : 'Denge'}</span>
             </div>
             <div class="stat-tile">
               <strong>${stats.totalSpent.toFixed(1)}</strong>
@@ -244,9 +284,15 @@ export function renderSquadView(container, state, selectedPlayerId, isDraftFinis
       const disc = node.querySelector('.pitch-disc');
       if (img && img.getAttribute('src')) {
         img.addEventListener('error', () => {
+          const fb = img.dataset.fallbackSrc;
+          if (fb && img.getAttribute('src') !== fb) {
+            img.dataset.fallbackSrc = '';
+            img.src = fb;
+            return;
+          }
           disc?.classList.remove('has-photo');
           img.classList.remove('loaded');
-        }, { once: true });
+        });
       }
     });
 
@@ -264,12 +310,18 @@ export function renderSquadView(container, state, selectedPlayerId, isDraftFinis
         if (img.getAttribute('src') === nextSrc && img.classList.contains('loaded')) {
           return;
         }
+        let triedFallback = false;
         img.onload = () => {
           img.classList.add('loaded');
           img.classList.toggle('is-thumb', !portrait.cutout);
           disc.classList.add('has-photo');
         };
         img.onerror = () => {
+          if (!triedFallback && portrait.fallbackThumb) {
+            triedFallback = true;
+            img.src = portrait.fallbackThumb;
+            return;
+          }
           disc.classList.remove('has-photo');
           img.classList.remove('loaded');
         };

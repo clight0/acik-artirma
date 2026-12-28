@@ -1,5 +1,7 @@
 # Açık Artırma
 
+![Açık Artırma Kapak](public/cover.jpg)
+
 Mobil öncelikli (dikey / portrait), çok kategorili canlı **açık artırma ve kadro kurma** oyunu. İlk aktif paket olan **Futbol** ile 11'ini kur, kulüp/ülke kimyasını yakala ve simüle edilmiş maçta ya da 4'lü lig turnuvasında şampiyon ol!
 
 ## İndir (Android APK)

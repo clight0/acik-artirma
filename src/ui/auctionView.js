@@ -805,24 +805,23 @@ function updateStandardDock(container, state) {
 function buildMirrorHalfHtml(lot, tier, lotKey, flipped) {
   return `
     <article class="tabletop-card tier-${tier.id} ${flipped ? 'is-flipped' : ''}" data-lot-key="${escapeHtml(lotKey)}">
-      <div class="tt-card-left">
-        <div class="tt-visual-wrap" data-tt-visual>
-          ${renderJerseySvg(lot)}
-          <img
-            class="tt-portrait-img"
-            data-tt-img
-            alt="${escapeHtml(lot.name)}"
-            loading="eager"
-            decoding="async"
-          />
-        </div>
-        <div class="tt-rating-stack">
-          <span class="tt-rating display-num">${lot.rating}</span>
-          <span class="lot-pos-pill tt-pos pos-${escapeHtml(lot.pos)}">${escapeHtml(lot.pos)}</span>
-        </div>
+      <div class="tt-visual-wrap" data-tt-visual>
+        ${renderJerseySvg(lot)}
+        <img
+          class="tt-portrait-img"
+          data-tt-img
+          alt="${escapeHtml(lot.name)}"
+          loading="eager"
+          decoding="async"
+        />
       </div>
 
       <div class="tt-card-info">
+        <div class="tt-top-line">
+          <span class="tt-rating display-num">${lot.rating}</span>
+          <span class="lot-pos-pill tt-pos pos-${escapeHtml(lot.pos)}">${escapeHtml(lot.pos)}</span>
+          <span class="tt-tier-tag">${escapeHtml(tier.label)}</span>
+        </div>
         <div class="tt-name">${escapeHtml(lot.name)}</div>
         <div class="tt-club">${escapeHtml(lot.club)} • ${escapeHtml(lot.flag)} ${escapeHtml(lot.country)}</div>
         <div class="tt-bid-row">

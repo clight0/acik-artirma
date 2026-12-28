@@ -64,7 +64,7 @@ export function renderHomeView(container, config, handlers) {
     <main class="screen screen-fixed home-screen" id="home-screen">
       <header class="home-topbar">
         <div class="brand-mark">
-          <div class="brand-icon">${ICONS.gavel}</div>
+          <div class="brand-icon"><img src="/icon.png" alt="Açık Artırma" class="brand-icon-img" /></div>
           <div>
             <h1 class="brand-title">Açık Artırma</h1>
             <p class="brand-sub">Çok Kategorili Müzayede Oyunu</p>

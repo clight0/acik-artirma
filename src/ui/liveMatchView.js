@@ -117,11 +117,7 @@ export function stopLiveMatchView() {
   activeController = null;
 }
 
-function pickTopHero(squad) {
-  const safe = Array.isArray(squad) ? squad.filter(Boolean) : [];
-  if (safe.length === 0) return null;
-  return [...safe].sort((a, b) => (b.rating || 0) - (a.rating || 0))[0];
-}
+const SVG_NS = 'http://www.w3.org/2000/svg';
 
 function applyPortraitToElement(imgEl, initialsEl, hero) {
   if (!imgEl || !hero) return;
@@ -160,16 +156,60 @@ function applyPortraitToElement(imgEl, initialsEl, hero) {
   imgEl.src = src;
 }
 
+function buildBattleFormation(squad, side) {
+  const safe = Array.isArray(squad) ? squad.filter(Boolean) : [];
+  const frontPriority = (pos) => (pos === 'TNK' ? 0 : pos === 'ATK' ? 1 : pos === 'TEK' ? 2 : 3);
+  const ordered = [...safe].sort((a, b) => frontPriority(a.pos) - frontPriority(b.pos) || (b.rating || 0) - (a.rating || 0));
+
+  // Frontline 3 closer to center, Backline 3 behind them with staggered vertical rows
+  const isA = side === 'A';
+  const slots = [
+    { x: isA ? 31 : 69, y: 22 },
+    { x: isA ? 34 : 66, y: 50 },
+    { x: isA ? 31 : 69, y: 78 },
+    { x: isA ? 13 : 87, y: 20 },
+    { x: isA ? 11 : 89, y: 50 },
+    { x: isA ? 13 : 87, y: 80 },
+  ];
+
+  return ordered.slice(0, 6).map((hero, idx) => {
+    const slot = slots[idx] || { x: isA ? 22 : 78, y: 50 };
+    return {
+      key: `${side}-${hero.id}-${idx}`,
+      side,
+      hero,
+      baseX: slot.x,
+      baseY: slot.y,
+      x: slot.x,
+      y: slot.y,
+      hp: 100,
+      alive: true,
+      el: null,
+      imgEl: null,
+      initEl: null,
+      hpFillEl: null,
+      dmgEl: null,
+    };
+  });
+}
+
+function getHeroBeamColor(hero, teamColor) {
+  if (!hero) return teamColor || '#f59e0b';
+  if (hero.pos === 'MYS') return '#c084fc';
+  if (hero.pos === 'TEK') return '#38bdf8';
+  if (hero.pos === 'TNK') return '#f59e0b';
+  return teamColor || '#ef4444';
+}
+
 function renderLiveBattleView(container, result, handlers = {}) {
   const m = result.featuredMatch;
   const ctrl = {
     cancelled: false,
     finished: false,
+    skirmishActive: true,
     speed: 1,
     liveScoreA: 0,
     liveScoreB: 0,
-    hpA: 100,
-    hpB: 100,
     roundIndex: 0,
     timers: [],
     rafId: null,
@@ -190,6 +230,7 @@ function renderLiveBattleView(container, result, handlers = {}) {
   const finishOnce = () => {
     if (ctrl.finished || ctrl.cancelled) return;
     ctrl.finished = true;
+    ctrl.skirmishActive = false;
     stopLiveMatchView();
     handlers.onFinish?.();
   };
@@ -202,41 +243,34 @@ function renderLiveBattleView(container, result, handlers = {}) {
     : null;
 
   const totalRounds = Math.max(1, roundEvents.length);
-  const squadA = Array.isArray(m.playerA.squad) ? m.playerA.squad.filter(Boolean) : [];
-  const squadB = Array.isArray(m.playerB.squad) ? m.playerB.squad.filter(Boolean) : [];
-  const mvpA = pickTopHero(squadA) || { id: 'a-mvp', name: m.playerA.name, pos: 'ATK', rating: 90 };
-  const mvpB = pickTopHero(squadB) || { id: 'b-mvp', name: m.playerB.name, pos: 'ATK', rating: 90 };
-
   const winnerIsA = m.winnerId === m.playerA.id;
-  const hitsOnA = roundEvents.filter((ev) => ev.type === 'goal' && ev.attackingSide === 'B').length;
-  const hitsOnB = roundEvents.filter((ev) => ev.type === 'goal' && ev.attackingSide === 'A').length;
   const hasFinalDuel = Boolean(m.decidedBy === 'penalties' && m.penalties);
 
-  // Plan per-hit HP drops so bars drain smoothly and match the battle winner cleanly
-  const targetEndHpA = winnerIsA
-    ? Math.max(22, 100 - Math.min(72, hitsOnA * 18 + (hasFinalDuel ? 12 : 0)))
-    : hasFinalDuel
-      ? 18
-      : 0;
-  const targetEndHpB = !winnerIsA
-    ? Math.max(22, 100 - Math.min(72, hitsOnB * 18 + (hasFinalDuel ? 12 : 0)))
-    : hasFinalDuel
-      ? 18
-      : 0;
+  const unitsA = buildBattleFormation(m.playerA.squad, 'A');
+  const unitsB = buildBattleFormation(m.playerB.squad, 'B');
+  const allUnits = [...unitsA, ...unitsB];
 
-  const hpStepOnA = hitsOnA > 0 ? (100 - targetEndHpA) / hitsOnA : 0;
-  const hpStepOnB = hitsOnB > 0 ? (100 - targetEndHpB) / hitsOnB : 0;
-
-  let currentFighterA = mvpA;
-  let currentFighterB = mvpB;
-
-  const renderRosterStrip = (squad, team, side) =>
-    squad
+  const renderUnitsHtml = (units, team) =>
+    units
       .map(
-        (hero) => `
-          <div class="battle-roster-chip side-${side}" data-roster-side="${side}" data-hero-id="${escapeHtml(String(hero.id))}" style="--team-accent:${escapeHtml(team.color)}">
-            <span class="battle-roster-initials">${escapeHtml(getInitials(hero.name))}</span>
-            <img class="battle-roster-img hidden" alt="${escapeHtml(hero.name)}" />
+        (u) => `
+          <div
+            class="arena-unit side-${u.side.toLowerCase()}"
+            data-unit-key="${escapeHtml(u.key)}"
+            data-hero-id="${escapeHtml(String(u.hero.id))}"
+            style="left:${u.x}%;top:${u.y}%;--team-accent:${escapeHtml(team.color)}"
+          >
+            <div class="arena-unit-dmg hidden"></div>
+            <div class="arena-unit-avatar">
+              <span class="arena-unit-initials">${escapeHtml(getInitials(u.hero.name))}</span>
+              <img class="arena-unit-img hidden" alt="${escapeHtml(u.hero.name)}" />
+              <span class="arena-unit-pos">${escapeHtml(u.hero.pos || 'ATK')}</span>
+              <span class="arena-unit-ko-tag">KO</span>
+            </div>
+            <div class="arena-unit-hp">
+              <div class="arena-unit-hp-fill" style="width:100%"></div>
+            </div>
+            <div class="arena-unit-name">${escapeHtml(shortName(u.hero.name, true))}</div>
           </div>
         `
       )
@@ -247,7 +281,7 @@ function renderLiveBattleView(container, result, handlers = {}) {
       <header class="live-topbar">
         <div class="live-brand-wrap">
           <span class="live-pill is-battle"><span class="live-dot"></span>SAVAŞ</span>
-          <span class="live-subtitle">${result.isTournament ? 'Marvel Arena Turnuvası' : 'MCU Arena Savaşı'}</span>
+          <span class="live-subtitle">${result.isTournament ? '6v6 Arena Turnuvası' : '6v6 MCU Takım Savaşı'}</span>
         </div>
         <div class="live-topbar-actions">
           <button type="button" id="live-speed-btn" class="live-ctrl-btn" aria-label="Oynatma hızı">1x</button>
@@ -256,63 +290,32 @@ function renderLiveBattleView(container, result, handlers = {}) {
       </header>
 
       <div class="live-layout-grid battle-layout-grid">
-        <section class="battle-arena-col" aria-label="Marvel canlı savaş arenası">
-          <div class="battle-stage" id="battle-stage">
+        <section class="battle-arena-col" aria-label="6v6 Marvel takım savaş arenası">
+          <div class="battle-stage battle-team-stage" id="battle-stage">
             <div class="battle-stage-bg" aria-hidden="true"></div>
-            <div class="battle-beam" id="battle-beam" aria-hidden="true"></div>
-            <div class="battle-impact-ring" id="battle-impact-ring" aria-hidden="true"></div>
+            <div class="battle-arena-rift" aria-hidden="true"></div>
 
-            <div class="battle-fighters-row">
-              <article class="battle-fighter-card side-a" id="battle-fighter-a" style="--team-accent:${escapeHtml(m.playerA.color)}">
-                <div class="battle-fighter-top">
-                  <span class="battle-fighter-pos" id="battle-pos-a">${escapeHtml(mvpA.pos || 'ATK')}</span>
-                  <span class="battle-fighter-ovr display-num" id="battle-ovr-a">${escapeHtml(String(mvpA.rating ?? ''))}</span>
-                </div>
-                <div class="battle-fighter-portrait-wrap">
-                  <span class="battle-fighter-initials" id="battle-initials-a">${escapeHtml(getInitials(mvpA.name))}</span>
-                  <img class="battle-fighter-img hidden" id="battle-img-a" alt="${escapeHtml(mvpA.name)}" />
-                </div>
-                <div class="battle-fighter-name" id="battle-name-a">${escapeHtml(mvpA.name)}</div>
-                <div class="battle-dmg-float hidden" id="battle-dmg-a"></div>
-              </article>
+            <svg class="battle-fx-svg" id="battle-fx-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
 
-              <div class="battle-vs-core" id="battle-vs-core" aria-hidden="true">
-                <span class="battle-vs-text display-num">VS</span>
-              </div>
-
-              <article class="battle-fighter-card side-b" id="battle-fighter-b" style="--team-accent:${escapeHtml(m.playerB.color)}">
-                <div class="battle-fighter-top">
-                  <span class="battle-fighter-pos" id="battle-pos-b">${escapeHtml(mvpB.pos || 'ATK')}</span>
-                  <span class="battle-fighter-ovr display-num" id="battle-ovr-b">${escapeHtml(String(mvpB.rating ?? ''))}</span>
-                </div>
-                <div class="battle-fighter-portrait-wrap">
-                  <span class="battle-fighter-initials" id="battle-initials-b">${escapeHtml(getInitials(mvpB.name))}</span>
-                  <img class="battle-fighter-img hidden" id="battle-img-b" alt="${escapeHtml(mvpB.name)}" />
-                </div>
-                <div class="battle-fighter-name" id="battle-name-b">${escapeHtml(mvpB.name)}</div>
-                <div class="battle-dmg-float hidden" id="battle-dmg-b"></div>
-              </article>
+            <div class="battle-units-layer" id="battle-units-layer">
+              ${renderUnitsHtml(unitsA, m.playerA)}
+              ${renderUnitsHtml(unitsB, m.playerB)}
             </div>
 
-            <div class="battle-fx-bar">
+            <div class="battle-overlay-hud">
               <div class="battle-callout hidden" id="battle-callout"></div>
               <div class="battle-combo-pill hidden" id="battle-combo-pill"></div>
-            </div>
-
-            <div class="battle-roster-strip" aria-label="Savaşan takımlar">
-              <div class="battle-roster-side side-a">${renderRosterStrip(squadA, m.playerA, 'A')}</div>
-              <span class="battle-roster-sep">⚡</span>
-              <div class="battle-roster-side side-b">${renderRosterStrip(squadB, m.playerB, 'B')}</div>
             </div>
           </div>
         </section>
 
         <section class="live-side-col">
-          <div class="live-scoreboard battle-hud" aria-label="Savaş durumu">
+          <div class="live-scoreboard battle-hud" aria-label="Takım savaş durumu">
             <div class="live-sb-row">
               <div class="live-sb-team">
                 <span class="chip-dot" style="background:${escapeHtml(m.playerA.color)}"></span>
                 <span class="live-sb-name">${escapeHtml(m.playerA.name)}</span>
+                <span class="battle-alive-pill" id="battle-alive-a">${unitsA.length}/${unitsA.length}</span>
               </div>
               <div class="live-sb-center">
                 <div class="live-sb-score display-num">
@@ -320,9 +323,10 @@ function renderLiveBattleView(container, result, handlers = {}) {
                   <span class="live-sb-sep">-</span>
                   <span id="live-score-b">0</span>
                 </div>
-                <span class="live-clock-pill battle-round-pill display-num" id="live-clock-pill">HAZIR</span>
+                <span class="live-clock-pill battle-round-pill display-num" id="live-clock-pill">ÇARPIŞMA</span>
               </div>
               <div class="live-sb-team right">
+                <span class="battle-alive-pill" id="battle-alive-b">${unitsB.length}/${unitsB.length}</span>
                 <span class="live-sb-name">${escapeHtml(m.playerB.name)}</span>
                 <span class="chip-dot" style="background:${escapeHtml(m.playerB.color)}"></span>
               </div>
@@ -349,9 +353,9 @@ function renderLiveBattleView(container, result, handlers = {}) {
           </div>
 
           <section class="live-feed-box" aria-label="Savaş günlüğü">
-            <div class="section-label"><span>Savaş Günlüğü</span><span id="live-feed-status">Arena Hazır</span></div>
+            <div class="section-label"><span>Savaş Günlüğü</span><span id="live-feed-status">6v6 Çarpışma!</span></div>
             <div class="live-feed-list" id="live-feed-list">
-              <div class="live-feed-item muted">İki takım kozmik arenada karşı karşıya geldi!</div>
+              <div class="live-feed-item muted">Tüm ekip aynı anda kozmik arenada savaşa girdi!</div>
             </div>
           </section>
         </section>
@@ -367,33 +371,46 @@ function renderLiveBattleView(container, result, handlers = {}) {
   const progressEl = container.querySelector('#live-progress-fill');
   const feedListEl = container.querySelector('#live-feed-list');
   const feedStatusEl = container.querySelector('#live-feed-status');
-
-  const stageEl = container.querySelector('#battle-stage');
-  const beamEl = container.querySelector('#battle-beam');
-  const impactRingEl = container.querySelector('#battle-impact-ring');
-  const calloutEl = container.querySelector('#battle-callout');
-  const comboPillEl = container.querySelector('#battle-combo-pill');
-
-  const cardA = container.querySelector('#battle-fighter-a');
-  const posAEl = container.querySelector('#battle-pos-a');
-  const ovrAEl = container.querySelector('#battle-ovr-a');
-  const initAEl = container.querySelector('#battle-initials-a');
-  const imgAEl = container.querySelector('#battle-img-a');
-  const nameAEl = container.querySelector('#battle-name-a');
-  const dmgAEl = container.querySelector('#battle-dmg-a');
-
-  const cardB = container.querySelector('#battle-fighter-b');
-  const posBEl = container.querySelector('#battle-pos-b');
-  const ovrBEl = container.querySelector('#battle-ovr-b');
-  const initBEl = container.querySelector('#battle-initials-b');
-  const imgBEl = container.querySelector('#battle-img-b');
-  const nameBEl = container.querySelector('#battle-name-b');
-  const dmgBEl = container.querySelector('#battle-dmg-b');
-
+  const aliveAEl = container.querySelector('#battle-alive-a');
+  const aliveBEl = container.querySelector('#battle-alive-b');
   const hpBarAEl = container.querySelector('#battle-hp-a');
   const hpValAEl = container.querySelector('#battle-hp-val-a');
   const hpBarBEl = container.querySelector('#battle-hp-b');
   const hpValBEl = container.querySelector('#battle-hp-val-b');
+  const stageEl = container.querySelector('#battle-stage');
+  const fxSvgEl = container.querySelector('#battle-fx-svg');
+  const calloutEl = container.querySelector('#battle-callout');
+  const comboPillEl = container.querySelector('#battle-combo-pill');
+
+  // Bind DOM refs for all 12 arena units
+  for (const u of allUnits) {
+    const el = container.querySelector(`[data-unit-key="${u.key}"]`);
+    if (!el) continue;
+    u.el = el;
+    u.imgEl = el.querySelector('.arena-unit-img');
+    u.initEl = el.querySelector('.arena-unit-initials');
+    u.hpFillEl = el.querySelector('.arena-unit-hp-fill');
+    u.dmgEl = el.querySelector('.arena-unit-dmg');
+    applyPortraitToElement(u.imgEl, u.initEl, u.hero);
+  }
+
+  // Prefetch all 12 MCU portraits simultaneously
+  const allHeroes = allUnits.map((u) => u.hero);
+  if (allHeroes.length > 0) {
+    ctrl.portraitJob = fetchPortraitsBatch(
+      allHeroes,
+      (hero) => {
+        if (ctrl.cancelled || ctrl.finished) return;
+        const heroIdStr = String(hero.id);
+        for (const u of allUnits) {
+          if (String(u.hero.id) === heroIdStr) {
+            applyPortraitToElement(u.imgEl, u.initEl, hero);
+          }
+        }
+      },
+      6
+    );
+  }
 
   speedBtn?.addEventListener('click', () => {
     ctrl.speed = ctrl.speed === 1 ? 2 : 1;
@@ -403,77 +420,145 @@ function renderLiveBattleView(container, result, handlers = {}) {
 
   skipBtn?.addEventListener('click', finishOnce);
 
-  const updateRosterChip = (hero) => {
-    if (!hero) return;
-    const heroIdStr = String(hero.id);
-    container.querySelectorAll('.battle-roster-chip').forEach((chip) => {
-      if (chip.dataset.heroId !== heroIdStr) return;
-      const img = chip.querySelector('.battle-roster-img');
-      const init = chip.querySelector('.battle-roster-initials');
-      applyPortraitToElement(img, init, hero);
-    });
-  };
+  const getAliveUnits = (side) => (side === 'A' ? unitsA : unitsB).filter((u) => u.alive);
 
-  const setActiveRoster = (heroA, heroB) => {
-    container.querySelectorAll('.battle-roster-chip').forEach((chip) => {
-      const side = chip.dataset.rosterSide;
-      const id = chip.dataset.heroId;
-      const isMatch = (side === 'A' && heroA && id === String(heroA.id)) || (side === 'B' && heroB && id === String(heroB.id));
-      chip.classList.toggle('is-active', isMatch);
-    });
-  };
-
-  const setFighterCard = (side, hero) => {
-    if (!hero) return;
-    if (side === 'A') {
-      currentFighterA = hero;
-      if (posAEl) posAEl.textContent = hero.pos || 'ATK';
-      if (ovrAEl) ovrAEl.textContent = String(hero.rating ?? '');
-      if (nameAEl) nameAEl.textContent = hero.name;
-      if (initAEl) initAEl.textContent = getInitials(hero.name);
-      applyPortraitToElement(imgAEl, initAEl, hero);
-    } else {
-      currentFighterB = hero;
-      if (posBEl) posBEl.textContent = hero.pos || 'ATK';
-      if (ovrBEl) ovrBEl.textContent = String(hero.rating ?? '');
-      if (nameBEl) nameBEl.textContent = hero.name;
-      if (initBEl) initBEl.textContent = getInitials(hero.name);
-      applyPortraitToElement(imgBEl, initBEl, hero);
+  const findUnit = (side, hero) => {
+    const pool = side === 'A' ? unitsA : unitsB;
+    const alivePool = pool.filter((u) => u.alive);
+    if (hero) {
+      const exactAlive = alivePool.find((u) => String(u.hero.id) === String(hero.id));
+      if (exactAlive) return exactAlive;
     }
+    if (alivePool.length > 0) {
+      return alivePool[Math.floor(Math.random() * alivePool.length)];
+    }
+    return pool[0] || null;
   };
 
-  // Prefetch all 12 fighters' live-action MCU portraits immediately
-  const allHeroes = [...squadA, ...squadB];
-  allHeroes.forEach(updateRosterChip);
-  setFighterCard('A', mvpA);
-  setFighterCard('B', mvpB);
-  setActiveRoster(mvpA, mvpB);
+  const moveUnit = (unit, x, y, durationMs = 340) => {
+    if (!unit?.el) return;
+    unit.x = Math.max(8, Math.min(92, x));
+    unit.y = Math.max(14, Math.min(86, y));
+    const dur = Math.max(80, Math.round(durationMs / ctrl.speed));
+    unit.el.style.transitionDuration = `${dur}ms`;
+    unit.el.style.left = `${unit.x}%`;
+    unit.el.style.top = `${unit.y}%`;
+  };
 
-  if (allHeroes.length > 0) {
-    ctrl.portraitJob = fetchPortraitsBatch(
-      allHeroes,
-      (hero) => {
-        if (ctrl.cancelled || ctrl.finished) return;
-        updateRosterChip(hero);
-        if (currentFighterA && String(currentFighterA.id) === String(hero.id)) {
-          applyPortraitToElement(imgAEl, initAEl, hero);
-        }
-        if (currentFighterB && String(currentFighterB.id) === String(hero.id)) {
-          applyPortraitToElement(imgBEl, initBEl, hero);
-        }
-      },
-      4
-    );
-  }
+  const syncTeamHud = () => {
+    const calcTeam = (units) => {
+      if (units.length === 0) return { pct: 0, alive: 0 };
+      const sum = units.reduce((acc, u) => acc + Math.max(0, u.hp), 0);
+      return {
+        pct: Math.round(sum / units.length),
+        alive: units.filter((u) => u.alive).length,
+      };
+    };
+    const statA = calcTeam(unitsA);
+    const statB = calcTeam(unitsB);
 
-  const clearCardStates = () => {
-    cardA?.classList.remove('is-lunge-right', 'is-hit', 'is-block', 'is-dodge');
-    cardB?.classList.remove('is-lunge-left', 'is-hit', 'is-block', 'is-dodge');
-    stageEl?.classList.remove('is-shake');
-    beamEl?.classList.remove('fire-right', 'fire-left');
-    impactRingEl?.classList.remove('burst');
-    dmgAEl?.classList.add('hidden');
-    dmgBEl?.classList.add('hidden');
+    if (hpBarAEl) {
+      hpBarAEl.style.width = `${statA.pct}%`;
+      hpBarAEl.classList.toggle('is-low', statA.pct <= 32);
+    }
+    if (hpValAEl) hpValAEl.textContent = `${statA.pct}%`;
+    if (aliveAEl) aliveAEl.textContent = `${statA.alive}/${unitsA.length}`;
+
+    if (hpBarBEl) {
+      hpBarBEl.style.width = `${statB.pct}%`;
+      hpBarBEl.classList.toggle('is-low', statB.pct <= 32);
+    }
+    if (hpValBEl) hpValBEl.textContent = `${statB.pct}%`;
+    if (aliveBEl) aliveBEl.textContent = `${statB.alive}/${unitsB.length}`;
+  };
+
+  const showUnitFloat = (unit, text, variant = 'dmg') => {
+    if (!unit?.dmgEl) return;
+    unit.dmgEl.textContent = text;
+    unit.dmgEl.className = `arena-unit-dmg is-${variant}`;
+    void unit.dmgEl.offsetWidth;
+    schedule(() => {
+      unit.dmgEl?.classList.add('hidden');
+    }, 680);
+  };
+
+  const damageUnit = (unit, amount, { allowKo = true, minFloor = 0 } = {}) => {
+    if (!unit || !unit.alive) return false;
+    const rawNext = unit.hp - amount;
+    const nextHp = allowKo ? Math.max(0, rawNext) : Math.max(minFloor, rawNext);
+    unit.hp = Math.round(nextHp);
+    if (unit.hpFillEl) {
+      unit.hpFillEl.style.width = `${unit.hp}%`;
+      unit.hpFillEl.classList.toggle('is-low', unit.hp <= 35);
+    }
+    let knockedOut = false;
+    if (allowKo && unit.hp <= 0) {
+      unit.alive = false;
+      unit.el?.classList.add('is-ko');
+      knockedOut = true;
+    }
+    syncTeamHud();
+    return knockedOut;
+  };
+
+  const pulseUnitClass = (unit, cls, ms = 420) => {
+    if (!unit?.el) return;
+    unit.el.classList.remove(cls);
+    void unit.el.offsetWidth;
+    unit.el.classList.add(cls);
+    schedule(() => {
+      unit.el?.classList.remove(cls);
+    }, ms);
+  };
+
+  const spawnBeam = (x1, y1, x2, y2, color, heavy = false) => {
+    if (!fxSvgEl) return;
+    const g = document.createElementNS(SVG_NS, 'g');
+    g.setAttribute('class', heavy ? 'fx-beam-group is-heavy' : 'fx-beam-group');
+
+    const outer = document.createElementNS(SVG_NS, 'line');
+    outer.setAttribute('x1', String(x1));
+    outer.setAttribute('y1', String(y1));
+    outer.setAttribute('x2', String(x2));
+    outer.setAttribute('y2', String(y2));
+    outer.setAttribute('stroke', color || '#f59e0b');
+    outer.setAttribute('stroke-width', heavy ? '3.4' : '1.7');
+    outer.setAttribute('stroke-linecap', 'round');
+    outer.setAttribute('opacity', heavy ? '0.88' : '0.62');
+
+    const core = document.createElementNS(SVG_NS, 'line');
+    core.setAttribute('x1', String(x1));
+    core.setAttribute('y1', String(y1));
+    core.setAttribute('x2', String(x2));
+    core.setAttribute('y2', String(y2));
+    core.setAttribute('stroke', '#fff7d6');
+    core.setAttribute('stroke-width', heavy ? '1.35' : '0.65');
+    core.setAttribute('stroke-linecap', 'round');
+
+    g.appendChild(outer);
+    g.appendChild(core);
+    fxSvgEl.appendChild(g);
+
+    schedule(() => {
+      g.remove();
+    }, heavy ? 460 : 320);
+  };
+
+  const spawnBurst = (x, y, color, big = false) => {
+    if (!fxSvgEl) return;
+    const ring = document.createElementNS(SVG_NS, 'circle');
+    ring.setAttribute('cx', String(x));
+    ring.setAttribute('cy', String(y));
+    ring.setAttribute('r', big ? '9' : '5');
+    ring.setAttribute('fill', 'none');
+    ring.setAttribute('stroke', color || '#f59e0b');
+    ring.setAttribute('stroke-width', big ? '2.2' : '1.2');
+    ring.setAttribute('class', big ? 'fx-burst-ring is-big' : 'fx-burst-ring');
+    fxSvgEl.appendChild(ring);
+
+    schedule(() => {
+      ring.remove();
+    }, big ? 480 : 340);
   };
 
   const showCallout = (text, variant = 'hit') => {
@@ -490,37 +575,10 @@ function renderLiveBattleView(container, result, handlers = {}) {
   const showCombo = (assistHero) => {
     if (!comboPillEl) return;
     if (assistHero?.name) {
-      comboPillEl.textContent = `⚡ Kombo: ${assistHero.name}`;
+      comboPillEl.textContent = `⚡ Takım Kombosu: ${assistHero.name}`;
       comboPillEl.classList.remove('hidden');
     } else {
       comboPillEl.classList.add('hidden');
-    }
-  };
-
-  const showDamageFloat = (side, text, variant = 'dmg') => {
-    const el = side === 'A' ? dmgAEl : dmgBEl;
-    if (!el) return;
-    el.textContent = text;
-    el.className = `battle-dmg-float is-${variant}`;
-    void el.offsetWidth;
-  };
-
-  const updateHp = (side, nextHp) => {
-    const clamped = Math.max(0, Math.min(100, Math.round(nextHp)));
-    if (side === 'A') {
-      ctrl.hpA = clamped;
-      if (hpBarAEl) {
-        hpBarAEl.style.width = `${clamped}%`;
-        hpBarAEl.classList.toggle('is-low', clamped <= 30);
-      }
-      if (hpValAEl) hpValAEl.textContent = `${clamped}%`;
-    } else {
-      ctrl.hpB = clamped;
-      if (hpBarBEl) {
-        hpBarBEl.style.width = `${clamped}%`;
-        hpBarBEl.classList.toggle('is-low', clamped <= 30);
-      }
-      if (hpValBEl) hpValBEl.textContent = `${clamped}%`;
     }
   };
 
@@ -548,82 +606,147 @@ function renderLiveBattleView(container, result, handlers = {}) {
     }
   };
 
-  const fireBeam = (fromSide, color) => {
-    if (!beamEl) return;
-    beamEl.style.setProperty('--beam-color', color || '#f59e0b');
-    beamEl.classList.remove('fire-right', 'fire-left');
-    void beamEl.offsetWidth;
-    beamEl.classList.add(fromSide === 'A' ? 'fire-right' : 'fire-left');
+  // Continuous simultaneous team skirmish: multiple heroes clash & exchange fire at once!
+  const triggerSkirmishExchange = (excludeKeys = new Set(), count = 2) => {
+    const aliveA = getAliveUnits('A').filter((u) => !excludeKeys.has(u.key));
+    const aliveB = getAliveUnits('B').filter((u) => !excludeKeys.has(u.key));
+    if (aliveA.length === 0 || aliveB.length === 0) return;
+
+    const pickPoolA = [...aliveA].sort(() => Math.random() - 0.5);
+    const pickPoolB = [...aliveB].sort(() => Math.random() - 0.5);
+    const pairs = Math.min(count, pickPoolA.length, pickPoolB.length);
+    for (let i = 0; i < pairs; i += 1) {
+      const uA = pickPoolA[i];
+      const uB = pickPoolB[i];
+      const aShoots = Math.random() < (winnerIsA ? 0.56 : 0.44);
+      const shooter = aShoots ? uA : uB;
+      const target = aShoots ? uB : uA;
+      const teamColor = aShoots ? m.playerA.color : m.playerB.color;
+
+      // Dynamic battle movement: weave slightly around combat position
+      const jitterX = (Math.random() - 0.5) * 8;
+      const jitterY = (Math.random() - 0.5) * 10;
+      const forwardShift = shooter.side === 'A' ? 7 : -7;
+      moveUnit(shooter, shooter.baseX + forwardShift + jitterX, shooter.baseY + jitterY, 340);
+
+      const beamColor = getHeroBeamColor(shooter.hero, teamColor);
+      spawnBeam(shooter.x, shooter.y, target.x, target.y, beamColor, false);
+      spawnBurst(target.x, target.y, beamColor, false);
+      pulseUnitClass(shooter, 'is-attacking', 300);
+      pulseUnitClass(target, 'is-hit', 280);
+
+      // Chip damage stays above safe floor so big clashes deliver dramatic knockouts
+      const targetIsWinnerSide = (target.side === 'A') === winnerIsA;
+      const floor = targetIsWinnerSide ? 42 : 24;
+      damageUnit(target, 4 + Math.floor(Math.random() * 5), { allowKo: false, minFloor: floor });
+
+      schedule(() => {
+        if (!shooter.alive) return;
+        moveUnit(shooter, shooter.baseX + (Math.random() - 0.5) * 5, shooter.baseY + (Math.random() - 0.5) * 6, 380);
+      }, 340);
+    }
   };
 
-  const burstImpact = (color) => {
-    if (!impactRingEl) return;
-    impactRingEl.style.setProperty('--impact-color', color || '#ef4444');
-    impactRingEl.classList.remove('burst');
-    void impactRingEl.offsetWidth;
-    impactRingEl.classList.add('burst');
+  const runAmbientSkirmish = () => {
+    if (!ctrl.skirmishActive || ctrl.cancelled || ctrl.finished) return;
+    triggerSkirmishExchange(new Set(), 2);
+    schedule(runAmbientSkirmish, 520);
   };
 
   const finishBattleSequence = () => {
-    clearCardStates();
+    ctrl.skirmishActive = false;
     showCombo(null);
+    const winners = winnerIsA ? unitsA : unitsB;
+    const losers = winnerIsA ? unitsB : unitsA;
     const winnerTeam = winnerIsA ? m.playerA : m.playerB;
-    setFighterCard('A', mvpA);
-    setFighterCard('B', mvpB);
-    setActiveRoster(winnerIsA ? mvpA : null, !winnerIsA ? mvpB : null);
-    if (winnerIsA) {
-      cardA?.classList.add('is-winner');
-      cardB?.classList.add('is-ko');
-      updateHp('B', 0);
-    } else {
-      cardB?.classList.add('is-winner');
-      cardA?.classList.add('is-ko');
-      updateHp('A', 0);
+
+    // Synchronized final team barrage knocking out any remaining enemies
+    const standingLosers = losers.filter((u) => u.alive);
+    const standingWinners = winners.filter((u) => u.alive);
+
+    if (standingLosers.length > 0 && standingWinners.length > 0) {
+      showCallout('SON TAKIM TAARRUZU!', 'hit');
+      standingWinners.forEach((wUnit, idx) => {
+        const target = standingLosers[idx % standingLosers.length];
+        const beamColor = getHeroBeamColor(wUnit.hero, winnerTeam.color);
+        moveUnit(wUnit, winnerIsA ? 44 : 56, wUnit.baseY, 360);
+        spawnBeam(wUnit.x, wUnit.y, target.x, target.y, beamColor, true);
+        spawnBurst(target.x, target.y, beamColor, true);
+      });
+      stageEl?.classList.add('is-shake');
+      sound.goal();
+
+      schedule(() => {
+        stageEl?.classList.remove('is-shake');
+        standingLosers.forEach((lUnit) => {
+          damageUnit(lUnit, 100, { allowKo: true });
+          showUnitFloat(lUnit, 'KO!', 'dmg');
+        });
+      }, 340);
     }
-    if (clockEl) clockEl.textContent = 'ZAFER';
-    if (progressEl) progressEl.style.width = '100%';
-    if (feedStatusEl) feedStatusEl.textContent = 'Savaş Sona Erdi';
-    if (skipBtn) skipBtn.textContent = 'Sonuç Ekranı »';
-    showCallout(`${winnerTeam.name.toUpperCase()} KAZANDI!`, 'victory');
-    sound.whistle();
-    schedule(finishOnce, 1350);
+
+    schedule(() => {
+      // Winning team survivors celebrate near arena center
+      winners.forEach((u, idx) => {
+        if (!u.alive) return;
+        u.el?.classList.add('is-winner');
+        const col = idx < 3 ? (winnerIsA ? 42 : 58) : (winnerIsA ? 26 : 74);
+        moveUnit(u, col, u.baseY, 460);
+      });
+      if (clockEl) clockEl.textContent = 'ZAFER';
+      if (progressEl) progressEl.style.width = '100%';
+      if (feedStatusEl) feedStatusEl.textContent = 'Savaş Sona Erdi';
+      if (skipBtn) skipBtn.textContent = 'Sonuç Ekranı »';
+      showCallout(`${winnerTeam.name.toUpperCase()} ARENAYI KAZANDI!`, 'victory');
+      sound.whistle();
+      schedule(finishOnce, 1450);
+    }, standingLosers.length > 0 ? 780 : 120);
   };
 
   const runFinalDuelSequence = () => {
-    clearCardStates();
+    ctrl.skirmishActive = false;
     showCombo(null);
     if (clockEl) clockEl.textContent = 'FİNAL';
-    if (feedStatusEl) feedStatusEl.textContent = 'Final Düellosu!';
-    setFighterCard('A', mvpA);
-    setFighterCard('B', mvpB);
-    setActiveRoster(mvpA, mvpB);
-    showCallout('BERABERLİK · FİNAL DÜELLOSU!', 'duel');
+    if (feedStatusEl) feedStatusEl.textContent = 'Final Çarpışması!';
+    showCallout('BERABERLİK · TÜM TAKIM FİNAL ÇARPIŞMASI!', 'duel');
+
+    const atkSide = winnerIsA ? 'A' : 'B';
+    const defSide = winnerIsA ? 'B' : 'A';
+    const atkTeam = winnerIsA ? m.playerA : m.playerB;
+    const winners = getAliveUnits(atkSide);
+    const losers = getAliveUnits(defSide);
+
+    // Everyone rushes toward the center line
+    winners.forEach((u) => moveUnit(u, winnerIsA ? 43 : 57, u.baseY, 480));
+    losers.forEach((u) => moveUnit(u, winnerIsA ? 58 : 42, u.baseY, 480));
     sound.kick();
 
     schedule(() => {
-      const atkSide = winnerIsA ? 'A' : 'B';
-      const atkColor = winnerIsA ? m.playerA.color : m.playerB.color;
-      (winnerIsA ? cardA : cardB)?.classList.add(winnerIsA ? 'is-lunge-right' : 'is-lunge-left');
-      fireBeam(atkSide, atkColor);
-      sound.kick();
-    }, 680);
+      winners.forEach((wUnit, idx) => {
+        const target = losers[idx % Math.max(1, losers.length)];
+        if (!target) return;
+        const color = getHeroBeamColor(wUnit.hero, atkTeam.color);
+        pulseUnitClass(wUnit, 'is-attacking', 440);
+        spawnBeam(wUnit.x, wUnit.y, target.x, target.y, color, true);
+        spawnBurst(target.x, target.y, color, true);
+      });
+      stageEl?.classList.add('is-shake');
+      sound.goal();
+    }, 640);
 
     schedule(() => {
-      const defSide = winnerIsA ? 'B' : 'A';
-      const atkColor = winnerIsA ? m.playerA.color : m.playerB.color;
-      (defSide === 'A' ? cardA : cardB)?.classList.add('is-hit');
-      stageEl?.classList.add('is-shake');
-      burstImpact(atkColor);
-      showDamageFloat(defSide, 'KO! -25 HP', 'dmg');
-      updateHp(defSide, 0);
-      sound.goal();
-      showCallout(`FİNAL DÜELLOSU: ${m.penalties.a} - ${m.penalties.b}`, 'victory');
+      stageEl?.classList.remove('is-shake');
+      losers.forEach((lUnit) => {
+        damageUnit(lUnit, 100, { allowKo: true });
+        showUnitFloat(lUnit, 'KO!', 'dmg');
+      });
+      showCallout(`FİNAL ÇARPIŞMASI: ${m.penalties.a} - ${m.penalties.b}`, 'victory');
       if (penEvent) prependFeed(penEvent);
     }, 1020);
 
     schedule(() => {
       finishBattleSequence();
-    }, 2350);
+    }, 1950);
   };
 
   const runNextRound = () => {
@@ -640,94 +763,140 @@ function renderLiveBattleView(container, result, handlers = {}) {
 
     const ev = roundEvents[ctrl.roundIndex];
     ctrl.roundIndex += 1;
-
-    clearCardStates();
     hideCallout();
 
     const atkSide = ev.attackingSide || ev.side || 'A';
+    const defSide = atkSide === 'A' ? 'B' : 'A';
     const isAtkA = atkSide === 'A';
-    const attacker = ev.attacker || ev.scorer || ev.shooter || (isAtkA ? mvpA : mvpB);
-    const defender = ev.defender || ev.keeper || (isAtkA ? mvpB : mvpA);
+    const atkTeam = isAtkA ? m.playerA : m.playerB;
 
-    const fighterA = isAtkA ? attacker : defender;
-    const fighterB = isAtkA ? defender : attacker;
-    const atkColor = isAtkA ? m.playerA.color : m.playerB.color;
+    const atkUnit = findUnit(atkSide, ev.attacker || ev.scorer || ev.shooter);
+    const defUnit = findUnit(defSide, ev.defender || ev.keeper);
+    const assistUnit =
+      ev.type === 'goal' && ev.assist
+        ? getAliveUnits(atkSide).find((u) => String(u.hero.id) === String(ev.assist.id) && u.key !== atkUnit?.key) || null
+        : null;
 
-    setFighterCard('A', fighterA);
-    setFighterCard('B', fighterB);
-    setActiveRoster(fighterA, fighterB);
-    showCombo(ev.type === 'goal' ? ev.assist : null);
+    showCombo(assistUnit ? assistUnit.hero : null);
 
     if (clockEl) clockEl.textContent = `R${ctrl.roundIndex}/${totalRounds}`;
     if (progressEl) {
-      progressEl.style.width = `${Math.min(95, Math.round((ctrl.roundIndex / totalRounds) * 95))}%`;
+      progressEl.style.width = `${Math.min(92, Math.round((ctrl.roundIndex / totalRounds) * 92))}%`;
     }
     if (feedStatusEl) {
-      feedStatusEl.textContent = `Raund ${ctrl.roundIndex}/${totalRounds}`;
+      feedStatusEl.textContent = `Çarpışma ${ctrl.roundIndex}/${totalRounds}`;
     }
 
-    // 1) Lunge & Energy Beam
-    schedule(() => {
-      (isAtkA ? cardA : cardB)?.classList.add(isAtkA ? 'is-lunge-right' : 'is-lunge-left');
-      fireBeam(atkSide, atkColor);
-      sound.kick();
-    }, 400);
+    // 1) Spotlight heroes surge into the center while teammates clash simultaneously!
+    const busyKeys = new Set([atkUnit?.key, defUnit?.key, assistUnit?.key].filter(Boolean));
+    if (atkUnit && defUnit) {
+      const dashX = isAtkA ? Math.min(47, atkUnit.baseX + 16) : Math.max(53, atkUnit.baseX - 16);
+      const dashY = atkUnit.baseY * 0.55 + defUnit.y * 0.45;
+      moveUnit(atkUnit, dashX, dashY, 320);
+      pulseUnitClass(atkUnit, 'is-attacking', 560);
+    }
+    if (assistUnit && defUnit) {
+      const aDashX = isAtkA ? Math.min(44, assistUnit.baseX + 13) : Math.max(56, assistUnit.baseX - 13);
+      moveUnit(assistUnit, aDashX, assistUnit.baseY, 340);
+      pulseUnitClass(assistUnit, 'is-attacking', 520);
+    }
 
-    // 2) Resolution (Hit / Block / Dodge)
+    // Background simultaneous team skirmish alongside the main clash!
+    triggerSkirmishExchange(busyKeys, 2);
+    sound.kick();
+
+    // 2) Converging Energy Beams & Resolution
     schedule(() => {
-      const defSide = isAtkA ? 'B' : 'A';
-      const defCard = defSide === 'A' ? cardA : cardB;
+      if (!atkUnit || !defUnit) return;
+      const mainColor = getHeroBeamColor(atkUnit.hero, atkTeam.color);
+      spawnBeam(atkUnit.x, atkUnit.y, defUnit.x, defUnit.y, mainColor, true);
+      if (assistUnit) {
+        spawnBeam(assistUnit.x, assistUnit.y, defUnit.x, defUnit.y, '#c084fc', true);
+      }
 
       if (ev.type === 'goal') {
-        defCard?.classList.add('is-hit');
+        spawnBurst(defUnit.x, defUnit.y, mainColor, true);
         stageEl?.classList.add('is-shake');
-        burstImpact(atkColor);
-        const dmgVal = ev.damage || 20;
-        showDamageFloat(defSide, `-${dmgVal} HP`, 'dmg');
+        schedule(() => stageEl?.classList.remove('is-shake'), 380);
+        pulseUnitClass(defUnit, 'is-hit', 460);
+
+        const defIsWinnerSide = (defSide === 'A') === winnerIsA;
+        const aliveDefCount = getAliveUnits(defSide).length;
+        // Scale hit damage so losing team loses heroes progressively, while winners keep survivors
+        const hitDmg = defIsWinnerSide
+          ? aliveDefCount > 3
+            ? 48
+            : 26
+          : 55 + Math.floor(Math.random() * 25);
+        const allowKo = !defIsWinnerSide || aliveDefCount > 3;
+        const wasKo = damageUnit(defUnit, hitDmg, { allowKo, minFloor: 24 });
+
+        showUnitFloat(defUnit, wasKo ? 'KO!' : `-${ev.damage || 24} HP`, 'dmg');
         if (isAtkA) {
           ctrl.liveScoreA += 1;
           if (scoreAEl) scoreAEl.textContent = String(ctrl.liveScoreA);
           popScore('A');
-          updateHp('B', ctrl.hpB - hpStepOnB);
         } else {
           ctrl.liveScoreB += 1;
           if (scoreBEl) scoreBEl.textContent = String(ctrl.liveScoreB);
           popScore('B');
-          updateHp('A', ctrl.hpA - hpStepOnA);
         }
-        showCallout(ev.assist ? 'SÜPER KOMBO!' : 'KRİTİK DARBE!', 'hit');
-        if (feedStatusEl) feedStatusEl.textContent = ev.assist ? 'Süper Kombo!' : 'Kritik Darbe!';
+        showCallout(
+          wasKo
+            ? `${atkUnit.hero.name} → ${defUnit.hero.name} NAKAVT!`
+            : assistUnit
+              ? `SÜPER KOMBO · ${atkUnit.hero.name}!`
+              : `KRİTİK DARBE · ${atkUnit.hero.name}!`,
+          'hit'
+        );
+        if (feedStatusEl) feedStatusEl.textContent = wasKo ? 'Nakavt!' : 'Kritik Darbe!';
         sound.goal();
       } else if (ev.type === 'save') {
-        defCard?.classList.add('is-block');
-        showDamageFloat(defSide, 'BLOK!', 'block');
-        showCallout(`BLOKLANDI · ${defender.name}`, 'block');
+        spawnBurst(defUnit.x, defUnit.y, '#38bdf8', true);
+        pulseUnitClass(defUnit, 'is-blocking', 520);
+        showUnitFloat(defUnit, 'BLOK!', 'block');
+        showCallout(`BLOKLANDI · ${defUnit.hero.name}`, 'block');
         if (feedStatusEl) feedStatusEl.textContent = 'Kritik Savunma!';
         sound.save();
       } else {
-        defCard?.classList.add('is-dodge');
-        showDamageFloat(defSide, 'SIYRILDI!', 'dodge');
-        showCallout('SON ANDA SIYRILDI!', 'dodge');
+        const dodgeY = defUnit.y < 50 ? defUnit.y + 14 : defUnit.y - 14;
+        moveUnit(defUnit, defUnit.baseX + (defSide === 'A' ? -4 : 4), dodgeY, 260);
+        pulseUnitClass(defUnit, 'is-dodging', 460);
+        showUnitFloat(defUnit, 'SIYRILDI!', 'dodge');
+        showCallout(`${defUnit.hero.name} SIYRILDI!`, 'dodge');
         if (feedStatusEl) feedStatusEl.textContent = 'Kıl Payı Kaçış!';
         sound.post();
       }
 
       prependFeed(ev);
-    }, 740);
+    }, 340);
 
-    // 3) Advance to next round
-    const roundDuration = ev.type === 'goal' ? 1900 : 1480;
+    // 3) Return heroes to formation flow & continue
+    schedule(() => {
+      if (atkUnit?.alive) moveUnit(atkUnit, atkUnit.baseX, atkUnit.baseY, 380);
+      if (assistUnit?.alive) moveUnit(assistUnit, assistUnit.baseX, assistUnit.baseY, 380);
+      if (defUnit?.alive) moveUnit(defUnit, defUnit.baseX, defUnit.baseY, 380);
+    }, 1020);
+
+    const roundDuration = ev.type === 'goal' ? 1650 : 1320;
     schedule(() => {
       runNextRound();
     }, roundDuration);
   };
 
+  syncTeamHud();
   sound.whistle();
-  showCallout('ARENA SAVAŞI BAŞLIYOR!', 'duel');
+  showCallout('6v6 TAKIM SAVAŞI BAŞLADI!', 'duel');
+
+  // Immediately kick off simultaneous team skirmishing + round clashes
+  schedule(() => {
+    runAmbientSkirmish();
+  }, 320);
+
   schedule(() => {
     hideCallout();
     runNextRound();
-  }, 850);
+  }, 780);
 }
 
 export function renderLiveMatchView(container, result, handlers = {}) {

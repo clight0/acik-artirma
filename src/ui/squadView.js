@@ -1,5 +1,8 @@
 import { computeSquadStats } from '../game/engine.js';
-import { formatTL, ICONS } from './icons.js';
+import { fetchPortraitsBatch, getCachedPlayerPortrait } from '../services/sportsdb.js';
+import { escapeHtml, formatTL, getInitials, ICONS } from './icons.js';
+
+let activeBatchJob = null;
 
 function shortName(fullName) {
   const parts = (fullName || '').trim().split(/\s+/);
@@ -35,10 +38,16 @@ function buildRowsForPitch(squad) {
 }
 
 export function renderSquadView(container, state, selectedPlayerId, isDraftFinished, handlers) {
+  if (activeBatchJob) {
+    activeBatchJob.cancel();
+    activeBatchJob = null;
+  }
+
   const player =
     state.players.find((p) => p.id === selectedPlayerId) || state.players[0];
   const stats = computeSquadStats(player.squad, state.pack);
   const rows = buildRowsForPitch(player.squad);
+  const isDense = rows.length >= 5;
 
   const chemNotes = [];
   if (stats.topClub) {
@@ -59,10 +68,10 @@ export function renderSquadView(container, state, selectedPlayerId, isDraftFinis
       <button
         type="button"
         class="squad-tab ${p.id === player.id ? 'active' : ''}"
-        data-squad-player="${p.id}"
+        data-squad-player="${escapeHtml(p.id)}"
       >
-        <span class="chip-dot" style="background:${p.color}"></span>
-        <span>${p.name}</span>
+        <span class="chip-dot" style="background:${escapeHtml(p.color)}"></span>
+        <span>${escapeHtml(p.name)}</span>
       </button>
     `
     )
@@ -95,7 +104,7 @@ export function renderSquadView(container, state, selectedPlayerId, isDraftFinis
         </button>
         <div class="squad-header-meta">
           <div class="auction-round-kicker">${isDraftFinished ? 'Kadrolar Hazır!' : 'Müzayede Duraklatıldı'}</div>
-          <div class="auction-round-title">${player.name} · ${player.squad.length}/${state.pack.squadSize}</div>
+          <div class="auction-round-title">${escapeHtml(player.name)} · ${player.squad.length}/${state.pack.squadSize}</div>
         </div>
         <nav class="squad-tabs squad-tabs-inline" aria-label="Oyuncu kadroları">
           ${tabsHtml}
@@ -119,9 +128,9 @@ export function renderSquadView(container, state, selectedPlayerId, isDraftFinis
             <rect x="132" y="462" width="96" height="24" fill="none" stroke="rgba(245,241,230,0.34)" stroke-width="2"/>
           </svg>
 
-          <div class="pitch-formation-badge">${stats.formation}</div>
+          <div class="pitch-formation-badge">${escapeHtml(stats.formation)}</div>
 
-          <div class="pitch-rows">
+          <div class="pitch-rows ${isDense ? 'dense-rows' : ''}">
             ${rows
               .map(
                 (row) => `
@@ -131,26 +140,32 @@ export function renderSquadView(container, state, selectedPlayerId, isDraftFinis
                     if (slot.empty) {
                       return `
                         <div class="pitch-node">
-                          <div class="pitch-disc empty">${slot.pos}</div>
+                          <div class="pitch-disc empty">${escapeHtml(slot.pos)}</div>
                           <div class="pitch-player-name" style="opacity:0.55">Boş</div>
                         </div>
                       `;
                     }
-                    const bg = slot.colors?.[0] || '#1e8c54';
-                    const fg =
-                      parseInt((bg.replace('#', '').slice(0, 2) || '22'), 16) * 0.299 +
-                        parseInt((bg.replace('#', '').slice(2, 4) || '88'), 16) * 0.587 +
-                        parseInt((bg.replace('#', '').slice(4, 6) || '55'), 16) * 0.114 >
-                      160
-                        ? '#121814'
-                        : '#f8f6f0';
+                    const cached = state.pack.supportsLiveApi ? getCachedPlayerPortrait(slot) : null;
+                    const src = cached?.cutout || cached?.thumb || '';
+                    const isThumb = Boolean(cached && !cached.cutout && cached.thumb);
+                    const primary = slot.colors?.[0] || '#1e8c54';
+                    const secondary = slot.colors?.[1] || '#121814';
                     return `
-                      <div class="pitch-node" title="${slot.name} (${slot.club})">
-                        <div class="pitch-disc" style="background:${bg};color:${fg}">
-                          ${slot.rating}
-                          <span class="pitch-pos-mini">${slot.pos}</span>
+                      <div class="pitch-node" data-pitch-slot-id="${escapeHtml(slot.id)}" title="${escapeHtml(slot.name)} (${escapeHtml(slot.club)})">
+                        <div class="pitch-disc ${src ? 'has-photo' : ''}" style="--club-a:${escapeHtml(primary)};--club-b:${escapeHtml(secondary)};background:radial-gradient(circle at 50% 28%, ${escapeHtml(secondary)}44, ${escapeHtml(primary)} 78%);">
+                          <div class="pitch-avatar-clip">
+                            <span class="pitch-initials">${escapeHtml(getInitials(slot.name))}</span>
+                            <img
+                              class="pitch-avatar-img ${src ? 'loaded' : ''} ${isThumb ? 'is-thumb' : ''}"
+                              ${src ? `src="${escapeHtml(src)}"` : ''}
+                              alt="${escapeHtml(slot.name)}"
+                              decoding="async"
+                            />
+                          </div>
+                          <span class="pitch-rating-badge">${slot.rating}</span>
+                          <span class="pitch-pos-mini">${escapeHtml(slot.pos)}</span>
                         </div>
-                        <div class="pitch-player-name">${shortName(slot.name)}</div>
+                        <div class="pitch-player-name">${escapeHtml(shortName(slot.name))}</div>
                         <div class="pitch-price-tag">${(slot.paid || 0).toFixed(2)} TL</div>
                       </div>
                     `;
@@ -184,7 +199,7 @@ export function renderSquadView(container, state, selectedPlayerId, isDraftFinis
           </section>
 
           <div class="chem-notes">
-            ${chemNotes.map((n) => `<span class="chem-pill">${n}</span>`).join('')}
+            ${chemNotes.map((n) => `<span class="chem-pill">${escapeHtml(n)}</span>`).join('')}
           </div>
 
           <div class="squad-cta-wrap">
@@ -196,13 +211,71 @@ export function renderSquadView(container, state, selectedPlayerId, isDraftFinis
   `;
 
   container.querySelector('#squad-back-btn')?.addEventListener('click', () => {
+    if (activeBatchJob) {
+      activeBatchJob.cancel();
+      activeBatchJob = null;
+    }
     if (isDraftFinished) handlers.onHome();
     else handlers.onResume();
   });
-  container.querySelector('#resume-auction-btn')?.addEventListener('click', handlers.onResume);
-  container.querySelector('#simulate-match-btn')?.addEventListener('click', handlers.onSimulate);
+  container.querySelector('#resume-auction-btn')?.addEventListener('click', () => {
+    if (activeBatchJob) {
+      activeBatchJob.cancel();
+      activeBatchJob = null;
+    }
+    handlers.onResume();
+  });
+  container.querySelector('#simulate-match-btn')?.addEventListener('click', () => {
+    if (activeBatchJob) {
+      activeBatchJob.cancel();
+      activeBatchJob = null;
+    }
+    handlers.onSimulate();
+  });
 
   container.querySelectorAll('[data-squad-player]').forEach((btn) => {
     btn.addEventListener('click', () => handlers.onSelectPlayer(btn.dataset.squadPlayer));
   });
+
+  if (state.pack.supportsLiveApi && player.squad.length > 0) {
+    const slotNodes = Array.from(container.querySelectorAll('[data-pitch-slot-id]'));
+    slotNodes.forEach((node) => {
+      const img = node.querySelector('.pitch-avatar-img');
+      const disc = node.querySelector('.pitch-disc');
+      if (img && img.getAttribute('src')) {
+        img.addEventListener('error', () => {
+          disc?.classList.remove('has-photo');
+          img.classList.remove('loaded');
+        }, { once: true });
+      }
+    });
+
+    activeBatchJob = fetchPortraitsBatch(
+      player.squad,
+      (item, portrait) => {
+        const nextSrc = portrait?.cutout || portrait?.thumb;
+        if (!nextSrc) return;
+        const targetId = String(item.id);
+        const node = slotNodes.find((el) => el.dataset.pitchSlotId === targetId);
+        if (!node) return;
+        const disc = node.querySelector('.pitch-disc');
+        const img = node.querySelector('.pitch-avatar-img');
+        if (!disc || !img) return;
+        if (img.getAttribute('src') === nextSrc && img.classList.contains('loaded')) {
+          return;
+        }
+        img.onload = () => {
+          img.classList.add('loaded');
+          img.classList.toggle('is-thumb', !portrait.cutout);
+          disc.classList.add('has-photo');
+        };
+        img.onerror = () => {
+          disc.classList.remove('has-photo');
+          img.classList.remove('loaded');
+        };
+        img.src = nextSrc;
+      },
+      3
+    );
+  }
 }

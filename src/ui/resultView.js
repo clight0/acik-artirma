@@ -154,7 +154,11 @@ export function renderResultView(container, result, handlers) {
         </div>
       </section>
 
-      <div class="result-actions">
+      <div class="result-actions result-actions-3">
+        <button type="button" id="watch-replay-btn" class="btn-secondary btn-replay-accent">
+          ${ICONS.tv}
+          <span>Golleri İzle</span>
+        </button>
         <button type="button" id="resimulate-btn" class="btn-secondary">
           ${ICONS.refresh}
           <span>Rövanş</span>
@@ -175,6 +179,7 @@ export function renderResultView(container, result, handlers) {
     </main>
   `;
 
+  container.querySelector('#watch-replay-btn')?.addEventListener('click', handlers.onReplayMatch);
   container.querySelector('#resimulate-btn')?.addEventListener('click', handlers.onResimulate);
   container.querySelector('#view-squads-result-btn')?.addEventListener('click', handlers.onViewSquads);
   container.querySelector('#play-again-btn')?.addEventListener('click', handlers.onPlayAgain);

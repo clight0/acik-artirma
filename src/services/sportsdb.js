@@ -281,3 +281,62 @@ export async function fetchPlayerPortrait(item) {
   inflight.set(key, promise);
   return promise;
 }
+
+export function getCachedPlayerPortrait(item) {
+  if (!item?.name && !item?.apiQuery) return null;
+  const cache = loadCache();
+  const key = normalizePlayerName(item.apiQuery || item.name);
+  if (Object.prototype.hasOwnProperty.call(cache, key) && cache[key]) {
+    return cache[key];
+  }
+  return null;
+}
+
+export function fetchPortraitsBatch(items, onPortrait, concurrency = 3) {
+  let cancelled = false;
+  const seenKeys = new Set();
+  const queue = [];
+
+  for (const item of items || []) {
+    if (!item?.name && !item?.apiQuery) continue;
+    const key = normalizePlayerName(item.apiQuery || item.name);
+    if (!key || seenKeys.has(key)) continue;
+    seenKeys.add(key);
+
+    const cached = getCachedPlayerPortrait(item);
+    if (cached) {
+      queueMicrotask(() => {
+        if (!cancelled && typeof onPortrait === 'function') {
+          onPortrait(item, cached);
+        }
+      });
+    } else {
+      queue.push(item);
+    }
+  }
+
+  const workerCount = Math.min(Math.max(1, concurrency), queue.length);
+  for (let i = 0; i < workerCount; i += 1) {
+    (async () => {
+      while (!cancelled && queue.length > 0) {
+        const nextItem = queue.shift();
+        if (!nextItem) break;
+        try {
+          const portrait = await fetchPlayerPortrait(nextItem);
+          if (!cancelled && portrait && typeof onPortrait === 'function') {
+            onPortrait(nextItem, portrait);
+          }
+        } catch {
+          // sessizce atla
+        }
+      }
+    })();
+  }
+
+  return {
+    cancel() {
+      cancelled = true;
+    },
+  };
+}
+

@@ -2,7 +2,7 @@ import { Capacitor } from '@capacitor/core';
 import { AUCTION_PACKS } from '../data/packs.js';
 import { GAME_MODES } from '../game/engine.js';
 import { version } from '../../package.json';
-import { ICONS } from './icons.js';
+import { escapeHtml, ICONS } from './icons.js';
 
 const APK_DOWNLOAD_URL = `https://github.com/clight0/acik-artirma/releases/download/v${version}/acik-artirma-v${version}.apk`;
 
@@ -13,9 +13,52 @@ function getPackIcon(id) {
   return ICONS.gamepad;
 }
 
+export function updateHomeBoardUI(container, { unreadCount = 0, latestMessage = null, latestApkUrl = null } = {}) {
+  const badgeBtn = container.querySelector('#open-messages-btn');
+  if (badgeBtn) {
+    const existing = badgeBtn.querySelector('.notif-badge');
+    if (unreadCount > 0) {
+      const label = unreadCount > 9 ? '9+' : String(unreadCount);
+      if (existing) {
+        existing.textContent = label;
+      } else {
+        const span = document.createElement('span');
+        span.className = 'notif-badge';
+        span.textContent = label;
+        badgeBtn.appendChild(span);
+      }
+    } else if (existing) {
+      existing.remove();
+    }
+  }
+
+  const stripText = container.querySelector('#home-board-strip-text');
+  if (stripText) {
+    stripText.textContent = latestMessage?.title
+      ? latestMessage.title
+      : 'Mesaj Panosu · Admin duyurularını görüntüle';
+  }
+  const stripDot = container.querySelector('#home-board-new-dot');
+  if (stripDot) {
+    stripDot.classList.toggle('hidden', unreadCount <= 0);
+  }
+  const stripPin = container.querySelector('#home-board-strip-icon');
+  if (stripPin) {
+    stripPin.innerHTML = latestMessage?.pinned ? ICONS.pin : ICONS.megaphone;
+  }
+
+  const apkLink = container.querySelector('#download-apk-link');
+  if (apkLink && latestApkUrl) {
+    apkLink.href = latestApkUrl;
+  }
+}
+
 export function renderHomeView(container, config, handlers) {
   const activePack = AUCTION_PACKS.find((p) => p.id === config.packId) || AUCTION_PACKS[0];
   const isNative = Capacitor.isNativePlatform();
+  const unreadCount = Number(config.unreadCount || 0);
+  const latestMsg = config.latestMessage || null;
+  const apkUrl = config.latestApkUrl || APK_DOWNLOAD_URL;
 
   container.innerHTML = `
     <main class="screen screen-fixed home-screen" id="home-screen">
@@ -28,6 +71,16 @@ export function renderHomeView(container, config, handlers) {
           </div>
         </div>
         <div style="display:flex;align-items:center;gap:6px;">
+          <button
+            id="open-messages-btn"
+            class="icon-btn notif-btn"
+            type="button"
+            aria-label="Mesaj Panosu"
+            title="Mesaj Panosu"
+          >
+            ${ICONS.megaphone}
+            ${unreadCount > 0 ? `<span class="notif-badge">${unreadCount > 9 ? '9+' : unreadCount}</span>` : ''}
+          </button>
           ${
             isNative
               ? ''
@@ -35,7 +88,7 @@ export function renderHomeView(container, config, handlers) {
           <a
             id="download-apk-link"
             class="icon-btn"
-            href="${APK_DOWNLOAD_URL}"
+            href="${escapeHtml(apkUrl)}"
             target="_blank"
             rel="noopener noreferrer"
             aria-label="Android APK indir"
@@ -59,6 +112,13 @@ export function renderHomeView(container, config, handlers) {
       </header>
 
       <div class="home-scroll-body">
+        <button type="button" id="home-board-strip" class="board-preview-strip" aria-label="Mesaj panosunu aç">
+          <span class="board-strip-icon" id="home-board-strip-icon">${latestMsg?.pinned ? ICONS.pin : ICONS.megaphone}</span>
+          <span class="board-strip-text" id="home-board-strip-text">${escapeHtml(latestMsg?.title || 'Mesaj Panosu · Admin duyurularını görüntüle')}</span>
+          <span class="board-strip-new ${unreadCount > 0 ? '' : 'hidden'}" id="home-board-new-dot">Yeni</span>
+          <span class="board-strip-arrow" aria-hidden="true">›</span>
+        </button>
+
         <section class="hero-block" aria-label="Oyun kuralları özeti">
           <h2 class="hero-heading">${activePack.unlimitedBudget ? "Limitsiz Teklif Ver, 11'ini Kur, Sahada Kazan." : "Bütçeni Yönet, 11'ini Kur, Sahada Kazan."}</h2>
           <p class="hero-copy">
@@ -148,6 +208,8 @@ export function renderHomeView(container, config, handlers) {
     soundBtn.setAttribute('aria-label', config.soundEnabled ? 'Sesi kapat' : 'Sesi aç');
     soundBtn.setAttribute('title', config.soundEnabled ? 'Ses açık' : 'Ses kapalı');
   });
+  container.querySelector('#open-messages-btn')?.addEventListener('click', () => handlers.onOpenMessageBoard?.());
+  container.querySelector('#home-board-strip')?.addEventListener('click', () => handlers.onOpenMessageBoard?.());
   container.querySelector('#start-game-btn')?.addEventListener('click', handlers.onStart);
 
   container.querySelectorAll('[data-mode-id]').forEach((btn) => {

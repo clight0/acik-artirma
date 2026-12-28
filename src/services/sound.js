@@ -85,10 +85,26 @@ class SoundEngine {
     this.tone(2740, 0.22, { type: 'sine', gain: 0.035, delay: 0.16 });
   }
 
+  kick() {
+    this.tone(150, 0.07, { type: 'triangle', gain: 0.14, freqEnd: 70 });
+  }
+
+  save() {
+    this.tone(190, 0.07, { type: 'triangle', gain: 0.12, freqEnd: 95 });
+    this.tone(160, 0.09, { type: 'sine', gain: 0.09, delay: 0.055, freqEnd: 90 });
+  }
+
+  post() {
+    this.tone(1180, 0.18, { type: 'triangle', gain: 0.08, freqEnd: 880 });
+    this.tone(1560, 0.16, { type: 'sine', gain: 0.05, delay: 0.015, freqEnd: 1120 });
+  }
+
   goal() {
-    this.tone(392, 0.12, { type: 'triangle', gain: 0.08 });
-    this.tone(523.25, 0.14, { type: 'triangle', gain: 0.08, delay: 0.09 });
-    this.tone(659.25, 0.28, { type: 'triangle', gain: 0.09, delay: 0.18 });
+    this.tone(392, 0.12, { type: 'triangle', gain: 0.09 });
+    this.tone(523.25, 0.15, { type: 'triangle', gain: 0.09, delay: 0.08 });
+    this.tone(659.25, 0.18, { type: 'triangle', gain: 0.1, delay: 0.16 });
+    this.tone(783.99, 0.34, { type: 'triangle', gain: 0.1, delay: 0.25 });
+    this.tone(523.25, 0.4, { type: 'sine', gain: 0.06, delay: 0.26 });
   }
 }
 

@@ -17,7 +17,13 @@ import { decideBotAction } from './game/bot.js';
 import { simulateTournament } from './game/simulator.js';
 import { setScreenOrientation } from './services/orientation.js';
 import { sound } from './services/sound.js';
-import { renderHomeView } from './ui/homeView.js';
+import {
+  fetchAnnouncements,
+  getLatestUnseenPopupMessage,
+  getUnreadCount,
+} from './services/announcements.js';
+import { checkForAppUpdate } from './services/updater.js';
+import { renderHomeView, updateHomeBoardUI } from './ui/homeView.js';
 import {
   renderAuctionView,
   resetAuctionViewCache,
@@ -25,7 +31,10 @@ import {
   updateTimerUI,
 } from './ui/auctionView.js';
 import { renderSquadView } from './ui/squadView.js';
+import { renderLiveMatchView, stopLiveMatchView } from './ui/liveMatchView.js';
 import { renderResultView } from './ui/resultView.js';
+import { showUpdateModal } from './ui/updateModal.js';
+import { openMessageBoardModal } from './ui/messageBoardModal.js';
 
 const PREFS_KEY = 'acik_artirma_prefs_v1';
 
@@ -57,7 +66,7 @@ sound.setEnabled(config.soundEnabled);
 
 const appEl = document.getElementById('app');
 
-let screen = 'home'; // 'home' | 'auction' | 'squad' | 'result'
+let screen = 'home'; // 'home' | 'auction' | 'squad' | 'live-match' | 'result'
 let gameState = null;
 let selectedSquadPlayerId = null;
 let matchResult = null;
@@ -66,8 +75,45 @@ let lastTickMs = 0;
 let lastWholeSecond = 10;
 let settleTimeout = null;
 let botTimeouts = [];
+let announcementsList = [];
+let latestKnownApkUrl = null;
+let lastCheckAt = 0;
+let pendingPopupCheck = false;
+
+function refreshHomeBoard() {
+  if (screen !== 'home') return;
+  updateHomeBoardUI(appEl, {
+    unreadCount: getUnreadCount(announcementsList),
+    latestMessage: announcementsList[0] || null,
+    latestApkUrl: latestKnownApkUrl,
+  });
+}
+
+function openBoard() {
+  openMessageBoardModal({
+    initialMessages: announcementsList.length > 0 ? announcementsList : null,
+    onMessagesChanged(nextMessages) {
+      announcementsList = nextMessages;
+      refreshHomeBoard();
+    },
+  });
+}
+
+function maybeShowAutoAnnouncement() {
+  if (screen !== 'home') return;
+  if (document.getElementById('update-modal-backdrop')) {
+    pendingPopupCheck = true;
+    return;
+  }
+  const popupMsg = getLatestUnseenPopupMessage(announcementsList);
+  if (popupMsg && !document.getElementById('message-board-backdrop')) {
+    pendingPopupCheck = false;
+    openBoard();
+  }
+}
 
 function clearTimers() {
+  stopLiveMatchView();
   if (tickInterval) {
     clearInterval(tickInterval);
     tickInterval = null;
@@ -93,27 +139,37 @@ function showHome() {
   matchResult = null;
   resetAuctionViewCache();
 
-  renderHomeView(appEl, config, {
-    onToggleSound() {
-      config.soundEnabled = !config.soundEnabled;
-      sound.setEnabled(config.soundEnabled);
-      savePrefs(config);
+  renderHomeView(
+    appEl,
+    {
+      ...config,
+      unreadCount: getUnreadCount(announcementsList),
+      latestMessage: announcementsList[0] || null,
+      latestApkUrl: latestKnownApkUrl,
     },
-    onSelectMode(modeId) {
-      config.modeId = modeId;
-      savePrefs(config);
-    },
-    onSelectPack(packId) {
-      const pack = getPackById(packId);
-      if (!pack.available) return;
-      config.packId = packId;
-      savePrefs(config);
-    },
-    onStart() {
-      sound.ensureContext();
-      startNewGame();
-    },
-  });
+    {
+      onToggleSound() {
+        config.soundEnabled = !config.soundEnabled;
+        sound.setEnabled(config.soundEnabled);
+        savePrefs(config);
+      },
+      onSelectMode(modeId) {
+        config.modeId = modeId;
+        savePrefs(config);
+      },
+      onSelectPack(packId) {
+        const pack = getPackById(packId);
+        if (!pack.available) return;
+        config.packId = packId;
+        savePrefs(config);
+      },
+      onOpenMessageBoard: openBoard,
+      onStart() {
+        sound.ensureContext();
+        startNewGame();
+      },
+    }
+  );
 }
 
 function startNewGame() {
@@ -406,14 +462,23 @@ function openSquadView(isDraftFinished) {
   });
 }
 
-function runSimulation() {
-  if (!gameState) return;
+function openLiveMatchView() {
+  if (!matchResult) return;
   clearTimers();
-  matchResult = simulateTournament(gameState.players, gameState.pack);
-  sound.goal();
-  screen = 'result';
+  screen = 'live-match';
+  renderLiveMatchView(appEl, matchResult, {
+    onFinish: openResultView,
+  });
+}
 
+function openResultView() {
+  if (!matchResult) return;
+  clearTimers();
+  screen = 'result';
   renderResultView(appEl, matchResult, {
+    onReplayMatch() {
+      openLiveMatchView();
+    },
     onResimulate() {
       runSimulation();
     },
@@ -427,5 +492,52 @@ function runSimulation() {
   });
 }
 
+function runSimulation() {
+  if (!gameState) return;
+  clearTimers();
+  matchResult = simulateTournament(gameState.players, gameState.pack);
+  openLiveMatchView();
+}
+
+async function runStartupChecks() {
+  lastCheckAt = Date.now();
+
+  const updatePromise = checkForAppUpdate().then((info) => {
+    latestKnownApkUrl = info.apkUrl;
+    refreshHomeBoard();
+    if (info.hasUpdate && screen === 'home') {
+      showUpdateModal(info, {
+        onClose() {
+          if (pendingPopupCheck) {
+            maybeShowAutoAnnouncement();
+          }
+        },
+      });
+    }
+    return info;
+  });
+
+  const announcementsPromise = fetchAnnouncements().then((list) => {
+    announcementsList = list;
+    refreshHomeBoard();
+    maybeShowAutoAnnouncement();
+    return list;
+  });
+
+  await Promise.allSettled([updatePromise, announcementsPromise]);
+}
+
+function initApp() {
+  showHome();
+  runStartupChecks();
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return;
+    if (screen !== 'home') return;
+    if (Date.now() - lastCheckAt < 60_000) return;
+    runStartupChecks();
+  });
+}
+
 // Uygulamayı başlat
-showHome();
+initApp();

@@ -64,13 +64,21 @@ export function simulateMatch(playerA, playerB, pack, allowDraw = false) {
 
   const events = [];
 
+  const gkA = playerA.squad.find((p) => p.pos === 'KL') || playerA.squad[0] || null;
+  const gkB = playerB.squad.find((p) => p.pos === 'KL') || playerB.squad[0] || null;
+
   for (let i = 0; i < goalsA; i += 1) {
     const scorer = pickScorer(playerA.squad);
     const assist = Math.random() < 0.72 ? pickAssister(playerA.squad, scorer.id) : null;
     events.push({
-      minute: 4 + Math.floor(Math.random() * 86),
+      minute: 4 + Math.floor(Math.random() * 84),
       side: 'A',
+      attackingSide: 'A',
       type: 'goal',
+      scorer,
+      assist,
+      keeper: gkB,
+      shotY: Number((0.24 + Math.random() * 0.52).toFixed(2)),
       teamName: playerA.name,
       teamColor: playerA.color,
       text: assist
@@ -83,9 +91,14 @@ export function simulateMatch(playerA, playerB, pack, allowDraw = false) {
     const scorer = pickScorer(playerB.squad);
     const assist = Math.random() < 0.72 ? pickAssister(playerB.squad, scorer.id) : null;
     events.push({
-      minute: 4 + Math.floor(Math.random() * 86),
+      minute: 4 + Math.floor(Math.random() * 84),
       side: 'B',
+      attackingSide: 'B',
       type: 'goal',
+      scorer,
+      assist,
+      keeper: gkA,
+      shotY: Number((0.24 + Math.random() * 0.52).toFixed(2)),
       teamName: playerB.name,
       teamColor: playerB.color,
       text: assist
@@ -95,30 +108,64 @@ export function simulateMatch(playerA, playerB, pack, allowDraw = false) {
   }
 
   // Renkli maç anları (kaleci kurtarışı / direkten dönen)
-  const gkA = playerA.squad.find((p) => p.pos === 'KL');
-  const gkB = playerB.squad.find((p) => p.pos === 'KL');
   if (gkA) {
+    const shooterB = pickScorer(playerB.squad);
     events.push({
-      minute: 18 + Math.floor(Math.random() * 68),
+      minute: 18 + Math.floor(Math.random() * 66),
       side: 'A',
+      attackingSide: 'B',
       type: 'save',
+      shooter: shooterB,
+      keeper: gkA,
+      shotY: Number((0.28 + Math.random() * 0.44).toFixed(2)),
       teamName: playerA.name,
       teamColor: playerA.color,
       text: `${gkA.name} mutlak golü çıkardı!`,
     });
   }
   if (gkB) {
+    const shooterA = pickScorer(playerA.squad);
     events.push({
-      minute: 18 + Math.floor(Math.random() * 68),
+      minute: 18 + Math.floor(Math.random() * 66),
       side: 'B',
+      attackingSide: 'A',
       type: 'save',
+      shooter: shooterA,
+      keeper: gkB,
+      shotY: Number((0.28 + Math.random() * 0.44).toFixed(2)),
       teamName: playerB.name,
       teamColor: playerB.color,
       text: `${gkB.name} kritik kurtarış yaptı!`,
     });
   }
 
+  if (goalsA + goalsB <= 1) {
+    const postSide = diff >= 0 ? 'A' : 'B';
+    const postTeam = postSide === 'A' ? playerA : playerB;
+    const shooter = pickScorer(postTeam.squad);
+    events.push({
+      minute: 28 + Math.floor(Math.random() * 48),
+      side: postSide,
+      attackingSide: postSide,
+      type: 'post',
+      shooter,
+      shotY: Math.random() < 0.5 ? 0.21 : 0.79,
+      teamName: postTeam.name,
+      teamColor: postTeam.color,
+      text: `${shooter.name}'in sert şutu direkten döndü!`,
+    });
+  }
+
   events.sort((a, b) => a.minute - b.minute);
+  let lastMin = 0;
+  for (const ev of events) {
+    if (ev.minute < 90) {
+      if (ev.minute <= lastMin) {
+        ev.minute = Math.min(89, lastMin + 1);
+      }
+      lastMin = ev.minute;
+    }
+  }
 
   let winnerId = null;
   let decidedBy = 'normal';
@@ -245,11 +292,27 @@ export function simulateTournament(players, pack) {
     return b.stats.overallPower - a.stats.overallPower;
   });
 
-  // İlk oyuncunun (insan) veya liderin öne çıkan maçını seç
-  const featuredMatch =
-    matches.find((m) => m.playerA.id === standings[0].player.id && m.playerB.id === standings[1].player.id) ||
-    matches.find((m) => m.playerA.id === standings[1].player.id && m.playerB.id === standings[0].player.id) ||
-    matches[0];
+  // İlk oyuncunun (tek insan varsa en yüksek sıralı rakiple) veya liderin öne çıkan maçını seç
+  const humans = players.filter((p) => p.isHuman);
+  let featuredMatch = null;
+  if (humans.length === 1) {
+    const humanId = humans[0].id;
+    const rankedOpponents = standings.filter((row) => row.player.id !== humanId);
+    for (const opp of rankedOpponents) {
+      featuredMatch = matches.find(
+        (m) =>
+          (m.playerA.id === humanId && m.playerB.id === opp.player.id) ||
+          (m.playerB.id === humanId && m.playerA.id === opp.player.id)
+      );
+      if (featuredMatch) break;
+    }
+  }
+  if (!featuredMatch) {
+    featuredMatch =
+      matches.find((m) => m.playerA.id === standings[0].player.id && m.playerB.id === standings[1].player.id) ||
+      matches.find((m) => m.playerA.id === standings[1].player.id && m.playerB.id === standings[0].player.id) ||
+      matches[0];
+  }
 
   return {
     isTournament: true,

@@ -1,4 +1,15 @@
 {
-  "updatedAt": "2026-12-28T21:23:15.475Z",
-  "messages": []
+  "updatedAt": "2026-12-28T21:23:34.528Z",
+  "messages": [
+    {
+      "id": "msg-1798493014528",
+      "title": "Sa",
+      "body": "1",
+      "category": "duyuru",
+      "pinned": true,
+      "showPopup": true,
+      "author": "Admin",
+      "createdAt": "2026-12-28T21:23:34.528Z"
+    }
+  ]
 }

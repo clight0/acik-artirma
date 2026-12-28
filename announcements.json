@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-28T16:25:13.587Z",
+  "updatedAt": "2026-12-28T16:56:13.386Z",
   "messages": [
     {
       "id": "msg-1798475113586",
@@ -10,16 +10,6 @@
       "showPopup": false,
       "author": "Admin",
       "createdAt": "2026-12-28T16:25:13.587Z"
-    },
-    {
-      "id": "welcome-v2-0-0",
-      "title": "Mesaj Panosu ve Canlı Maç Yayını Eklendi!",
-      "body": "Artık kadro sahasında futbolcu görsellerini görebilir, maç simülasyonunda golleri canlı izleyebilir ve yeni duyuruları bu panodan takip edebilirsiniz. İyi oyunlar!",
-      "category": "guncelleme",
-      "pinned": true,
-      "showPopup": false,
-      "author": "Admin",
-      "createdAt": "2026-12-28T16:00:00.000Z"
     }
   ]
 }

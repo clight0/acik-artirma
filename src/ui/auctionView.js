@@ -4,10 +4,13 @@ import {
   getNextBidAmounts,
   getReserveLock,
   isDualLandscapeMode,
+  isMaxPositionReached,
   isPlayerDone,
+  isQuadTabletopMode,
 } from '../game/engine.js';
 import { fetchPlayerPortrait } from '../services/sportsdb.js';
 import {
+  escapeHtml,
   formatStepLabel,
   formatTL,
   getTierInfo,
@@ -16,7 +19,7 @@ import {
 } from './icons.js';
 
 let currentRenderedLotRound = -1;
-let currentLayoutKind = null; // 'dual' | 'standard'
+let currentLayoutKind = null; // 'quad' | 'dual-portrait' | 'dual' | 'standard'
 let latestState = null;
 let latestHandlers = null;
 
@@ -30,6 +33,10 @@ export function resetAuctionViewCache() {
 function getPlayerSpent(player) {
   if (typeof player.spent === 'number') return player.spent;
   return player.squad.reduce((acc, p) => acc + (p.paid || 0), 0);
+}
+
+function isAllHumanGame(state) {
+  return Boolean(state?.players?.length && state.players.every((p) => p.isHuman));
 }
 
 function getStatusInfo(state, player, lock) {
@@ -50,6 +57,10 @@ function getStatusInfo(state, player, lock) {
   if (lock.mustBuyGKNow && state.currentLot?.pos !== 'KL') {
     return { cls: 'gk-warn', html: 'KL gerekli!' };
   }
+  if (state.currentLot && isMaxPositionReached(player, state.currentLot.pos, state.pack)) {
+    const cap = state.pack.maxSlots?.[state.currentLot.pos];
+    return { cls: '', html: `Max ${cap} ${state.currentLot.pos}` };
+  }
   if (isPassed) {
     return { cls: '', html: 'Pas geçti' };
   }
@@ -65,57 +76,105 @@ function getStatusInfo(state, player, lock) {
   return { cls: 'ok', html: 'Hazır' };
 }
 
+function getModePillText(pack) {
+  if (pack.unlimitedBudget) {
+    return pack.noTimeLimit
+      ? 'Süre &amp; Bütçe Limitsiz'
+      : `Bütçe Limitsiz · ${pack.roundSeconds}sn`;
+  }
+  return pack.noTimeLimit
+    ? `${pack.startingBudget.toFixed(0)} TL Limit · Süresiz`
+    : `${pack.startingBudget.toFixed(0)} TL · ${pack.roundSeconds}sn`;
+}
+
+export function resolveAuctionLayoutKind(mode, config) {
+  if (isQuadTabletopMode(mode)) return 'quad';
+  if (isDualLandscapeMode(mode)) {
+    return config?.local2Layout === 'portrait' ? 'dual-portrait' : 'dual';
+  }
+  return 'standard';
+}
+
 export function renderAuctionView(container, state, config, handlers) {
   latestState = state;
   latestHandlers = handlers;
 
-  const isDual = isDualLandscapeMode(state.mode);
-  const layoutKind = isDual ? 'dual' : 'standard';
+  const layoutKind = resolveAuctionLayoutKind(state.mode, config);
 
-  if (isDual) {
-    ensureDualShell(container, state, layoutKind);
-    updateDualHeader(container, state);
+  if (layoutKind === 'quad') {
+    ensureQuadShell(container, state, layoutKind);
+    updateTabletopHeader(container, state);
     if (currentRenderedLotRound !== state.roundNumber && state.currentLot) {
-      renderLotCard(container, state, config);
+      renderTabletopMirrorCard(container, state);
       currentRenderedLotRound = state.roundNumber;
     }
     updateLotStamp(container, state);
     updateBidDisplay(container, state);
-    updateDualPanels(container, state);
-  } else {
-    ensureStandardShell(container, state, layoutKind);
-    updateStandardHeader(container, state);
-    updatePlayersStrip(container, state);
-    if (currentRenderedLotRound !== state.roundNumber && state.currentLot) {
-      renderLotCard(container, state, config);
-      currentRenderedLotRound = state.roundNumber;
-    }
-    updateLotStamp(container, state);
-    updateTimerUI(container, state);
-    updateBidDisplay(container, state);
-    updateStandardDock(container, state);
+    updateMultiPanels(container, state);
+    return;
   }
+
+  if (layoutKind === 'dual-portrait') {
+    ensureDualPortraitShell(container, state, layoutKind);
+    updateTabletopHeader(container, state);
+    if (currentRenderedLotRound !== state.roundNumber && state.currentLot) {
+      renderTabletopMirrorCard(container, state);
+      currentRenderedLotRound = state.roundNumber;
+    }
+    updateLotStamp(container, state);
+    updateBidDisplay(container, state);
+    updateMultiPanels(container, state);
+    return;
+  }
+
+  if (layoutKind === 'dual') {
+    ensureDualShell(container, state, layoutKind);
+    updateTabletopHeader(container, state);
+    if (currentRenderedLotRound !== state.roundNumber && state.currentLot) {
+      renderLotCard(container, state);
+      currentRenderedLotRound = state.roundNumber;
+    }
+    updateLotStamp(container, state);
+    updateBidDisplay(container, state);
+    updateMultiPanels(container, state);
+    return;
+  }
+
+  ensureStandardShell(container, state, layoutKind);
+  updateStandardHeader(container, state);
+  updatePlayersStrip(container, state);
+  if (currentRenderedLotRound !== state.roundNumber && state.currentLot) {
+    renderLotCard(container, state);
+    currentRenderedLotRound = state.roundNumber;
+  }
+  updateLotStamp(container, state);
+  updateTimerUI(container, state);
+  updateBidDisplay(container, state);
+  updateStandardDock(container, state);
 }
 
 /* ==========================================
-   2 KİŞİLİK YATAY (LANDSCAPE) DÜZENİ
-   Sol: Oyuncu 1 | Orta: Kart & Fotoğraf | Sağ: Oyuncu 2
+   ORTAK ÇOKLU PANEL YAPICI (2'Lİ & 4'LÜ MASA)
    ========================================== */
-function buildDualPanelHtml(player, side, pack) {
+function buildPlayerPanelHtml(player, pack, { extraClass = '', flipped = false, compact = false } = {}) {
   const initialMetric = pack.unlimitedBudget
     ? 'Harcanan: <strong>0.00 TL</strong>'
     : `Bakiye: <strong>${formatTL(pack.startingBudget)}</strong>`;
   const initialStatus = pack.unlimitedBudget ? '∞ Limitsiz' : 'Hazır';
 
   return `
-    <aside class="dual-panel dual-panel-${side}" data-dual-panel="${player.id}" aria-label="${player.name} teklif paneli">
+    <aside
+      class="dual-panel ${extraClass} ${flipped ? 'is-flipped' : ''} ${compact ? 'is-compact' : ''}"
+      data-dual-panel="${escapeHtml(player.id)}"
+      aria-label="${escapeHtml(player.name)} teklif paneli"
+    >
       <div class="dual-panel-head">
         <div class="dual-player-row">
           <span class="dual-player-name-wrap">
-            <span class="chip-dot" style="background:${player.color}"></span>
-            <span class="dual-player-name" data-dp-name>${player.name}</span>
+            <span class="chip-dot" style="background:${escapeHtml(player.color)}"></span>
+            <span class="dual-player-name" data-dp-name>${escapeHtml(player.name)}</span>
           </span>
-          <span class="dual-squad-count display-num" data-dp-squad>0/11</span>
+          <span class="dual-squad-count display-num" data-dp-squad>0/${pack.squadSize}</span>
         </div>
         <div class="dual-player-meta">
           <span class="dual-spent" data-dp-spent>${initialMetric}</span>
@@ -131,7 +190,7 @@ function buildDualPanelHtml(player, side, pack) {
             type="button"
             class="dual-quick-btn ${idx >= 2 ? 'is-major' : ''}"
             data-dual-bid-idx="${idx}"
-            data-dual-player="${player.id}"
+            data-dual-player="${escapeHtml(player.id)}"
           >
             <span class="dq-step" data-dq-step>--</span>
             <span class="dq-total" data-dq-total></span>
@@ -144,7 +203,7 @@ function buildDualPanelHtml(player, side, pack) {
       <button
         type="button"
         class="bid-btn bid-btn-pass dual-pass-btn"
-        data-dual-pass="${player.id}"
+        data-dual-pass="${escapeHtml(player.id)}"
       >
         <span class="bid-btn-step">PAS</span>
         <span class="bid-btn-sub" data-dp-pass-sub>Turu bırak</span>
@@ -153,64 +212,7 @@ function buildDualPanelHtml(player, side, pack) {
   `;
 }
 
-function ensureDualShell(container, state, layoutKind) {
-  if (currentLayoutKind === layoutKind && container.querySelector('#dual-auction-screen')) {
-    return;
-  }
-  currentLayoutKind = layoutKind;
-  currentRenderedLotRound = -1;
-
-  const p1 = state.players[0];
-  const p2 = state.players[1];
-  const modePillText = state.pack.unlimitedBudget
-    ? state.pack.noTimeLimit
-      ? 'Süre &amp; Bütçe Limitsiz'
-      : `Bütçe Limitsiz · ${state.pack.roundSeconds}sn`
-    : state.pack.noTimeLimit
-      ? `${state.pack.startingBudget.toFixed(0)} TL Limit · Süresiz`
-      : `${state.pack.startingBudget.toFixed(0)} TL · ${state.pack.roundSeconds}sn`;
-
-  container.innerHTML = `
-    <main class="screen screen-fixed auction-screen dual-auction-screen" id="dual-auction-screen">
-      <header class="dual-header">
-        <button type="button" id="auction-back-btn" class="icon-btn icon-btn-sm" aria-label="Ana ekran">
-          ${ICONS.back}
-        </button>
-        <div class="dual-header-center">
-          <div class="dual-header-title">
-            <span id="auction-round-title">Tur #1</span>
-            <span class="dual-mode-pill">${modePillText}</span>
-          </div>
-          <div class="dual-feed-line" id="auction-feed"></div>
-        </div>
-        <div class="dual-header-actions">
-          <button type="button" id="hammer-sell-btn" class="btn-hammer hidden" aria-label="Mevcut peye sat" title="Sat">
-            ${ICONS.gavel}
-            <span>Sat</span>
-          </button>
-          <button type="button" id="auction-squad-btn" class="icon-btn icon-btn-sm" aria-label="Kadroyu gör" title="Kadro">
-            ${ICONS.pitch}
-          </button>
-        </div>
-      </header>
-
-      <section class="dual-arena" aria-label="İki kişilik yatay açık artırma sahnesi">
-        ${buildDualPanelHtml(p1, 'left', state.pack)}
-
-        <section class="dual-center" aria-label="Aktif oyuncu kartı ve güncel pey">
-          <div id="lot-card-slot" class="dual-lot-slot"></div>
-          <div class="dual-bid-bar" id="bid-timer-panel">
-            <span class="bid-label">Güncel Pey</span>
-            <span class="bid-value display-num" id="bid-value">Açılış</span>
-            <span class="bid-leader-pill" id="bid-leader-pill">Teklif yok</span>
-          </div>
-        </section>
-
-        ${buildDualPanelHtml(p2, 'right', state.pack)}
-      </section>
-    </main>
-  `;
-
+function bindMultiPanelListeners(container) {
   container.querySelector('#auction-back-btn')?.addEventListener('click', () => latestHandlers?.onExit());
   container.querySelector('#auction-squad-btn')?.addEventListener('click', () => latestHandlers?.onOpenSquad());
   container.querySelector('#hammer-sell-btn')?.addEventListener('click', () => latestHandlers?.onHammerSell?.());
@@ -218,12 +220,11 @@ function ensureDualShell(container, state, layoutKind) {
   container.querySelectorAll('[data-dual-bid-idx]').forEach((btn) => {
     btn.addEventListener('click', () => {
       if (!latestState || !latestHandlers) return;
-      const idx = Number(btn.dataset.dualBidIdx);
       const pid = btn.dataset.dualPlayer;
-      const { quickOptions } = getNextBidAmounts(latestState);
-      const opt = quickOptions[idx];
-      if (!opt) return;
-      latestHandlers.onBid(pid, opt.amount, opt.step >= 1);
+      const amount = Number(btn.dataset.bidAmount);
+      const step = Number(btn.dataset.bidStep);
+      if (!Number.isFinite(amount) || amount <= 0) return;
+      latestHandlers.onBid(pid, amount, step >= 1);
     });
   });
 
@@ -234,19 +235,20 @@ function ensureDualShell(container, state, layoutKind) {
   });
 }
 
-function updateDualHeader(container, state) {
+function updateTabletopHeader(container, state) {
   const title = container.querySelector('#auction-round-title');
   if (title) {
     title.textContent = state.phase === 'paused' ? 'Duraklatıldı' : `Tur #${state.roundNumber}`;
   }
   const hammerBtn = container.querySelector('#hammer-sell-btn');
   if (hammerBtn) {
-    const canSell = state.phase === 'bidding' && Boolean(state.highestBidderId);
+    const canSell =
+      isAllHumanGame(state) && state.phase === 'bidding' && Boolean(state.highestBidderId);
     hammerBtn.classList.toggle('hidden', !canSell);
   }
 }
 
-function updateDualPanels(container, state) {
+function updateMultiPanels(container, state) {
   const isOpening = !state.highestBidderId || state.currentBid <= 0;
   const { quickOptions } = getNextBidAmounts(state);
 
@@ -283,13 +285,14 @@ function updateDualPanels(container, state) {
       statusEl.innerHTML = info.html;
     }
 
-    // 4 hızlı teklif butonu (0.50 / 1 / 3 / 5 TL)
     panel.querySelectorAll('[data-dual-bid-idx]').forEach((btn) => {
       const idx = Number(btn.dataset.dualBidIdx);
       const opt = quickOptions[idx];
       if (!opt) return;
       const check = evaluateBid(state, player, opt.amount);
       btn.disabled = !check.allowed;
+      btn.dataset.bidAmount = String(opt.amount);
+      btn.dataset.bidStep = String(opt.step);
 
       const stepEl = btn.querySelector('[data-dq-step]');
       const totalEl = btn.querySelector('[data-dq-total]');
@@ -303,16 +306,19 @@ function updateDualPanels(container, state) {
       }
     });
 
-    // PAS butonu
     const passBtn = panel.querySelector(`[data-dual-pass="${player.id}"]`);
     const passSub = panel.querySelector('[data-dp-pass-sub]');
     const outOfFunds = !lock.unlimited && !canPlayerAffordAnyBid(player, state.pack);
+    const maxPos = Boolean(
+      state.currentLot && isMaxPositionReached(player, state.currentLot.pos, state.pack)
+    );
     const canPass =
       state.phase === 'bidding' &&
       !isLeading &&
       !isPassed &&
       !isDone &&
-      !outOfFunds;
+      !outOfFunds &&
+      !maxPos;
 
     if (passBtn) passBtn.disabled = !canPass;
     if (passSub) {
@@ -322,15 +328,195 @@ function updateDualPanels(container, state) {
           ? 'Tamam'
           : outOfFunds
             ? 'Bedelsiz'
-            : isPassed
-              ? 'Geçildi'
-              : 'Turu bırak';
+            : maxPos
+              ? 'Dolu'
+              : isPassed
+                ? 'Geçildi'
+                : 'Turu bırak';
     }
   });
 }
 
 /* ==========================================
-   STANDART / DİKEY DÜZEN (Bot & 4'lü Modlar)
+   4 KİŞİLİK YATAY MASA DÜZENİ (QUAD TABLETOP)
+   Sol üst: Oyuncu 2 (180°) | Sol alt: Oyuncu 3
+   Orta: Çift yönlü kart (Üst 180° + Alt 0°)
+   Sağ üst: Oyuncu 1 (180°) | Sağ alt: Oyuncu 4
+   ========================================== */
+function ensureQuadShell(container, state, layoutKind) {
+  if (currentLayoutKind === layoutKind && container.querySelector('#quad-auction-screen')) {
+    return;
+  }
+  currentLayoutKind = layoutKind;
+  currentRenderedLotRound = -1;
+
+  const p1 = state.players[0]; // Sağ üst (180°)
+  const p2 = state.players[1]; // Sol üst (180°)
+  const p3 = state.players[2]; // Sol alt (0°)
+  const p4 = state.players[3]; // Sağ alt (0°)
+
+  container.innerHTML = `
+    <main class="screen screen-fixed auction-screen quad-auction-screen" id="quad-auction-screen">
+      <header class="dual-header quad-header">
+        <button type="button" id="auction-back-btn" class="icon-btn icon-btn-sm" aria-label="Ana ekran">
+          ${ICONS.back}
+        </button>
+        <div class="dual-header-center">
+          <div class="dual-header-title">
+            <span id="auction-round-title">Tur #1</span>
+            <span class="dual-mode-pill">${getModePillText(state.pack)}</span>
+          </div>
+          <div class="dual-feed-line" id="auction-feed"></div>
+        </div>
+        <div class="dual-header-actions">
+          <button type="button" id="hammer-sell-btn" class="btn-hammer hidden" aria-label="Mevcut peye sat" title="Sat">
+            ${ICONS.gavel}
+            <span>Sat</span>
+          </button>
+          <button type="button" id="auction-squad-btn" class="icon-btn icon-btn-sm" aria-label="Kadroyu gör" title="Kadro">
+            ${ICONS.pitch}
+          </button>
+        </div>
+      </header>
+
+      <section class="quad-arena" aria-label="Dört kişilik masa üstü açık artırma sahnesi">
+        <div class="quad-col quad-col-left">
+          ${buildPlayerPanelHtml(p2, state.pack, { extraClass: 'quad-panel', flipped: true, compact: true })}
+          ${buildPlayerPanelHtml(p3, state.pack, { extraClass: 'quad-panel', flipped: false, compact: true })}
+        </div>
+
+        <section class="quad-center" aria-label="Çift yönlü aktif oyuncu kartı ve güncel pey">
+          <div id="lot-card-slot" class="tabletop-mirror-slot"></div>
+          <div class="dual-bid-bar quad-bid-bar" id="bid-timer-panel">
+            <span class="bid-label">Güncel Pey</span>
+            <span class="bid-value display-num" id="bid-value">Açılış</span>
+            <span class="bid-leader-pill" id="bid-leader-pill">Teklif yok</span>
+          </div>
+        </section>
+
+        <div class="quad-col quad-col-right">
+          ${buildPlayerPanelHtml(p1, state.pack, { extraClass: 'quad-panel', flipped: true, compact: true })}
+          ${buildPlayerPanelHtml(p4, state.pack, { extraClass: 'quad-panel', flipped: false, compact: true })}
+        </div>
+      </section>
+    </main>
+  `;
+
+  bindMultiPanelListeners(container);
+}
+
+/* ==========================================
+   2 KİŞİLİK DİKEY KARŞILIKLI MASA DÜZENİ (1v1 PORTRAIT)
+   Üst: Oyuncu 2 (180°) | Orta: Çift yönlü kart | Alt: Oyuncu 1 (0°)
+   ========================================== */
+function ensureDualPortraitShell(container, state, layoutKind) {
+  if (currentLayoutKind === layoutKind && container.querySelector('#dual-portrait-screen')) {
+    return;
+  }
+  currentLayoutKind = layoutKind;
+  currentRenderedLotRound = -1;
+
+  const p1 = state.players[0]; // Alt (0°)
+  const p2 = state.players[1]; // Üst (180°)
+
+  container.innerHTML = `
+    <main class="screen screen-fixed auction-screen dual-portrait-screen" id="dual-portrait-screen">
+      <div class="dp-top-zone">
+        ${buildPlayerPanelHtml(p2, state.pack, { extraClass: 'dp-panel', flipped: true, compact: true })}
+      </div>
+
+      <section class="dp-center-zone" aria-label="Çift yönlü oyuncu kartı ve kontroller">
+        <div class="dp-utility-bar">
+          <button type="button" id="auction-back-btn" class="icon-btn icon-btn-sm" aria-label="Ana ekran">
+            ${ICONS.back}
+          </button>
+          <div class="dp-utility-meta">
+            <span id="auction-round-title" class="dp-round-title">Tur #1</span>
+            <span class="dp-feed-mini" id="auction-feed"></span>
+          </div>
+          <div class="dual-header-actions">
+            <button type="button" id="hammer-sell-btn" class="btn-hammer hidden" aria-label="Mevcut peye sat" title="Sat">
+              ${ICONS.gavel}
+              <span>Sat</span>
+            </button>
+            <button type="button" id="auction-squad-btn" class="icon-btn icon-btn-sm" aria-label="Kadroyu gör" title="Kadro">
+              ${ICONS.pitch}
+            </button>
+          </div>
+        </div>
+
+        <div id="lot-card-slot" class="tabletop-mirror-slot dp-mirror-slot"></div>
+      </section>
+
+      <div class="dp-bottom-zone">
+        ${buildPlayerPanelHtml(p1, state.pack, { extraClass: 'dp-panel', flipped: false, compact: true })}
+      </div>
+    </main>
+  `;
+
+  bindMultiPanelListeners(container);
+}
+
+/* ==========================================
+   2 KİŞİLİK YATAY (LANDSCAPE) DÜZENİ
+   Sol: Oyuncu 1 | Orta: Kart & Fotoğraf | Sağ: Oyuncu 2
+   ========================================== */
+function ensureDualShell(container, state, layoutKind) {
+  if (currentLayoutKind === layoutKind && container.querySelector('#dual-auction-screen')) {
+    return;
+  }
+  currentLayoutKind = layoutKind;
+  currentRenderedLotRound = -1;
+
+  const p1 = state.players[0];
+  const p2 = state.players[1];
+
+  container.innerHTML = `
+    <main class="screen screen-fixed auction-screen dual-auction-screen" id="dual-auction-screen">
+      <header class="dual-header">
+        <button type="button" id="auction-back-btn" class="icon-btn icon-btn-sm" aria-label="Ana ekran">
+          ${ICONS.back}
+        </button>
+        <div class="dual-header-center">
+          <div class="dual-header-title">
+            <span id="auction-round-title">Tur #1</span>
+            <span class="dual-mode-pill">${getModePillText(state.pack)}</span>
+          </div>
+          <div class="dual-feed-line" id="auction-feed"></div>
+        </div>
+        <div class="dual-header-actions">
+          <button type="button" id="hammer-sell-btn" class="btn-hammer hidden" aria-label="Mevcut peye sat" title="Sat">
+            ${ICONS.gavel}
+            <span>Sat</span>
+          </button>
+          <button type="button" id="auction-squad-btn" class="icon-btn icon-btn-sm" aria-label="Kadroyu gör" title="Kadro">
+            ${ICONS.pitch}
+          </button>
+        </div>
+      </header>
+
+      <section class="dual-arena" aria-label="İki kişilik yatay açık artırma sahnesi">
+        ${buildPlayerPanelHtml(p1, state.pack, { extraClass: 'dual-panel-left' })}
+
+        <section class="dual-center" aria-label="Aktif oyuncu kartı ve güncel pey">
+          <div id="lot-card-slot" class="dual-lot-slot"></div>
+          <div class="dual-bid-bar" id="bid-timer-panel">
+            <span class="bid-label">Güncel Pey</span>
+            <span class="bid-value display-num" id="bid-value">Açılış</span>
+            <span class="bid-leader-pill" id="bid-leader-pill">Teklif yok</span>
+          </div>
+        </section>
+
+        ${buildPlayerPanelHtml(p2, state.pack, { extraClass: 'dual-panel-right' })}
+      </section>
+    </main>
+  `;
+
+  bindMultiPanelListeners(container);
+}
+
+/* ==========================================
+   STANDART / DİKEY DÜZEN (Bot Karşı & 4'lü Masa)
    ========================================== */
 function ensureStandardShell(container, state, layoutKind) {
   if (currentLayoutKind === layoutKind && container.querySelector('#auction-screen')) {
@@ -420,11 +606,10 @@ function ensureStandardShell(container, state, layoutKind) {
     btn.addEventListener('click', () => {
       if (!latestState || !latestHandlers) return;
       const activePlayer = getActiveHuman(latestState);
-      const idx = Number(btn.dataset.stdBidIdx);
-      const { quickOptions } = getNextBidAmounts(latestState);
-      const opt = quickOptions[idx];
-      if (!opt) return;
-      latestHandlers.onBid(activePlayer.id, opt.amount, opt.step >= 1);
+      const amount = Number(btn.dataset.bidAmount);
+      const step = Number(btn.dataset.bidStep);
+      if (!Number.isFinite(amount) || amount <= 0) return;
+      latestHandlers.onBid(activePlayer.id, amount, step >= 1);
     });
   });
 
@@ -450,7 +635,9 @@ function updateStandardHeader(container, state) {
       state.phase === 'paused' ? 'Duraklatıldı' : `Tur #${state.roundNumber}`;
   }
   if (hammerBtn) {
-    const canSell = state.phase === 'bidding' && Boolean(state.highestBidderId);
+    // Bot modlarında Sat (tokmak) butonunu gizle; sadece tümü insan masalarda göster
+    const canSell =
+      isAllHumanGame(state) && state.phase === 'bidding' && Boolean(state.highestBidderId);
     hammerBtn.classList.toggle('hidden', !canSell);
   }
 }
@@ -475,12 +662,12 @@ function updatePlayersStrip(container, state) {
       return `
         <div
           class="player-chip ${isLeading ? 'leading' : ''} ${isPassed && !isDone ? 'passed' : ''} ${isDone ? 'done' : ''} ${isFocused ? 'active-focus' : ''}"
-          data-player-id="${p.id}"
+          data-player-id="${escapeHtml(p.id)}"
         >
           <div class="chip-top">
             <span class="chip-name-wrap">
-              <span class="chip-dot" style="background:${p.color}"></span>
-              <span class="chip-name">${p.name}</span>
+              <span class="chip-dot" style="background:${escapeHtml(p.color)}"></span>
+              <span class="chip-name">${escapeHtml(p.name)}</span>
             </span>
             <span class="chip-squad">${p.squad.length}/${state.pack.squadSize}</span>
           </div>
@@ -512,7 +699,7 @@ function updateStandardDock(container, state) {
     const finishedSquad = humans.every((h) => h.squad.length >= state.pack.squadSize);
     ffEl.innerHTML = `
       <div class="fast-forward-bar">
-        <span>${finishedSquad ? 'Kadron hazır! Botlar tamamlıyor...' : 'Bakiyen bitti! Kalanlar bedelsiz eklenecek...'}</span>
+        <span>${finishedSquad ? 'Kadron hazır! Botlar tamamlıyor...' : 'Bakiyen bitti! Kalanlar yedeklerden tamamlanacak...'}</span>
         <button type="button" id="fast-forward-btn" class="btn-mini-gold">
           ${ICONS.fastForward}
           <span>Kalanı Bitir</span>
@@ -542,10 +729,10 @@ function updateStandardDock(container, state) {
                 <button
                   type="button"
                   class="human-tab ${isAct ? 'active' : ''}"
-                  data-switch-human="${h.id}"
+                  data-switch-human="${escapeHtml(h.id)}"
                 >
-                  <span class="tab-dot" style="background:${h.color}"></span>
-                  <span>${h.name}</span>
+                  <span class="tab-dot" style="background:${escapeHtml(h.color)}"></span>
+                  <span>${escapeHtml(h.name)}</span>
                 </button>
               `;
             })
@@ -554,12 +741,17 @@ function updateStandardDock(container, state) {
       `
       : '';
 
+  const maxPos = Boolean(
+    state.currentLot && isMaxPositionReached(activePlayer, state.currentLot.pos, state.pack)
+  );
   const infoText =
     lock.mustBuyGKNow && state.currentLot?.pos !== 'KL'
       ? `<span class="gk-alert">Son boş yer! Sadece KL (Kaleci) alabilirsin.</span>`
-      : lock.unlimited
-        ? `<span>Kalan yer: <strong>${lock.slotsLeft}</strong></span><span>Bütçe: <strong>Limitsiz (∞)</strong></span>`
-        : `<span>Kalan yer: <strong>${lock.slotsLeft}</strong></span><span>Bakiye: <strong>${formatTL(activePlayer.balance ?? 0)}</strong></span>`;
+      : maxPos
+        ? `<span class="gk-alert">Kaleci limiti doldu (En fazla ${state.pack.maxSlots?.KL || 2} KL).</span>`
+        : lock.unlimited
+          ? `<span>Kalan yer: <strong>${lock.slotsLeft}</strong></span><span>Bütçe: <strong>Limitsiz (∞)</strong></span>`
+          : `<span>Kalan yer: <strong>${lock.slotsLeft}</strong></span><span>Bakiye: <strong>${formatTL(activePlayer.balance ?? 0)}</strong></span>`;
 
   topEl.innerHTML = `${switcherHtml}<div class="lock-info-bar">${infoText}</div>`;
   topEl.querySelectorAll('[data-switch-human]').forEach((btn) => {
@@ -572,6 +764,8 @@ function updateStandardDock(container, state) {
     if (!opt) return;
     const check = evaluateBid(state, activePlayer, opt.amount);
     btn.disabled = !check.allowed;
+    btn.dataset.bidAmount = String(opt.amount);
+    btn.dataset.bidStep = String(opt.step);
 
     const stepEl = btn.querySelector('[data-sq-step]');
     const totalEl = btn.querySelector('[data-sq-total]');
@@ -589,20 +783,60 @@ function updateStandardDock(container, state) {
     state.phase === 'bidding' &&
     state.highestBidderId !== activePlayer.id &&
     !state.passedIds.includes(activePlayer.id) &&
-    !isPlayerDone(activePlayer, state.pack);
+    !isPlayerDone(activePlayer, state.pack) &&
+    !maxPos;
 
   const passBtn = controlsEl.querySelector('#pass-btn');
   const passSub = controlsEl.querySelector('#pass-btn-sub');
   if (passBtn) passBtn.disabled = !canPass;
   if (passSub) {
-    passSub.textContent = state.passedIds.includes(activePlayer.id) ? 'Geçildi' : 'Turu bırak';
+    passSub.textContent = maxPos
+      ? 'Limit dolu'
+      : state.passedIds.includes(activePlayer.id)
+        ? 'Geçildi'
+        : 'Turu bırak';
   }
 }
 
 /* ==========================================
-   ORTAK KART, DAMGA VE PEY GÖSTERGESİ
+   ÇİFT YÖNLÜ MASA KARTI (ÜST 180° + ALT 0°)
+   4'lü Masa ve 1v1 Dikey Karşılıklı Modlar İçin
    ========================================== */
-function renderLotCard(container, state, config) {
+function buildMirrorHalfHtml(lot, tier, lotKey, flipped) {
+  return `
+    <article class="tabletop-card tier-${tier.id} ${flipped ? 'is-flipped' : ''}" data-lot-key="${escapeHtml(lotKey)}">
+      <div class="tt-card-left">
+        <div class="tt-visual-wrap" data-tt-visual>
+          ${renderJerseySvg(lot)}
+          <img
+            class="tt-portrait-img"
+            data-tt-img
+            alt="${escapeHtml(lot.name)}"
+            loading="eager"
+            decoding="async"
+          />
+        </div>
+        <div class="tt-rating-stack">
+          <span class="tt-rating display-num">${lot.rating}</span>
+          <span class="lot-pos-pill tt-pos pos-${escapeHtml(lot.pos)}">${escapeHtml(lot.pos)}</span>
+        </div>
+      </div>
+
+      <div class="tt-card-info">
+        <div class="tt-name">${escapeHtml(lot.name)}</div>
+        <div class="tt-club">${escapeHtml(lot.club)} • ${escapeHtml(lot.flag)} ${escapeHtml(lot.country)}</div>
+        <div class="tt-bid-row">
+          <span class="tt-bid-val display-num" data-mirror-bid>Açılış</span>
+          <span class="tt-bid-leader" data-mirror-leader>Teklif yok</span>
+        </div>
+      </div>
+
+      <div class="tt-stamp-anchor" data-stamp-anchor></div>
+    </article>
+  `;
+}
+
+function renderTabletopMirrorCard(container, state) {
   const slot = container.querySelector('#lot-card-slot');
   const lot = state.currentLot;
   if (!slot || !lot) return;
@@ -611,15 +845,58 @@ function renderLotCard(container, state, config) {
   const lotKey = `${state.roundNumber}-${lot.id}`;
 
   slot.innerHTML = `
-    <article class="lot-card tier-${tier.id}" id="active-lot-card" data-lot-key="${lotKey}">
+    <div class="tabletop-mirror-wrap" id="active-lot-card" data-lot-key="${escapeHtml(lotKey)}">
+      ${buildMirrorHalfHtml(lot, tier, lotKey, true)}
+      <div class="tabletop-mirror-divider" aria-hidden="true"></div>
+      ${buildMirrorHalfHtml(lot, tier, lotKey, false)}
+    </div>
+  `;
+
+  if (state.pack.supportsLiveApi) {
+    fetchPlayerPortrait(lot).then((portrait) => {
+      const wrap = container.querySelector('#active-lot-card');
+      if (!wrap || wrap.dataset.lotKey !== lotKey) return;
+      const src = portrait?.cutout || portrait?.thumb;
+      if (!src) return;
+
+      wrap.querySelectorAll('[data-tt-img]').forEach((img) => {
+        const vWrap = img.closest('[data-tt-visual]');
+        img.onload = () => {
+          if (wrap.dataset.lotKey !== lotKey) return;
+          img.classList.add('loaded');
+          if (!portrait.cutout) img.classList.add('is-thumb');
+          vWrap?.classList.add('has-portrait');
+        };
+        img.onerror = () => {
+          img.remove();
+        };
+        img.src = src;
+      });
+    });
+  }
+}
+
+/* ==========================================
+   STANDART / YATAY TEK KART, DAMGA VE PEY GÖSTERGESİ
+   ========================================== */
+function renderLotCard(container, state) {
+  const slot = container.querySelector('#lot-card-slot');
+  const lot = state.currentLot;
+  if (!slot || !lot) return;
+
+  const tier = getTierInfo(lot.rating);
+  const lotKey = `${state.roundNumber}-${lot.id}`;
+
+  slot.innerHTML = `
+    <article class="lot-card tier-${tier.id}" id="active-lot-card" data-lot-key="${escapeHtml(lotKey)}">
       <div class="lot-top-row">
         <div class="lot-rating-block">
           <div class="lot-rating">${lot.rating}</div>
-          <span class="lot-pos-pill pos-${lot.pos}">${lot.pos}</span>
+          <span class="lot-pos-pill pos-${escapeHtml(lot.pos)}">${escapeHtml(lot.pos)}</span>
         </div>
         <div class="lot-meta-right">
-          <span class="tier-pill">${tier.label}</span>
-          <span class="lot-trait">${lot.tag || ''}</span>
+          <span class="tier-pill">${escapeHtml(tier.label)}</span>
+          <span class="lot-trait">${escapeHtml(lot.tag || '')}</span>
         </div>
       </div>
 
@@ -628,21 +905,21 @@ function renderLotCard(container, state, config) {
         <img
           id="lot-portrait-img"
           class="lot-portrait-img"
-          alt="${lot.name}"
+          alt="${escapeHtml(lot.name)}"
           loading="eager"
           decoding="async"
         />
       </div>
 
       <div class="lot-footer-info">
-        <h2 class="lot-name">${lot.name}</h2>
+        <h2 class="lot-name">${escapeHtml(lot.name)}</h2>
         <div class="lot-club-line">
-          <span>${lot.club}</span>
+          <span>${escapeHtml(lot.club)}</span>
           <span class="lot-club-sep">•</span>
-          <span>${lot.flag} ${lot.country}</span>
+          <span>${escapeHtml(lot.flag)} ${escapeHtml(lot.country)}</span>
         </div>
       </div>
-      <div id="lot-stamp-anchor"></div>
+      <div id="lot-stamp-anchor" data-stamp-anchor></div>
       <div class="api-source-dot" id="api-source-dot"></div>
     </article>
   `;
@@ -675,27 +952,30 @@ function renderLotCard(container, state, config) {
 }
 
 function updateLotStamp(container, state) {
-  const anchor = container.querySelector('#lot-stamp-anchor');
-  if (!anchor) return;
+  const anchors = container.querySelectorAll('[data-stamp-anchor]');
+  if (!anchors.length) return;
 
+  let html = '';
   if (state.phase === 'sold' && state.lastSoldInfo?.winnerId) {
     const info = state.lastSoldInfo;
-    anchor.innerHTML = `
-      <div class="lot-stamp" style="border-color:${info.winnerColor};color:${info.winnerColor}">
+    html = `
+      <div class="lot-stamp" style="border-color:${escapeHtml(info.winnerColor)};color:${escapeHtml(info.winnerColor)}">
         ${info.isFree ? 'BEDELSİZ!' : 'SATILDI!'}
-        <small>${info.winnerName} · ${formatTL(info.paid)}</small>
+        <small>${escapeHtml(info.winnerName)} · ${formatTL(info.paid)}</small>
       </div>
     `;
   } else if (state.phase === 'unsold') {
-    anchor.innerHTML = `
+    html = `
       <div class="lot-stamp unsold">
         GEÇİLDİ
         <small>Teklif gelmedi</small>
       </div>
     `;
-  } else {
-    anchor.innerHTML = '';
   }
+
+  anchors.forEach((anchor) => {
+    anchor.innerHTML = html;
+  });
 }
 
 export function updateTimerUI(container, state) {
@@ -742,23 +1022,31 @@ export function triggerAntiSnipeVisual(container) {
 }
 
 function updateBidDisplay(container, state) {
+  const bidText = state.currentBid > 0 ? formatTL(state.currentBid) : 'Açılış';
+  const leader = state.highestBidderId
+    ? state.players.find((p) => p.id === state.highestBidderId)
+    : null;
+  const leaderText = leader ? leader.name : 'Teklif yok';
+  const leaderColor = leader?.color || 'var(--ink-muted)';
+
   const valEl = container.querySelector('#bid-value');
   const leaderEl = container.querySelector('#bid-leader-pill');
   const feedEl = container.querySelector('#auction-feed');
 
-  if (valEl) {
-    valEl.textContent = state.currentBid > 0 ? formatTL(state.currentBid) : 'Açılış';
-  }
+  if (valEl) valEl.textContent = bidText;
   if (leaderEl) {
-    if (state.highestBidderId) {
-      const leader = state.players.find((p) => p.id === state.highestBidderId);
-      leaderEl.textContent = leader ? leader.name : '';
-      leaderEl.style.color = leader?.color || 'var(--ink-primary)';
-    } else {
-      leaderEl.textContent = 'Teklif yok';
-      leaderEl.style.color = 'var(--ink-muted)';
-    }
+    leaderEl.textContent = leaderText;
+    leaderEl.style.color = leaderColor;
   }
+
+  container.querySelectorAll('[data-mirror-bid]').forEach((el) => {
+    el.textContent = bidText;
+  });
+  container.querySelectorAll('[data-mirror-leader]').forEach((el) => {
+    el.textContent = leaderText;
+    el.style.color = leaderColor;
+  });
+
   if (feedEl && state.feed[0]) {
     feedEl.textContent = state.feed[0].text;
     feedEl.style.color =

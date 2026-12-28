@@ -14,12 +14,12 @@ export const AUCTION_PACKS = [
     available: true,
     itemCount: footballPlayers.length,
     squadSize: 11,
-    startingBudget: 20,
+    startingBudget: 50,
     unlimitedBudget: false,
     noTimeLimit: true,
     minStep: 0.5,
     majorStep: 1.0,
-    quickSteps: [0.5, 1.0, 3.0, 5.0],
+    quickSteps: [0.5, 1.0, 2.0, 5.0],
     roundSeconds: 0,
     antiSnipeSeconds: 0,
     currencySymbol: 'TL',
@@ -27,6 +27,9 @@ export const AUCTION_PACKS = [
     apiLabel: 'TheSportsDB + Wikipedia',
     requiredSlots: {
       KL: 1,
+    },
+    maxSlots: {
+      KL: 2,
     },
     positionLabels: {
       KL: 'Kaleci',

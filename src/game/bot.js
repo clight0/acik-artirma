@@ -15,66 +15,66 @@ export function computeBotValuation(state, bot, item) {
   const lock = getReserveLock(bot, state.pack);
   if (lock.slotsLeft === 0) return 0;
 
-  // 1) Reytinge göre bütçeye ölçekli TL değeri
+  // Bot zaten 1 kaleci aldıysa ikinci kaleciye kesinlikle teklif vermez
+  const samePosCount = countPosition(bot.squad, item.pos);
+  if (item.pos === 'KL' && samePosCount >= 1) {
+    return 0;
+  }
+
+  // 1) Reytinge göre bütçeye ölçekli TL değeri (50 TL / 11 oyuncu ≈ 4.55 TL ortalama)
   const normalized = Math.max(0, (item.rating - 64) / 31); // 0..1
   const avgBudget =
     !state.pack.unlimitedBudget && state.pack.squadSize > 0
       ? state.pack.startingBudget / state.pack.squadSize
-      : 0.92;
-  const budgetScale = state.pack.unlimitedBudget ? 1 : Math.max(1, avgBudget / 0.92);
+      : 4.55;
 
   let valuation = state.pack.unlimitedBudget
     ? 0.55 + Math.pow(normalized, 1.95) * 11.5
-    : 0.45 + Math.pow(normalized, 1.88) * (2.25 * budgetScale);
+    : avgBudget * (0.28 + Math.pow(normalized, 1.85) * 2.05);
 
   // 2) Bütçe limitli modlarda kalan ortalama bütçeye göre ölçekle
   if (!state.pack.unlimitedBudget && bot.balance !== null) {
     const avgPerSlot = lock.slotsLeft > 0 ? bot.balance / lock.slotsLeft : 0;
-    const budgetFactor = Math.max(0.55, Math.min(1.5, avgPerSlot / avgBudget));
+    const budgetFactor = Math.max(0.45, Math.min(1.38, avgPerSlot / avgBudget));
     valuation *= budgetFactor;
   }
 
   // 3) Pozisyon ihtiyacı
-  const samePosCount = countPosition(bot.squad, item.pos);
   if (item.pos === 'KL') {
     if (lock.needsGK) {
       valuation += lock.slotsLeft <= 3
-        ? (state.pack.unlimitedBudget ? 5.0 : 1.5 * budgetScale)
+        ? (state.pack.unlimitedBudget ? 5.0 : avgBudget * 0.9)
         : state.pack.unlimitedBudget
           ? 1.5
-          : 0.5 * budgetScale;
-    } else if (samePosCount === 1) {
-      valuation *= 0.22; // Zaten KL var, ikinciyi çok ucuz değilse alma
-    } else {
-      valuation = 0; // 2 KL fazlasıyla yeterli
+          : avgBudget * 0.3;
     }
   } else if (item.pos === 'DEF') {
-    if (samePosCount < 3) valuation += state.pack.unlimitedBudget ? 0.9 : 0.25 * budgetScale;
-    else if (samePosCount >= 5) valuation *= 0.6;
+    if (samePosCount < 3) valuation += state.pack.unlimitedBudget ? 0.9 : avgBudget * 0.22;
+    else if (samePosCount >= 5) valuation *= 0.38;
   } else if (item.pos === 'ORT') {
-    if (samePosCount < 3) valuation += state.pack.unlimitedBudget ? 0.85 : 0.22 * budgetScale;
-    else if (samePosCount >= 5) valuation *= 0.65;
+    if (samePosCount < 3) valuation += state.pack.unlimitedBudget ? 0.85 : avgBudget * 0.2;
+    else if (samePosCount >= 5) valuation *= 0.4;
   } else if (item.pos === 'FOR') {
-    if (samePosCount < 2) valuation += state.pack.unlimitedBudget ? 1.2 : 0.32 * budgetScale;
-    else if (samePosCount >= 4) valuation *= 0.62;
+    if (samePosCount < 2) valuation += state.pack.unlimitedBudget ? 1.2 : avgBudget * 0.26;
+    else if (samePosCount >= 4) valuation *= 0.38;
   }
 
   // 4) Kimya bonusu (aynı kulüp / ülke)
   const clubMatch = bot.squad.filter((p) => p.club === item.club).length;
   const countryMatch = bot.squad.filter((p) => p.country === item.country).length;
-  const chemScale = state.pack.unlimitedBudget ? 2.5 : Math.max(1, budgetScale * 0.8);
-  valuation += (clubMatch * 0.28 + countryMatch * 0.14) * chemScale;
+  const chemUnit = state.pack.unlimitedBudget ? 1.0 : avgBudget * 0.16;
+  valuation += (clubMatch * 0.7 + countryMatch * 0.35) * chemUnit;
 
   // 5) Bot kişiliği + ufak rastgelelik
   const styleMult =
     bot.botStyle === 'aggressive'
       ? item.rating >= 86
-        ? 1.28
-        : 1.02
+        ? 1.2
+        : 0.98
       : bot.botStyle === 'value'
-        ? 0.9
-        : 1.06;
-  valuation *= styleMult * (0.9 + Math.random() * 0.22);
+        ? 0.88
+        : 1.02;
+  valuation *= styleMult * (0.9 + Math.random() * 0.2);
 
   // Eğer zorunlu kaleci son slottaysa sınırlı modda maxBid'e, sınırsızda makul bir tavan değere çık
   if (lock.mustBuyGKNow && item.pos === 'KL') {
@@ -82,8 +82,14 @@ export function computeBotValuation(state, bot, item) {
     return roundMoney(Math.max(valuation, 12));
   }
 
+  // Bot bütçesini son slotlara bırakmak için tek oyuncuya kalan bakiyenin aşırı büyük kısmını basmasın
+  const softCap =
+    !state.pack.unlimitedBudget && lock.slotsLeft >= 3
+      ? roundMoney(Math.max(state.pack.minStep || 0.5, bot.balance - (lock.slotsLeft - 1) * 1.0))
+      : lock.maxBid;
+
   const clean = roundMoney(valuation);
-  return state.pack.unlimitedBudget ? clean : Math.min(lock.maxBid, clean);
+  return state.pack.unlimitedBudget ? clean : Math.min(lock.maxBid, softCap, clean);
 }
 
 export function decideBotAction(state, bot, fastMode = false) {
@@ -101,7 +107,7 @@ export function decideBotAction(state, bot, fastMode = false) {
   const maxWilling = computeBotValuation(state, bot, item);
   const lock = getReserveLock(bot, state.pack);
 
-  // Hiç pey yoksa her zaman minimum adımdan (0.50 TL) açılış yap; böylece 1.00 TL kalan oyuncular ilk hamlede devre dışı kalmaz
+  // Hiç pey yoksa minimum adımdan (0.50 TL) açılış yap; insanın kartı okuyabilmesi için açılış biraz daha sakin
   if (
     state.currentBid === 0 &&
     maxWilling > 0 &&
@@ -110,13 +116,13 @@ export function decideBotAction(state, bot, fastMode = false) {
     return {
       type: 'bid',
       amount: small,
-      delayMs: fastMode ? 140 : 600 + Math.random() * 900,
+      delayMs: fastMode ? 140 : 950 + Math.random() * 850,
     };
   }
 
   if (maxWilling >= small) {
     const canBig = evaluateBid(state, bot, big);
-    const jumpBig = canBig.allowed && maxWilling >= big + 0.65 && Math.random() < 0.28;
+    const jumpBig = canBig.allowed && maxWilling >= big + 1.2 && Math.random() < 0.25;
     const willSnipe =
       !fastMode && !state.pack.noTimeLimit && state.timeLeft !== null && state.timeLeft > 4 && Math.random() < 0.14;
     return {
@@ -126,12 +132,12 @@ export function decideBotAction(state, bot, fastMode = false) {
         ? 150
         : willSnipe
           ? Math.max(900, (state.timeLeft - 2.2) * 1000)
-          : 600 + Math.random() * 1100,
+          : 600 + Math.random() * 950,
     };
   }
 
   return {
     type: 'pass',
-    delayMs: fastMode ? 110 : 450 + Math.random() * 650,
+    delayMs: fastMode ? 110 : 500 + Math.random() * 650,
   };
 }

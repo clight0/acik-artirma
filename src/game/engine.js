@@ -35,10 +35,10 @@ export const GAME_MODES = [
   {
     id: 'local-4',
     title: "4'lü Aynı Cihaz",
-    subtitle: '4 Arkadaş Pass & Play',
+    subtitle: 'Yatay · 4 Köşe Masa Düzeni',
     playersCount: 4,
     humans: 4,
-    badge: '4 Kişi',
+    badge: 'Yatay · 4 Kişi',
     icon: 'users',
   },
 ];
@@ -59,12 +59,99 @@ export function shuffle(list) {
   return arr;
 }
 
+/**
+ * Dengeli deste üretici:
+ * - Her dalgada KL / DEF / ORT / FOR oranlarını dengeli dağıtır
+ * - İlk 6 kart içinde en az 1 KL (kaleci) olmasını garanti eder
+ * - Aynı mevkinin üst üste 2'den fazla gelmesini engeller
+ */
+export function buildBalancedDeck(items) {
+  const buckets = {
+    KL: shuffle(items.filter((p) => p.pos === 'KL')),
+    DEF: shuffle(items.filter((p) => p.pos === 'DEF')),
+    ORT: shuffle(items.filter((p) => p.pos === 'ORT')),
+    FOR: shuffle(items.filter((p) => p.pos === 'FOR')),
+    OTHER: shuffle(items.filter((p) => !['KL', 'DEF', 'ORT', 'FOR'].includes(p.pos))),
+  };
+
+  const waveTemplate = ['KL', 'DEF', 'DEF', 'DEF', 'ORT', 'ORT', 'ORT', 'FOR', 'FOR'];
+  const result = [];
+
+  const pushAntiStreak = (candidates) => {
+    const pool = shuffle(candidates);
+    while (pool.length > 0) {
+      const len = result.length;
+      const lastPos = len >= 1 ? result[len - 1].pos : null;
+      const prevPos = len >= 2 ? result[len - 2].pos : null;
+      const blockedPos = lastPos && lastPos === prevPos ? lastPos : null;
+
+      let pickIdx = 0;
+      if (blockedPos) {
+        const altIdx = pool.findIndex((c) => c.pos !== blockedPos);
+        if (altIdx !== -1) pickIdx = altIdx;
+      }
+      result.push(pool.splice(pickIdx, 1)[0]);
+    }
+  };
+
+  while (
+    buckets.KL.length > 0 ||
+    buckets.DEF.length > 0 ||
+    buckets.ORT.length > 0 ||
+    buckets.FOR.length > 0 ||
+    buckets.OTHER.length > 0
+  ) {
+    const wave = [];
+    for (const pos of waveTemplate) {
+      if (buckets[pos].length > 0) {
+        wave.push(buckets[pos].pop());
+      }
+    }
+    if (wave.length === 0) {
+      const leftovers = [
+        ...buckets.KL.splice(0),
+        ...buckets.DEF.splice(0),
+        ...buckets.ORT.splice(0),
+        ...buckets.FOR.splice(0),
+        ...buckets.OTHER.splice(0),
+      ];
+      pushAntiStreak(leftovers);
+      break;
+    }
+    pushAntiStreak(wave);
+  }
+
+  // İlk 6 kart içinde en az 1 KL olmasını garanti et
+  const firstGkIdx = result.findIndex((p) => p.pos === 'KL');
+  if (firstGkIdx >= 6) {
+    const targetIdx = 2 + Math.floor(Math.random() * 4); // 2..5 arası
+    const [gk] = result.splice(firstGkIdx, 1);
+    result.splice(targetIdx, 0, gk);
+  }
+
+  // Dalga sınırlarında oluşabilecek 3+ ardışık aynı mevki dizilerini temizle
+  for (let i = 2; i < result.length; i += 1) {
+    if (result[i].pos === result[i - 1].pos && result[i].pos === result[i - 2].pos) {
+      const swapIdx = result.findIndex((item, idx) => idx > i && item.pos !== result[i].pos);
+      if (swapIdx !== -1) {
+        [result[i], result[swapIdx]] = [result[swapIdx], result[i]];
+      }
+    }
+  }
+
+  return result;
+}
+
 export function getModeById(modeId) {
   return GAME_MODES.find((m) => m.id === modeId) || GAME_MODES[0];
 }
 
 export function isDualLandscapeMode(mode) {
   return Boolean(mode && mode.playersCount === 2 && mode.humans === 2);
+}
+
+export function isQuadTabletopMode(mode) {
+  return Boolean(mode && mode.playersCount === 4 && mode.humans === 4);
 }
 
 export function createGameState(pack, modeId, customNames = null) {
@@ -100,7 +187,7 @@ export function createGameState(pack, modeId, customNames = null) {
     pack,
     mode,
     players,
-    pool: shuffle(pack.items),
+    pool: buildBalancedDeck(pack.items),
     unsoldPool: [],
     roundNumber: 0,
     currentLot: null,
@@ -181,12 +268,26 @@ export function getNextBidAmounts(state) {
   };
 }
 
+export function isMaxPositionReached(player, pos, pack) {
+  const cap = pack.maxSlots?.[pos];
+  if (!cap) return false;
+  return countPosition(player.squad, pos) >= cap;
+}
+
+export function isFreeFillPhase(state) {
+  if (allPlayersComplete(state)) return false;
+  const incomplete = state.players.filter((p) => !isPlayerDone(p, state.pack));
+  if (incomplete.length === 0) return false;
+  return incomplete.every((p) => !canPlayerAffordAnyBid(p, state.pack));
+}
+
 export function canPlayerParticipateInLot(state, player) {
   if (!state.currentLot) return false;
   const lock = getReserveLock(player, state.pack);
   if (lock.slotsLeft === 0) return false;
   if (!canPlayerAffordAnyBid(player, state.pack)) return false;
   if (lock.mustBuyGKNow && state.currentLot.pos !== 'KL') return false;
+  if (isMaxPositionReached(player, state.currentLot.pos, state.pack)) return false;
   if (state.passedIds.includes(player.id)) return false;
   return true;
 }
@@ -204,6 +305,14 @@ export function evaluateBid(state, player, amount) {
   }
   if (lock.mustBuyGKNow && state.currentLot.pos !== 'KL') {
     return { allowed: false, reason: 'Son slot: KL zorunlu!', code: 'NEED_GK' };
+  }
+  if (isMaxPositionReached(player, state.currentLot.pos, state.pack)) {
+    const cap = state.pack.maxSlots?.[state.currentLot.pos];
+    return {
+      allowed: false,
+      reason: `En fazla ${cap} ${state.currentLot.pos}`,
+      code: 'MAX_POS',
+    };
   }
   if (state.highestBidderId === player.id) {
     return { allowed: false, reason: 'Sizde', code: 'LEADING' };
@@ -257,6 +366,78 @@ export function allPlayersComplete(state) {
   return state.players.every((p) => isPlayerDone(p, state.pack));
 }
 
+function getPreferredFreePositions(player, pack) {
+  const gk = countPosition(player.squad, 'KL');
+  const def = countPosition(player.squad, 'DEF');
+  const ort = countPosition(player.squad, 'ORT');
+  const fwd = countPosition(player.squad, 'FOR');
+  const lock = getReserveLock(player, pack);
+
+  if (lock.needsGK) return ['KL'];
+
+  // Zaten kaleci varsa asla 2. kaleciye öncelik verme; eksik mevkileri tamamla
+  const needs = [];
+  if (def < 3) needs.push({ pos: 'DEF', gap: 3 - def });
+  if (ort < 3) needs.push({ pos: 'ORT', gap: 3 - ort });
+  if (fwd < 1) needs.push({ pos: 'FOR', gap: 2 - fwd });
+  if (needs.length > 0) {
+    needs.sort((a, b) => b.gap - a.gap);
+    return needs.map((n) => n.pos);
+  }
+  const order = [
+    { pos: 'DEF', c: def },
+    { pos: 'ORT', c: ort },
+    { pos: 'FOR', c: fwd },
+  ].sort((a, b) => a.c - b.c);
+  if (gk === 0) return ['KL', ...order.map((o) => o.pos)];
+  return order.map((o) => o.pos);
+}
+
+function pickReserveLotForFreeFill(state) {
+  const incomplete = state.players
+    .filter((p) => !isPlayerDone(p, state.pack) && !canPlayerAffordAnyBid(p, state.pack))
+    .sort((a, b) => {
+      const diff = a.squad.length - b.squad.length;
+      if (diff !== 0) return diff;
+      return (b.isHuman ? 1 : 0) - (a.isHuman ? 1 : 0);
+    });
+  const target = incomplete[0];
+  if (!target) return -1;
+
+  // Bedelsiz tamamlamada unsoldPool'u da birleştir ki alt kademe oyuncular her zaman bulunabilsin
+  if (state.unsoldPool.length > 0) {
+    state.pool.push(...state.unsoldPool);
+    state.unsoldPool = [];
+  }
+
+  const preferredPos = getPreferredFreePositions(target, state.pack);
+
+  for (const pos of preferredPos) {
+    const indices = [];
+    for (let i = 0; i < state.pool.length; i += 1) {
+      if (state.pool[i].pos === pos) indices.push(i);
+    }
+    if (indices.length === 0) continue;
+
+    // Alt/yedek reytingli oyuncuları (<= 77 OVR) önceliklendir; en düşük 4 aday arasından rastgele seç
+    indices.sort((a, b) => state.pool[a].rating - state.pool[b].rating);
+    const lowTier = indices.filter((i) => state.pool[i].rating <= 77);
+    const shortList = lowTier.length > 0 ? lowTier.slice(0, 4) : indices.slice(0, 4);
+    return shortList[Math.floor(Math.random() * shortList.length)];
+  }
+
+  // Son çare: KL hariç en düşük reytingli oyuncu
+  const nonGk = [];
+  for (let i = 0; i < state.pool.length; i += 1) {
+    if (state.pool[i].pos !== 'KL') nonGk.push(i);
+  }
+  if (nonGk.length > 0) {
+    nonGk.sort((a, b) => state.pool[a].rating - state.pool[b].rating);
+    return nonGk[0];
+  }
+  return 0;
+}
+
 export function pickNextLot(state) {
   if (allPlayersComplete(state)) {
     state.phase = 'finished';
@@ -264,39 +445,61 @@ export function pickNextLot(state) {
     return null;
   }
 
-  // Havuz biterse satılmayanları karıştırıp geri koy; gerekirse yedek klonla
+  // Havuz biterse satılmayanları dengeli karıştırıp geri koy; gerekirse kalanları ekle
   if (state.pool.length === 0) {
     if (state.unsoldPool.length > 0) {
-      state.pool = shuffle(state.unsoldPool);
+      state.pool = buildBalancedDeck(state.unsoldPool);
       state.unsoldPool = [];
     } else {
       const takenIds = new Set(
         state.players.flatMap((p) => p.squad.map((s) => s.id))
       );
       const remaining = state.pack.items.filter((item) => !takenIds.has(item.id));
-      state.pool = shuffle(remaining.length > 0 ? remaining : state.pack.items);
+      state.pool = buildBalancedDeck(remaining.length > 0 ? remaining : state.pack.items);
     }
   }
 
-  // Zorunlu kaleci kilitlenmesini önlemek için akıllı çekiliş
-  const criticalGK = state.players.some((p) => {
-    const lock = getReserveLock(p, state.pack);
-    return !isPlayerDone(p, state.pack) && lock.needsGK && lock.slotsLeft > 0 && lock.slotsLeft <= 2;
-  });
-  const urgentGK = state.players.some((p) => {
-    const lock = getReserveLock(p, state.pack);
-    return !isPlayerDone(p, state.pack) && lock.needsGK && lock.slotsLeft > 0 && lock.slotsLeft <= 4;
-  });
-
   let pickedIndex = -1;
-  if (criticalGK || (urgentGK && Math.random() < 0.58)) {
-    pickedIndex = state.pool.findIndex((item) => item.pos === 'KL');
-    if (pickedIndex === -1) {
-      const fallbackGK = state.unsoldPool.findIndex((item) => item.pos === 'KL');
-      if (fallbackGK !== -1) {
-        const [gk] = state.unsoldPool.splice(fallbackGK, 1);
-        state.pool.unshift(gk);
-        pickedIndex = 0;
+
+  // Tüm eksik kadrolu oyuncuların bakiyesi bittiyse: bedelsiz yedek + eksik mevki tamamlama fazı
+  if (isFreeFillPhase(state)) {
+    pickedIndex = pickReserveLotForFreeFill(state);
+  } else {
+    // Ücretli faz: yalnızca hâlâ teklif verebilen oyuncuların kaleci ihtiyacına göre acil KL çek
+    const activePaying = state.players.filter(
+      (p) => !isPlayerDone(p, state.pack) && canPlayerAffordAnyBid(p, state.pack)
+    );
+    const criticalGK = activePaying.some((p) => {
+      const lock = getReserveLock(p, state.pack);
+      return lock.needsGK && lock.slotsLeft > 0 && lock.slotsLeft <= 2;
+    });
+    const urgentGK = activePaying.some((p) => {
+      const lock = getReserveLock(p, state.pack);
+      return lock.needsGK && lock.slotsLeft > 0 && lock.slotsLeft <= 4;
+    });
+
+    if (criticalGK || (urgentGK && Math.random() < 0.5)) {
+      pickedIndex = state.pool.findIndex((item) => item.pos === 'KL');
+      if (pickedIndex === -1) {
+        const fallbackGK = state.unsoldPool.findIndex((item) => item.pos === 'KL');
+        if (fallbackGK !== -1) {
+          const [gk] = state.unsoldPool.splice(fallbackGK, 1);
+          state.pool.unshift(gk);
+          pickedIndex = 0;
+        }
+      }
+    }
+
+    // Hâlâ teklif verebilen herkes zaten kaleci limitine (veya en az 1 KL + bot) ulaştıysa gereksiz KL atla
+    if (pickedIndex === -1 && state.pool.length > 0 && state.pool[0].pos === 'KL') {
+      const anyoneCanBuyGK = activePaying.some((p) => {
+        if (isMaxPositionReached(p, 'KL', state.pack)) return false;
+        if (!p.isHuman && countPosition(p.squad, 'KL') >= 1) return false;
+        return true;
+      });
+      if (!anyoneCanBuyGK) {
+        const nonGkIdx = state.pool.findIndex((item) => item.pos !== 'KL');
+        if (nonGkIdx !== -1) pickedIndex = nonGkIdx;
       }
     }
   }
@@ -317,14 +520,14 @@ export function pickNextLot(state) {
   state.lastSoldInfo = null;
   state.feed = [{ type: 'lot', text: `Tur #${state.roundNumber}: ${lot.name} (${lot.pos}) sahnede!` }];
 
-  // Kaleci zorunluluğu olan, kadrosu dolu olan veya bakiyesi yetersiz oyuncuları ücretli turdan otomatik pas işaretle
-  // (Bakiyesi bitenler, teklif gelmeyen / AI kadrosu dolduktan sonraki kartları bedelsiz alır.)
+  // Kaleci zorunluluğu olan, mevki sınırına ulaşan, kadrosu dolu olan veya bakiyesi yetersiz oyuncuları otomatik pas işaretle
   for (const p of state.players) {
     const lock = getReserveLock(p, state.pack);
     if (
       isPlayerDone(p, state.pack) ||
       !canPlayerAffordAnyBid(p, state.pack) ||
-      (lock.mustBuyGKNow && lot.pos !== 'KL')
+      (lock.mustBuyGKNow && lot.pos !== 'KL') ||
+      isMaxPositionReached(p, lot.pos, state.pack)
     ) {
       state.passedIds.push(p.id);
     }
@@ -458,14 +661,30 @@ export function applyPass(state, playerId) {
 }
 
 function pickFreeRecipient(state, lot) {
+  if (!isFreeFillPhase(state)) return null;
+
   const candidates = state.players.filter((p) => {
     if (p.squad.length >= state.pack.squadSize) return false;
     if (canPlayerAffordAnyBid(p, state.pack)) return false;
     const lock = getReserveLock(p, state.pack);
     if (lock.mustBuyGKNow && lot.pos !== 'KL') return false;
+    if (lot.pos === 'KL' && countPosition(p.squad, 'KL') >= 1) return false;
     return true;
   });
-  if (candidates.length === 0) return null;
+  if (candidates.length === 0) {
+    // Yalnızca KL geldi ve herkesin 1 KL'si varsa (son çare maxSlots sınırı dahilinde)
+    const fallback = state.players.filter((p) => {
+      if (p.squad.length >= state.pack.squadSize) return false;
+      if (canPlayerAffordAnyBid(p, state.pack)) return false;
+      const lock = getReserveLock(p, state.pack);
+      if (lock.mustBuyGKNow && lot.pos !== 'KL') return false;
+      if (isMaxPositionReached(p, lot.pos, state.pack)) return false;
+      return true;
+    });
+    if (fallback.length === 0) return null;
+    fallback.sort((a, b) => a.squad.length - b.squad.length);
+    return fallback[0];
+  }
 
   candidates.sort((a, b) => {
     if (lot.pos === 'KL') {
@@ -514,7 +733,7 @@ export function settleCurrentLot(state) {
     return { outcome: 'sold', info: state.lastSoldInfo };
   }
 
-  // Kimse pey vermediyse: bakiyesi bitip kadrosu eksik kalan oyuncuya bedelsiz (0.00 TL) ver
+  // Kimse pey vermediyse: yalnızca tüm ücretli teklifler bittiğinde (isFreeFillPhase) bedelsiz tamamla
   const freeWinner = pickFreeRecipient(state, state.currentLot);
   if (freeWinner) {
     const acquired = { ...state.currentLot, paid: 0 };

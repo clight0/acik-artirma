@@ -10,6 +10,7 @@ import {
   createGameState,
   getEligibleBidders,
   isDualLandscapeMode,
+  isQuadTabletopMode,
   pickNextLot,
   settleCurrentLot,
 } from './game/engine.js';
@@ -60,6 +61,7 @@ const saved = loadPrefs();
 const config = {
   packId: saved.packId || 'football',
   modeId: saved.modeId || 'bot-2',
+  local2Layout: saved.local2Layout === 'portrait' ? 'portrait' : 'landscape',
   soundEnabled: saved.soundEnabled !== undefined ? saved.soundEnabled : true,
 };
 sound.setEnabled(config.soundEnabled);
@@ -131,6 +133,12 @@ function clearBotTimeouts() {
   botTimeouts = [];
 }
 
+function shouldUseLandscape(mode) {
+  if (isQuadTabletopMode(mode)) return true;
+  if (isDualLandscapeMode(mode)) return config.local2Layout !== 'portrait';
+  return false;
+}
+
 function showHome() {
   clearTimers();
   setScreenOrientation('portrait');
@@ -157,6 +165,10 @@ function showHome() {
         config.modeId = modeId;
         savePrefs(config);
       },
+      onSelectLocal2Layout(layout) {
+        config.local2Layout = layout === 'portrait' ? 'portrait' : 'landscape';
+        savePrefs(config);
+      },
       onSelectPack(packId) {
         const pack = getPackById(packId);
         if (!pack.available) return;
@@ -179,7 +191,7 @@ function startNewGame() {
   selectedSquadPlayerId = gameState.players[0].id;
   matchResult = null;
   resetAuctionViewCache();
-  setScreenOrientation(isDualLandscapeMode(gameState.mode) ? 'landscape' : 'portrait');
+  setScreenOrientation(shouldUseLandscape(gameState.mode) ? 'landscape' : 'portrait');
   screen = 'auction';
   startNextRound();
 }
@@ -225,7 +237,14 @@ function auctionHandlers() {
       }
     },
     onHammerSell() {
-      if (!gameState || gameState.phase !== 'bidding' || !gameState.highestBidderId) return;
+      if (
+        !gameState ||
+        gameState.phase !== 'bidding' ||
+        !gameState.highestBidderId ||
+        !gameState.players.every((p) => p.isHuman)
+      ) {
+        return;
+      }
       finishCurrentLot();
     },
     onFastForward() {

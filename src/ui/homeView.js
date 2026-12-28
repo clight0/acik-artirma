@@ -173,7 +173,12 @@ export function renderHomeView(container, config, handlers) {
             <span>2 veya 4 Kişilik</span>
           </div>
           <div class="mode-grid">
-            ${GAME_MODES.map((mode) => `
+            ${GAME_MODES.map((mode) => {
+              const isLocal2 = mode.id === 'local-2';
+              const isPortrait1v1 = isLocal2 && config.local2Layout === 'portrait';
+              const badge = isPortrait1v1 ? 'Dikey · 2 Kişi' : mode.badge;
+              const subtitle = isPortrait1v1 ? 'Dikey · Karşılıklı Masa' : mode.subtitle;
+              return `
               <button
                 type="button"
                 id="mode-${mode.id}"
@@ -182,12 +187,33 @@ export function renderHomeView(container, config, handlers) {
               >
                 <div class="mode-head">
                   <span class="mode-icon">${ICONS[mode.icon] || ICONS.users}</span>
-                  <span class="mode-pill">${mode.badge}</span>
+                  <span class="mode-pill" ${isLocal2 ? 'id="local2-mode-pill"' : ''}>${badge}</span>
                 </div>
                 <div class="mode-title">${mode.title}</div>
-                <div class="mode-sub">${mode.subtitle}</div>
+                <div class="mode-sub" ${isLocal2 ? 'id="local2-mode-sub"' : ''}>${subtitle}</div>
               </button>
-            `).join('')}
+            `;
+            }).join('')}
+          </div>
+
+          <div id="local2-layout-bar" class="local2-layout-bar ${config.modeId === 'local-2' ? '' : 'hidden'}">
+            <span class="local2-layout-label">1v1 Masa Yönü</span>
+            <div class="local2-seg" role="group" aria-label="1v1 ekran yönü">
+              <button
+                type="button"
+                class="local2-seg-btn ${config.local2Layout !== 'portrait' ? 'active' : ''}"
+                data-local2-layout="landscape"
+              >
+                Yatay
+              </button>
+              <button
+                type="button"
+                class="local2-seg-btn ${config.local2Layout === 'portrait' ? 'active' : ''}"
+                data-local2-layout="portrait"
+              >
+                Dikey (Karşılıklı)
+              </button>
+            </div>
           </div>
         </section>
       </div>
@@ -212,6 +238,7 @@ export function renderHomeView(container, config, handlers) {
   container.querySelector('#home-board-strip')?.addEventListener('click', () => handlers.onOpenMessageBoard?.());
   container.querySelector('#start-game-btn')?.addEventListener('click', handlers.onStart);
 
+  const layoutBar = container.querySelector('#local2-layout-bar');
   container.querySelectorAll('[data-mode-id]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const modeId = btn.dataset.modeId;
@@ -219,6 +246,21 @@ export function renderHomeView(container, config, handlers) {
       container.querySelectorAll('[data-mode-id]').forEach((card) => {
         card.classList.toggle('selected', card.dataset.modeId === modeId);
       });
+      layoutBar?.classList.toggle('hidden', modeId !== 'local-2');
+    });
+  });
+
+  container.querySelectorAll('[data-local2-layout]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const layout = btn.dataset.local2Layout === 'portrait' ? 'portrait' : 'landscape';
+      handlers.onSelectLocal2Layout?.(layout);
+      container.querySelectorAll('[data-local2-layout]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.local2Layout === layout);
+      });
+      const pill = container.querySelector('#local2-mode-pill');
+      const sub = container.querySelector('#local2-mode-sub');
+      if (pill) pill.textContent = layout === 'portrait' ? 'Dikey · 2 Kişi' : 'Yatay · 2 Kişi';
+      if (sub) sub.textContent = layout === 'portrait' ? 'Dikey · Karşılıklı Masa' : 'Yatay · Karşılıklı 2 Kişilik';
     });
   });
 

@@ -160,6 +160,9 @@
   letter-spacing: 0.025em;
   line-height: 1.2;
   max-width: 100%;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .mg-hub-trust-badge svg {

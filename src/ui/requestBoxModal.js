@@ -9,6 +9,7 @@ import {
   setNickname,
   submitPlayerRequest,
 } from '../services/community.js';
+import { getSavedPlayerProfile } from '../services/leaderboard.js';
 import { escapeHtml, ICONS } from './icons.js';
 
 const REQUEST_CATS = {
@@ -37,6 +38,7 @@ export function openRequestBoxModal() {
   const existing = document.getElementById('request-box-backdrop');
   if (existing) existing.remove();
 
+  const permanentProfile = getSavedPlayerProfile();
   let requests = loadCachedRequests();
   let statuses = getLocalRequestStatuses();
   let feedback = { text: '', isError: false };
@@ -85,6 +87,7 @@ export function openRequestBoxModal() {
               placeholder="Adın (isteğe bağlı)"
               maxlength="24"
               value="${escapeHtml(getNickname())}"
+              ${permanentProfile ? 'readonly title="Kalıcı oyuncu adın Sıralama ekranından yönetilir"' : ''}
             />
           </div>
           <input

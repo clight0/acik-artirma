@@ -59,6 +59,10 @@ export function renderMiniGamesHub(
 
   const countFor = (catId) =>
     catId === 'all' ? games.length : games.filter((g) => g.category === catId).length;
+  const visibleCategories = CATEGORIES.filter((c) => c.id === 'all' || countFor(c.id) > 0);
+  if (!visibleCategories.some((c) => c.id === currentCategory)) {
+    currentCategory = 'all';
+  }
 
   function renderCardsHtml(catId) {
     const filtered =
@@ -122,7 +126,7 @@ export function renderMiniGamesHub(
       <div class="mg-hub-scroll">
         <section class="mg-hub-hero" aria-label="Mini oyunlar özeti">
           <div class="mg-hub-hero-top">
-            <span class="mg-hub-trust-badge">
+            <span class="mg-hub-trust-badge" id="mg-hub-secret-trigger">
               ${ICONS.shield}
               <span>Adil Oyun · Sıfır Gizli İpucu</span>
             </span>
@@ -149,8 +153,9 @@ export function renderMiniGamesHub(
         </section>
 
         <nav class="mg-hub-filters" aria-label="Oyun kategorileri">
-          ${CATEGORIES.map(
-            (c) => `
+          ${visibleCategories
+            .map(
+              (c) => `
               <button
                 type="button"
                 class="mg-hub-filter-pill ${currentCategory === c.id ? 'is-active' : ''}"
@@ -160,7 +165,8 @@ export function renderMiniGamesHub(
                 <span class="mg-hub-filter-count">${countFor(c.id)}</span>
               </button>
             `
-          ).join('')}
+            )
+            .join('')}
         </nav>
 
         <section class="mg-hub-list" id="mg-hub-list" aria-label="Mini oyun listesi">
@@ -179,6 +185,24 @@ export function renderMiniGamesHub(
   }
 
   bindCardClicks();
+
+  const secretTrigger = container.querySelector('#mg-hub-secret-trigger');
+  if (secretTrigger && typeof handlers.onUnlockSecretCasino === 'function') {
+    let secretTapCount = 0;
+    let secretLastTapAt = 0;
+    secretTrigger.addEventListener('click', () => {
+      const now = Date.now();
+      if (now - secretLastTapAt > 2000) {
+        secretTapCount = 0;
+      }
+      secretLastTapAt = now;
+      secretTapCount += 1;
+      if (secretTapCount >= 5) {
+        secretTapCount = 0;
+        handlers.onUnlockSecretCasino();
+      }
+    });
+  }
 
   container.querySelector('#mg-hub-back')?.addEventListener('click', () => {
     handlers.onBackToHome?.();

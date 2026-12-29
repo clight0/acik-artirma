@@ -8,6 +8,7 @@ import {
   setNickname,
   subscribeChatStream,
 } from '../services/community.js';
+import { getSavedPlayerProfile } from '../services/leaderboard.js';
 import { escapeHtml, ICONS } from './icons.js';
 
 const QUICK_EMOJIS = ['🔥', '😂', '👏', '⚽', '🏆', '💎', '😮', '💀'];
@@ -30,6 +31,7 @@ export function openChatModal() {
   if (existing) existing.remove();
 
   const myClientId = getClientId();
+  const permanentProfile = getSavedPlayerProfile();
   let messages = loadCachedChatMessages();
   let online = false;
   let lastSendAt = 0;
@@ -63,7 +65,7 @@ export function openChatModal() {
       </header>
 
       <div class="comm-nick-bar">
-        <label for="chat-nick-input" class="comm-nick-label">Rumuz:</label>
+        <label for="chat-nick-input" class="comm-nick-label">${permanentProfile ? 'Adın:' : 'Rumuz:'}</label>
         <input
           type="text"
           id="chat-nick-input"
@@ -71,6 +73,7 @@ export function openChatModal() {
           placeholder="Adın veya takma adın"
           maxlength="24"
           value="${escapeHtml(getNickname())}"
+          ${permanentProfile ? 'readonly title="Kalıcı oyuncu adın Sıralama ekranından yönetilir"' : ''}
         />
       </div>
 

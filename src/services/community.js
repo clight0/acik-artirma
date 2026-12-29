@@ -16,6 +16,7 @@ import {
 } from 'firebase/firestore';
 import { decodeUtf8Base64, encodeUtf8Base64, getAdminToken } from './announcements.js';
 import { auth, db, ensureFirebaseAuth, handleFirestoreError, OperationType } from './firebase.js';
+import { getSavedPlayerProfile } from './leaderboard.js';
 
 const REPO_SLUG = 'clight0/acik-artirma';
 const REQUESTS_FILE = 'requests.json';
@@ -52,6 +53,8 @@ export function getCurrentAuthUid() {
 }
 
 export function getNickname() {
+  const permanent = getSavedPlayerProfile()?.displayName;
+  if (permanent) return permanent;
   try {
     return (localStorage.getItem(NICK_KEY) || '').trim();
   } catch {
@@ -60,6 +63,8 @@ export function getNickname() {
 }
 
 export function setNickname(raw) {
+  const permanent = getSavedPlayerProfile()?.displayName;
+  if (permanent) return permanent;
   const clean = String(raw || '').trim().slice(0, 24);
   try {
     localStorage.setItem(NICK_KEY, clean);

@@ -4,7 +4,7 @@ import { GAME_MODES } from '../game/engine.js';
 import { version } from '../../package.json';
 import { escapeHtml, ICONS } from './icons.js';
 
-import { MINI_GAMES } from '../minigames/index.js';
+import { getVisibleMiniGames } from '../minigames/index.js';
 import { getTotalMiniGameSummary } from '../minigames/statsStore.js';
 
 const APK_DOWNLOAD_URL = `https://github.com/clight0/acik-artirma/releases/download/v${version}/acik-artirma-v${version}.apk`;
@@ -128,15 +128,22 @@ export function renderHomeView(container, config, handlers) {
           <button type="button" id="open-chat-btn" class="home-comm-btn is-chat" aria-label="Genel Sohbet">
             <span class="home-comm-icon">${ICONS.chat}</span>
             <span class="home-comm-copy">
-              <strong>Genel Sohbet</strong>
+              <strong>Sohbet</strong>
               <small>Anlık chat</small>
             </span>
           </button>
           <button type="button" id="open-requests-btn" class="home-comm-btn is-req" aria-label="İstek Kutusu">
             <span class="home-comm-icon">${ICONS.inbox}</span>
             <span class="home-comm-copy">
-              <strong>İstek Kutusu</strong>
-              <small>Oyuncu / öneri</small>
+              <strong>İstek</strong>
+              <small>Öneri yaz</small>
+            </span>
+          </button>
+          <button type="button" id="open-leaderboard-btn" class="home-comm-btn is-lb" aria-label="Sıralama">
+            <span class="home-comm-icon">${ICONS.trophy}</span>
+            <span class="home-comm-copy">
+              <strong>Sıralama</strong>
+              <small>En aktifler</small>
             </span>
           </button>
         </div>
@@ -252,35 +259,49 @@ export function renderHomeView(container, config, handlers) {
         </section>
 
         <section class="mini-games-home-section" aria-label="Mini Oyunlar Salonu">
+          ${(() => {
+            const visibleGames = getVisibleMiniGames();
+            const shortTitles = visibleGames.map((g) => g.title.replace(/^VIP\s+/i, ''));
+            const subLabel =
+              shortTitles.length > 1
+                ? `${shortTitles.slice(0, -1).join(', ')} ve ${shortTitles[shortTitles.length - 1]}`
+                : shortTitles[0] || '';
+            return `
           <div class="section-label">
             <span>Mini Oyunlar</span>
-            <span>${MINI_GAMES.length} Adil Masa Oyunu</span>
+            <span>${visibleGames.length} Adil Masa Oyunu</span>
           </div>
           <div class="mini-games-banner" id="open-minigames-hub">
             <div class="mini-games-banner-top">
               <div class="mini-games-banner-icon">${ICONS.arcade || ICONS.gamepad}</div>
               <div class="mini-games-banner-copy">
                 <div class="mini-games-banner-title">Mini Oyunlar Salonu</div>
-                <div class="mini-games-banner-sub">
-                  Satranç, Blackjack 21, Rulet, Penaltı, XOX, Hedef 4 ve Kutu Kapmaca
-                </div>
+                <div class="mini-games-banner-sub">${escapeHtml(subLabel)}</div>
               </div>
               <span class="mini-games-banner-arrow" aria-hidden="true">›</span>
             </div>
             <div class="mini-games-quick-row">
-              ${MINI_GAMES.map(
-                (mg) => `
+              ${visibleGames
+                .map(
+                  (mg) => `
                   <button
                     type="button"
                     class="mini-games-quick-pill"
                     data-quick-mg="${escapeHtml(mg.id)}"
                   >
-                    ${escapeHtml(mg.title.split(' ')[0])}
+                    ${escapeHtml(
+                      mg.id === 'roulette'
+                        ? 'Rulet'
+                        : mg.title.replace(/^VIP\s+/i, '').split(' ')[0]
+                    )}
                   </button>
                 `
-              ).join('')}
+                )
+                .join('')}
             </div>
           </div>
+            `;
+          })()}
         </section>
       </div>
 
@@ -304,6 +325,7 @@ export function renderHomeView(container, config, handlers) {
   container.querySelector('#home-board-strip')?.addEventListener('click', () => handlers.onOpenMessageBoard?.());
   container.querySelector('#open-chat-btn')?.addEventListener('click', () => handlers.onOpenChat?.());
   container.querySelector('#open-requests-btn')?.addEventListener('click', () => handlers.onOpenRequests?.());
+  container.querySelector('#open-leaderboard-btn')?.addEventListener('click', () => handlers.onOpenLeaderboard?.());
   container.querySelector('#open-minigames-hub')?.addEventListener('click', (e) => {
     if (e.target.closest('[data-quick-mg]')) return;
     handlers.onOpenMiniGames?.();

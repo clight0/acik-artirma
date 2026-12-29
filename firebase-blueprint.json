@@ -80,6 +80,95 @@
         }
       },
       "required": ["uid", "clientId", "author", "category", "title", "body", "status", "createdAt"]
+    },
+    "UsernameReservation": {
+      "title": "Username Reservation",
+      "description": "Unique normalized username lock bound to a single anonymous Firebase Auth UID",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Owning Firebase Auth UID",
+          "maxLength": 128
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Original display name preserving casing and Turkish letters",
+          "maxLength": 16
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when claimed"
+        }
+      },
+      "required": ["uid", "displayName", "createdAt"]
+    },
+    "LeaderboardEntry": {
+      "title": "Leaderboard Entry",
+      "description": "Device-bound player identity and time-spent leaderboard record",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Owning Firebase Auth UID",
+          "maxLength": 128
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Permanent unique display name",
+          "maxLength": 16
+        },
+        "usernameKey": {
+          "type": "string",
+          "description": "Normalized ASCII unique key matching usernames/{usernameKey}",
+          "maxLength": 24,
+          "pattern": "^[a-z0-9][a-z0-9_]{1,22}[a-z0-9]$"
+        },
+        "nameChangesLeft": {
+          "type": "integer",
+          "description": "Remaining name changes (starts at 1, becomes 0 after one rename)"
+        },
+        "totalSeconds": {
+          "type": "integer",
+          "description": "Total active visible seconds spent in the app"
+        },
+        "weeklySeconds": {
+          "type": "integer",
+          "description": "Seconds spent in the current ISO week"
+        },
+        "weekIndex": {
+          "type": "integer",
+          "description": "Current UTC ISO week index since 1970-01-05 (Monday 00:00 UTC)"
+        },
+        "lastHeartbeatAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last accepted playtime heartbeat"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the player claimed their name"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "usernameKey",
+        "nameChangesLeft",
+        "totalSeconds",
+        "weeklySeconds",
+        "weekIndex",
+        "lastHeartbeatAt",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -90,6 +179,14 @@
     "/player_requests/{requestId}": {
       "schema": "PlayerRequest",
       "description": "Shared community feature and player suggestion inbox"
+    },
+    "/usernames/{usernameKey}": {
+      "schema": "UsernameReservation",
+      "description": "Unique username reservation registry (first-come, first-served)"
+    },
+    "/leaderboard/{uid}": {
+      "schema": "LeaderboardEntry",
+      "description": "Permanent unique player identity and all-time/weekly playtime leaderboard"
     }
   }
 }

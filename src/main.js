@@ -38,7 +38,14 @@ import { showUpdateModal } from './ui/updateModal.js';
 import { openAdminMessagePopup, openMessageBoardModal } from './ui/messageBoardModal.js';
 import { openChatModal } from './ui/chatModal.js';
 import { openRequestBoxModal } from './ui/requestBoxModal.js';
-import { getMiniGameById, MINI_GAMES } from './minigames/index.js';
+import { openLeaderboardModal } from './ui/leaderboardModal.js';
+import { startPlaytimeTracker } from './services/leaderboard.js';
+import {
+  getMiniGameById,
+  getVisibleMiniGames,
+  isSecretCasinoUnlocked,
+  unlockSecretCasino,
+} from './minigames/index.js';
 import { renderMiniGamesHub, renderMiniGameStage } from './minigames/hubView.js';
 
 const PREFS_KEY = 'acik_artirma_prefs_v1';
@@ -189,7 +196,7 @@ function openMiniGamesHub(category = lastMiniGameCategory) {
   renderMiniGamesHub(
     appEl,
     {
-      games: MINI_GAMES,
+      games: getVisibleMiniGames(),
       soundEnabled: config.soundEnabled,
       activeCategory: lastMiniGameCategory,
     },
@@ -204,6 +211,13 @@ function openMiniGamesHub(category = lastMiniGameCategory) {
         lastMiniGameCategory = activeCat || 'all';
         openMiniGame(gameId);
       },
+      onUnlockSecretCasino: isSecretCasinoUnlocked()
+        ? undefined
+        : () => {
+            unlockSecretCasino();
+            sound.win?.();
+            openMiniGamesHub('all');
+          },
     }
   );
 }
@@ -282,6 +296,10 @@ function showHome() {
       onOpenRequests() {
         if (enforceMandatoryUpdate()) return;
         openRequestBoxModal();
+      },
+      onOpenLeaderboard() {
+        if (enforceMandatoryUpdate()) return;
+        openLeaderboardModal();
       },
       onOpenMiniGames: () => openMiniGamesHub('all'),
       onOpenMiniGame: (gameId) => openMiniGame(gameId),
@@ -696,6 +714,7 @@ async function runStartupChecks() {
 
 function initApp() {
   showHome();
+  startPlaytimeTracker();
   runStartupChecks();
 
   document.addEventListener('visibilitychange', () => {

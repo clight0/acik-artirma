@@ -4,35 +4,64 @@ rules_version = '2';
 // Collection chat_messages (ID: auto-generated) -> fields:
 //   uid: string (required, immutable, == request.auth.uid on create, size 1..128)
 //   clientId: string (required, immutable, size 1..64)
-//   author: string (required, size 1..24)
+//   author: string (required, size 1..24; must match leaderboard/{uid}.displayName if registered)
 //   text: string (required, size 1..400)
 //   createdAt: timestamp (required, immutable, == request.time on create)
 // Collection player_requests (ID: auto-generated) -> fields:
 //   uid: string (required, immutable, == request.auth.uid on create, size 1..128)
 //   clientId: string (required, immutable, size 1..64)
-//   author: string (required, size 1..24)
+//   author: string (required, size 1..24; must match leaderboard/{uid}.displayName if registered)
 //   category: string (required, in ['karakter', 'ozellik', 'hata', 'diger'])
 //   title: string (required, size 1..80)
 //   body: string (required, size 0..500)
 //   status: string (required, in ['open', 'done'], == 'open' on create)
 //   createdAt: timestamp (required, immutable, == request.time on create)
+// Collection usernames (ID: normalized ASCII usernameKey, ^[a-z0-9][a-z0-9_]{1,22}[a-z0-9]$) -> fields:
+//   uid: string (required, immutable, == request.auth.uid on create, size 1..128)
+//   displayName: string (required, size 3..16, matches leaderboard/{uid}.displayName)
+//   createdAt: timestamp (required, immutable, == request.time on create)
+// Collection leaderboard (ID: Firebase Auth UID) -> fields:
+//   uid: string (required, immutable, == docId == request.auth.uid on create, size 1..128)
+//   displayName: string (required, size 3..16, matches usernames/{usernameKey}.displayName)
+//   usernameKey: string (required, ^[a-z0-9][a-z0-9_]{1,22}[a-z0-9]$, reserved in usernames/{usernameKey})
+//   nameChangesLeft: int (required, == 1 on create, 0 or 1, can only transition 1 -> 0)
+//   totalSeconds: int (required, == 0 on create, monotonic, delta <= min(180, elapsedServerSec))
+//   weeklySeconds: int (required, == 0 on create, <= totalSeconds, delta coupled to totalSeconds)
+//   weekIndex: int (required, == server UTC Monday-00:00 week index since 1970-01-05)
+//   lastHeartbeatAt: timestamp (required, == request.time on create & heartbeat, min 90s interval)
+//   createdAt: timestamp (required, immutable, == request.time on create)
+//   updatedAt: timestamp (required, == request.time)
 //
 // Access Matrix:
 // Collection chat_messages ->
 //   get/list: any authenticated player (public shared global chat room);
-//   create: authenticated player with uid == request.auth.uid and valid schema;
+//   create: authenticated player with uid == request.auth.uid, author matching permanent name if registered, valid schema;
 //   update: denied (chat messages are immutable);
 //   delete: message owner (resource.data.uid == request.auth.uid) or admin.
 // Collection player_requests ->
 //   get/list: any authenticated player (shared community request board);
-//   create: authenticated player with uid == request.auth.uid, status == 'open', and valid schema;
-//   update: owner (only author/category/title/body, status immutable) or admin (all mutable fields including status);
+//   create: authenticated player with uid == request.auth.uid, status == 'open', author matching permanent name if registered;
+//   update: owner (only author/category/title/body, status immutable, author matched if registered) or admin (all mutable fields including status);
 //   delete: request owner (resource.data.uid == request.auth.uid) or admin.
+// Collection usernames ->
+//   get: any authenticated player (availability check); list: denied;
+//   create: authenticated player claiming doc with uid == request.auth.uid matching leaderboard/{uid} atomically;
+//   update: denied;
+//   delete: owning player only during a valid rename transaction (leaderboard usernameKey changes), or admin.
+// Collection leaderboard ->
+//   get/list: any authenticated player (public shared playtime leaderboard);
+//   create: owning player (uid == request.auth.uid == docId) with zero counters, server weekIndex, nameChangesLeft == 1, reserved usernameKey+displayName;
+//   update: owning player via EITHER heartbeat branch (server weekIndex, coupled delta <= min(180, elapsedServerSec), >=90s gap) OR 1-time rename branch (1 -> 0, deletes old reservation, reserves new usernameKey+displayName);
+//   delete: admin only (prevents resetting nameChangesLeft by deleting and recreating).
 
 service cloud.firestore {
   match /databases/{database}/documents {
     function isAuthenticated() {
       return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
     }
 
     function isAdmin() {
@@ -51,6 +80,23 @@ service cloud.firestore {
 
     function areImmutableFieldsUnchanged(fields) {
       return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function currentServerWeekIndex() {
+      // Unix epoch 1970-01-05 00:00:00Z (Monday) = 345600000 ms; 1 week = 604800000 ms
+      return math.floor((request.time.toMillis() - 345600000) / 604800000);
+    }
+
+    function isValidUsernameKey(key) {
+      return key is string
+        && key.size() >= 3
+        && key.size() <= 24
+        && key.matches('^[a-z0-9][a-z0-9_]{1,22}[a-z0-9]$');
+    }
+
+    function isAuthorBoundToProfile(author) {
+      return !exists(/databases/$(database)/documents/leaderboard/$(request.auth.uid))
+        || get(/databases/$(database)/documents/leaderboard/$(request.auth.uid)).data.displayName == author;
     }
 
     function isValidChatMessage(data) {
@@ -76,12 +122,92 @@ service cloud.firestore {
         && data.createdAt is timestamp;
     }
 
+    function isValidUsernameReservation(data, key) {
+      return hasRequiredFields(['uid', 'displayName', 'createdAt'])
+        && hasOnlyAllowedFields(['uid', 'displayName', 'createdAt'])
+        && isValidUsernameKey(key)
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128
+        && data.displayName is string && data.displayName.size() >= 3 && data.displayName.size() <= 16
+        && data.createdAt is timestamp;
+    }
+
+    function isValidLeaderboardEntry(data) {
+      return hasRequiredFields([
+          'uid', 'displayName', 'usernameKey', 'nameChangesLeft',
+          'totalSeconds', 'weeklySeconds', 'weekIndex',
+          'lastHeartbeatAt', 'createdAt', 'updatedAt'
+        ])
+        && hasOnlyAllowedFields([
+          'uid', 'displayName', 'usernameKey', 'nameChangesLeft',
+          'totalSeconds', 'weeklySeconds', 'weekIndex',
+          'lastHeartbeatAt', 'createdAt', 'updatedAt'
+        ])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128
+        && data.displayName is string && data.displayName.size() >= 3 && data.displayName.size() <= 16
+        && isValidUsernameKey(data.usernameKey)
+        && data.nameChangesLeft is int && (data.nameChangesLeft == 0 || data.nameChangesLeft == 1)
+        && data.totalSeconds is int && data.totalSeconds >= 0 && data.totalSeconds <= 100000000
+        && data.weeklySeconds is int && data.weeklySeconds >= 0 && data.weeklySeconds <= 604800
+        && data.weeklySeconds <= data.totalSeconds
+        && data.weekIndex is int && data.weekIndex >= 2500 && data.weekIndex <= 20000
+        && data.lastHeartbeatAt is timestamp
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isUsernameReservedByCaller(key, expectedDisplayName) {
+      return isValidUsernameKey(key)
+        && existsAfter(/databases/$(database)/documents/usernames/$(key))
+        && getAfter(/databases/$(database)/documents/usernames/$(key)).data.uid == request.auth.uid
+        && getAfter(/databases/$(database)/documents/usernames/$(key)).data.displayName == expectedDisplayName;
+    }
+
+    function isValidHeartbeatUpdate() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'totalSeconds', 'weeklySeconds', 'weekIndex', 'lastHeartbeatAt', 'updatedAt'
+        ])
+        && request.resource.data.lastHeartbeatAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.weekIndex == currentServerWeekIndex()
+        && request.time >= resource.data.lastHeartbeatAt + duration.value(90, 's')
+        && request.resource.data.totalSeconds >= resource.data.totalSeconds
+        && request.resource.data.totalSeconds - resource.data.totalSeconds <= 180
+        && request.resource.data.totalSeconds - resource.data.totalSeconds
+          <= math.floor((request.time.toMillis() - resource.data.lastHeartbeatAt.toMillis()) / 1000)
+        && (
+          (
+            request.resource.data.weekIndex == resource.data.weekIndex
+            && request.resource.data.weeklySeconds >= resource.data.weeklySeconds
+            && request.resource.data.weeklySeconds - resource.data.weeklySeconds
+              == request.resource.data.totalSeconds - resource.data.totalSeconds
+          )
+          || (
+            request.resource.data.weekIndex > resource.data.weekIndex
+            && request.resource.data.weeklySeconds
+              == request.resource.data.totalSeconds - resource.data.totalSeconds
+          )
+        );
+    }
+
+    function isValidOneTimeRename() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'displayName', 'usernameKey', 'nameChangesLeft', 'updatedAt'
+        ])
+        && resource.data.nameChangesLeft == 1
+        && request.resource.data.nameChangesLeft == 0
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.usernameKey != resource.data.usernameKey
+        && !existsAfter(/databases/$(database)/documents/usernames/$(resource.data.usernameKey))
+        && isUsernameReservedByCaller(request.resource.data.usernameKey, request.resource.data.displayName);
+    }
+
     match /chat_messages/{messageId} {
       allow get, list: if isAuthenticated();
       allow create: if isAuthenticated()
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.createdAt == request.time
-        && isValidChatMessage(request.resource.data);
+        && isValidChatMessage(request.resource.data)
+        && isAuthorBoundToProfile(request.resource.data.author);
       allow update: if false;
       allow delete: if isAuthenticated()
         && (resource.data.uid == request.auth.uid || isAdmin());
@@ -93,16 +219,63 @@ service cloud.firestore {
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.status == 'open'
         && request.resource.data.createdAt == request.time
-        && isValidPlayerRequest(request.resource.data);
+        && isValidPlayerRequest(request.resource.data)
+        && isAuthorBoundToProfile(request.resource.data.author);
       allow update: if isAuthenticated()
         && isValidPlayerRequest(request.resource.data)
         && areImmutableFieldsUnchanged(['uid', 'clientId', 'createdAt'])
         && (
-          (resource.data.uid == request.auth.uid && areImmutableFieldsUnchanged(['status']))
+          (
+            resource.data.uid == request.auth.uid
+            && areImmutableFieldsUnchanged(['status'])
+            && isAuthorBoundToProfile(request.resource.data.author)
+          )
           || isAdmin()
         );
       allow delete: if isAuthenticated()
         && (resource.data.uid == request.auth.uid || isAdmin());
+    }
+
+    match /usernames/{usernameKey} {
+      allow get: if isAuthenticated();
+      allow list: if false;
+      allow create: if isAuthenticated()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && isValidUsernameReservation(request.resource.data, usernameKey)
+        && existsAfter(/databases/$(database)/documents/leaderboard/$(request.auth.uid))
+        && getAfter(/databases/$(database)/documents/leaderboard/$(request.auth.uid)).data.usernameKey == usernameKey
+        && getAfter(/databases/$(database)/documents/leaderboard/$(request.auth.uid)).data.displayName == request.resource.data.displayName;
+      allow update: if false;
+      allow delete: if isAuthenticated()
+        && (
+          (
+            resource.data.uid == request.auth.uid
+            && existsAfter(/databases/$(database)/documents/leaderboard/$(request.auth.uid))
+            && getAfter(/databases/$(database)/documents/leaderboard/$(request.auth.uid)).data.usernameKey != usernameKey
+          )
+          || isAdmin()
+        );
+    }
+
+    match /leaderboard/{uid} {
+      allow get, list: if isAuthenticated();
+      allow create: if isOwner(uid)
+        && request.resource.data.uid == uid
+        && request.resource.data.nameChangesLeft == 1
+        && request.resource.data.totalSeconds == 0
+        && request.resource.data.weeklySeconds == 0
+        && request.resource.data.weekIndex == currentServerWeekIndex()
+        && request.resource.data.lastHeartbeatAt == request.time
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && isValidLeaderboardEntry(request.resource.data)
+        && isUsernameReservedByCaller(request.resource.data.usernameKey, request.resource.data.displayName);
+      allow update: if isOwner(uid)
+        && isValidLeaderboardEntry(request.resource.data)
+        && areImmutableFieldsUnchanged(['uid', 'createdAt'])
+        && (isValidHeartbeatUpdate() || isValidOneTimeRename());
+      allow delete: if isAdmin();
     }
 
     match /{document=**} {

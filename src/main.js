@@ -83,8 +83,16 @@ let announcementsList = [];
 let latestKnownApkUrl = null;
 let lastCheckAt = 0;
 let pendingPopupCheck = false;
+let mandatoryUpdateInfo = null;
 let miniGameCleanup = null;
 let lastMiniGameCategory = 'all';
+
+function enforceMandatoryUpdate() {
+  if (!mandatoryUpdateInfo) return false;
+  document.getElementById('message-board-backdrop')?.remove();
+  showUpdateModal(mandatoryUpdateInfo);
+  return true;
+}
 
 function refreshHomeBoard() {
   if (screen !== 'home') return;
@@ -96,6 +104,7 @@ function refreshHomeBoard() {
 }
 
 function openBoard() {
+  if (enforceMandatoryUpdate()) return;
   openMessageBoardModal({
     initialMessages: announcementsList.length > 0 ? announcementsList : null,
     onMessagesChanged(nextMessages) {
@@ -106,7 +115,7 @@ function openBoard() {
 }
 
 function maybeShowAutoAnnouncement() {
-  if (screen !== 'home') return;
+  if (mandatoryUpdateInfo || screen !== 'home') return;
   if (document.getElementById('update-modal-backdrop')) {
     pendingPopupCheck = true;
     return;
@@ -152,6 +161,7 @@ function shouldUseLandscape(mode) {
 }
 
 function openMiniGamesHub(category = lastMiniGameCategory) {
+  if (enforceMandatoryUpdate()) return;
   clearTimers();
   setScreenOrientation('portrait');
   screen = 'minigames-hub';
@@ -181,6 +191,7 @@ function openMiniGamesHub(category = lastMiniGameCategory) {
 }
 
 function openMiniGame(gameId) {
+  if (enforceMandatoryUpdate()) return;
   const game = getMiniGameById(gameId);
   if (!game) {
     openMiniGamesHub();
@@ -257,6 +268,7 @@ function showHome() {
 }
 
 function startNewGame() {
+  if (enforceMandatoryUpdate()) return;
   clearTimers();
   const pack = getPackById(config.packId);
   gameState = createGameState(pack, config.modeId);
@@ -602,14 +614,10 @@ async function runStartupChecks() {
   const updatePromise = checkForAppUpdate().then((info) => {
     latestKnownApkUrl = info.apkUrl;
     refreshHomeBoard();
-    if (info.hasUpdate && screen === 'home') {
-      showUpdateModal(info, {
-        onClose() {
-          if (pendingPopupCheck) {
-            maybeShowAutoAnnouncement();
-          }
-        },
-      });
+    if (info.hasUpdate) {
+      mandatoryUpdateInfo = info;
+      clearTimers();
+      enforceMandatoryUpdate();
     }
     return info;
   });
@@ -630,7 +638,10 @@ function initApp() {
 
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible') return;
-    if (screen !== 'home') return;
+    if (mandatoryUpdateInfo) {
+      enforceMandatoryUpdate();
+      return;
+    }
     if (Date.now() - lastCheckAt < 60_000) return;
     runStartupChecks();
   });

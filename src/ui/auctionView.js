@@ -883,6 +883,7 @@ function attachPortraitWithFallback(img, lot, portrait, isStillValid, onLoaded) 
    4'lü Masa ve 1v1 Dikey Karşılıklı Modlar İçin
    ========================================== */
 function buildMirrorHalfHtml(lot, pack, tier, lotKey, flipped) {
+  const isBattle = pack?.matchType === 'battle';
   return `
     <article class="tabletop-card tier-${tier.id} ${flipped ? 'is-flipped' : ''}" data-lot-key="${escapeHtml(lotKey)}">
       <div class="tt-visual-wrap" data-tt-visual>
@@ -897,11 +898,19 @@ function buildMirrorHalfHtml(lot, pack, tier, lotKey, flipped) {
       </div>
 
       <div class="tt-card-info">
+        ${
+          isBattle
+            ? lot.tag
+              ? `<div class="tt-top-line"><span class="tt-tier-tag">${escapeHtml(lot.tag)}</span></div>`
+              : ''
+            : `
         <div class="tt-top-line">
           <span class="tt-rating display-num">${lot.rating}</span>
           <span class="lot-pos-pill tt-pos pos-${escapeHtml(lot.pos)}">${escapeHtml(lot.pos)}</span>
           <span class="tt-tier-tag">${escapeHtml(tier.label)}</span>
         </div>
+        `
+        }
         <div class="tt-name">${escapeHtml(lot.name)}</div>
         <div class="tt-club">${escapeHtml(lot.club)} • ${escapeHtml(lot.flag)} ${escapeHtml(lot.country)}</div>
         <div class="tt-bid-row">
@@ -970,11 +979,22 @@ function renderLotCard(container, state) {
   const lot = state.currentLot;
   if (!slot || !lot) return;
 
+  const isBattle = state.pack?.matchType === 'battle';
   const tier = getTierInfo(lot.rating);
   const lotKey = `${state.roundNumber}-${lot.id}`;
 
   slot.innerHTML = `
     <article class="lot-card tier-${tier.id}" id="active-lot-card" data-lot-key="${escapeHtml(lotKey)}">
+      ${
+        isBattle
+          ? `
+      <div class="lot-top-row">
+        <div class="lot-meta-right" style="margin-left:auto;">
+          ${lot.tag ? `<span class="lot-trait">${escapeHtml(lot.tag)}</span>` : ''}
+        </div>
+      </div>
+      `
+          : `
       <div class="lot-top-row">
         <div class="lot-rating-block">
           <div class="lot-rating">${lot.rating}</div>
@@ -985,6 +1005,8 @@ function renderLotCard(container, state) {
           <span class="lot-trait">${escapeHtml(lot.tag || '')}</span>
         </div>
       </div>
+      `
+      }
 
       <div class="lot-visual-wrap" id="lot-visual-wrap">
         ${renderItemArtwork(lot, state.pack)}

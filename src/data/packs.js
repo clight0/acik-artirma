@@ -62,7 +62,7 @@ export const AUCTION_PACKS = [
     packMetaTag: 'MCU · 6 Kişi',
     heroTitle: "Bütçeni Yönet, 6'lını Kur, Arenada Kazan.",
     heroTitleUnlimited: "Limitsiz Teklif Ver, 6'lını Kur, Arenada Kazan.",
-    squadRuleLabel: '4 Rol · Dengeli Ekip',
+    squadRuleLabel: '6 Karakter · Ekip',
     clubLabel: 'Ekip',
     countryLabel: 'Taraf',
     itemCount: marvelCharacters.length,

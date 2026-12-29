@@ -1,5 +1,11 @@
 {
   "updatedAt": "2026-12-29T06:08:49.010Z",
+  "updatePolicy": {
+    "enabled": false,
+    "version": "",
+    "mandatory": false,
+    "note": ""
+  },
   "messages": [
     {
       "id": "msg-1798524529010",

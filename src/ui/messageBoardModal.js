@@ -1,10 +1,12 @@
 import {
   clearAdminToken,
   deleteAdminMessage,
-  fetchAnnouncements,
+  fetchAnnouncementsWithPolicy,
   getAdminToken,
   markMessagesSeen,
+  normalizeUpdatePolicy,
   publishAdminMessage,
+  saveAdminUpdatePolicy,
   verifyAndSaveAdminToken,
 } from '../services/announcements.js';
 import { escapeHtml, ICONS } from './icons.js';
@@ -31,13 +33,21 @@ function formatTrDate(iso) {
   }
 }
 
-export function openMessageBoardModal({ initialMessages = null, onMessagesChanged } = {}) {
+export function openMessageBoardModal({
+  initialMessages = null,
+  initialUpdatePolicy = null,
+  latestReleaseVersion = '',
+  onMessagesChanged,
+  onPolicyChanged,
+} = {}) {
   const existing = document.getElementById('message-board-backdrop');
   if (existing) existing.remove();
 
   let messages = Array.isArray(initialMessages) ? [...initialMessages] : [];
+  let updatePolicy = normalizeUpdatePolicy(initialUpdatePolicy);
   let adminExpanded = false;
   let adminFeedback = { text: '', isError: false };
+  let updateFeedback = { text: '', isError: false };
 
   const backdrop = document.createElement('div');
   backdrop.id = 'message-board-backdrop';
@@ -152,14 +162,108 @@ export function openMessageBoardModal({ initialMessages = null, onMessagesChange
             ? `<div class="admin-feedback ${adminFeedback.isError ? 'err' : 'ok'}">${escapeHtml(adminFeedback.text)}</div>`
             : ''
         }
+
+        <div style="border-top:1px solid var(--line);margin-top:12px;padding-top:12px;display:flex;flex-direction:column;gap:8px;">
+          <div class="admin-panel-head">
+            <span class="admin-panel-title">${ICONS.download}<span>Güncelleme Bildirimi</span></span>
+            <span style="font-size:11px;font-weight:700;color:${updatePolicy.enabled ? 'var(--emerald-bright)' : 'var(--ink-muted)'};">
+              ${updatePolicy.enabled ? `Açık · v${escapeHtml(updatePolicy.version)}${updatePolicy.mandatory ? ' (Zorunlu)' : ''}` : 'Kapalı'}
+            </span>
+          </div>
+          <p class="admin-helper-text" style="margin:0;">
+            Otomatik güncelleme bildirimi kapalıdır. Sadece buradan açtığınız sürüm için oyunculara güncelleme penceresi gösterilir.
+          </p>
+          <input
+            type="text"
+            id="admin-upd-version"
+            class="board-input"
+            placeholder="Sürüm (ör. ${escapeHtml(latestReleaseVersion || '3.0.3')})"
+            value="${escapeHtml(updatePolicy.version || latestReleaseVersion || '')}"
+            maxlength="24"
+          />
+          <input
+            type="text"
+            id="admin-upd-note"
+            class="board-input"
+            placeholder="Kısa güncelleme notu (isteğe bağlı)"
+            value="${escapeHtml(updatePolicy.note || '')}"
+            maxlength="140"
+          />
+          <label class="admin-check">
+            <input type="checkbox" id="admin-upd-mandatory" ${updatePolicy.mandatory ? 'checked' : ''} />
+            <span>Zorunlu güncelleme olsun (kapatılamaz)</span>
+          </label>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <button type="button" id="admin-upd-enable-btn" class="btn-primary" style="padding:10px 8px;font-size:12px;">
+              <span>Bildirimi Aç</span>
+            </button>
+            <button type="button" id="admin-upd-disable-btn" class="btn-secondary" style="padding:10px 8px;font-size:12px;">
+              <span>Bildirimi Kapat</span>
+            </button>
+          </div>
+          ${
+            updateFeedback.text
+              ? `<div class="admin-feedback ${updateFeedback.isError ? 'err' : 'ok'}">${escapeHtml(updateFeedback.text)}</div>`
+              : ''
+          }
+        </div>
       </div>
     `;
 
     section.querySelector('#admin-logout-btn')?.addEventListener('click', () => {
       clearAdminToken();
       adminFeedback = { text: '', isError: false };
+      updateFeedback = { text: '', isError: false };
       renderAdminSection();
       renderMessagesList();
+    });
+
+    section.querySelector('#admin-upd-enable-btn')?.addEventListener('click', async () => {
+      const verEl = section.querySelector('#admin-upd-version');
+      const noteEl = section.querySelector('#admin-upd-note');
+      const mandEl = section.querySelector('#admin-upd-mandatory');
+      const btn = section.querySelector('#admin-upd-enable-btn');
+      if (!btn) return;
+      btn.disabled = true;
+      btn.textContent = 'Kaydediliyor...';
+      const res = await saveAdminUpdatePolicy({
+        enabled: true,
+        version: verEl?.value || latestReleaseVersion || '',
+        mandatory: Boolean(mandEl?.checked),
+        note: noteEl?.value || '',
+      });
+      if (res.ok) {
+        updatePolicy = res.updatePolicy;
+        onPolicyChanged?.(updatePolicy);
+        updateFeedback = {
+          text: `v${updatePolicy.version} güncelleme bildirimi açıldı!`,
+          isError: false,
+        };
+      } else {
+        updateFeedback = { text: res.error || 'Kaydedilemedi.', isError: true };
+      }
+      renderAdminSection();
+    });
+
+    section.querySelector('#admin-upd-disable-btn')?.addEventListener('click', async () => {
+      const btn = section.querySelector('#admin-upd-disable-btn');
+      if (!btn) return;
+      btn.disabled = true;
+      btn.textContent = 'Kapatılıyor...';
+      const res = await saveAdminUpdatePolicy({
+        enabled: false,
+        version: updatePolicy.version || latestReleaseVersion || '',
+        mandatory: false,
+        note: '',
+      });
+      if (res.ok) {
+        updatePolicy = res.updatePolicy;
+        onPolicyChanged?.(updatePolicy);
+        updateFeedback = { text: 'Güncelleme bildirimi kapatıldı.', isError: false };
+      } else {
+        updateFeedback = { text: res.error || 'Kapatılamadı.', isError: true };
+      }
+      renderAdminSection();
     });
 
     section.querySelector('#admin-publish-btn')?.addEventListener('click', async () => {
@@ -305,12 +409,15 @@ export function openMessageBoardModal({ initialMessages = null, onMessagesChange
     const refreshBtn = backdrop.querySelector('#refresh-board-btn');
     refreshBtn?.classList.add('is-spinning');
     try {
-      const latest = await fetchAnnouncements();
+      const bundle = await fetchAnnouncementsWithPolicy();
       if (!document.body.contains(backdrop)) return;
-      messages = latest;
+      messages = bundle.messages;
+      updatePolicy = bundle.updatePolicy;
       markMessagesSeen(messages);
       onMessagesChanged?.(messages);
+      onPolicyChanged?.(updatePolicy);
       renderMessagesList();
+      if (adminExpanded) renderAdminSection();
     } finally {
       refreshBtn?.classList.remove('is-spinning');
     }

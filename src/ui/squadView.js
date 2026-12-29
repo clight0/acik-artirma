@@ -183,7 +183,7 @@ export function renderSquadView(container, state, selectedPlayerId, isDraftFinis
         <section class="pitch-container ${isBattle ? 'is-arena' : ''}" aria-label="${isBattle ? 'Marvel ekip dizilimi' : '11 kişilik saha dizilimi'}">
           ${renderFieldSvg(isBattle)}
 
-          <div class="pitch-formation-badge">${escapeHtml(stats.formation)}</div>
+          <div class="pitch-formation-badge">${isBattle ? `${player.squad.length}/${state.pack.squadSize} Ekip` : escapeHtml(stats.formation)}</div>
 
           <div class="pitch-rows ${isDense ? 'dense-rows' : ''}">
             ${rows
@@ -195,7 +195,7 @@ export function renderSquadView(container, state, selectedPlayerId, isDraftFinis
                     if (slot.empty) {
                       return `
                         <div class="pitch-node">
-                          <div class="pitch-disc empty">${escapeHtml(slot.pos)}</div>
+                          <div class="pitch-disc empty">${isBattle ? '?' : escapeHtml(slot.pos)}</div>
                           <div class="pitch-player-name" style="opacity:0.55">Boş</div>
                         </div>
                       `;
@@ -218,8 +218,12 @@ export function renderSquadView(container, state, selectedPlayerId, isDraftFinis
                               decoding="async"
                             />
                           </div>
-                          <span class="pitch-rating-badge">${slot.rating}</span>
-                          <span class="pitch-pos-mini">${escapeHtml(slot.pos)}</span>
+                          ${
+                            isBattle
+                              ? ''
+                              : `<span class="pitch-rating-badge">${slot.rating}</span>
+                          <span class="pitch-pos-mini">${escapeHtml(slot.pos)}</span>`
+                          }
                         </div>
                         <div class="pitch-player-name">${escapeHtml(shortName(slot.name, isBattle))}</div>
                         <div class="pitch-price-tag">${(slot.paid || 0).toFixed(2)} TL</div>
@@ -236,6 +240,23 @@ export function renderSquadView(container, state, selectedPlayerId, isDraftFinis
 
         <aside class="squad-sidebar">
           <section class="squad-stats-bar" aria-label="Kadro gücü özeti">
+            ${
+              isBattle
+                ? `
+            <div class="stat-tile">
+              <strong>${player.squad.length}/${state.pack.squadSize}</strong>
+              <span>Ekip</span>
+            </div>
+            <div class="stat-tile chem">
+              <strong>${stats.chemistry}</strong>
+              <span>Kimya</span>
+            </div>
+            <div class="stat-tile">
+              <strong>${stats.totalSpent.toFixed(1)}</strong>
+              <span>Harcanan</span>
+            </div>
+            `
+                : `
             <div class="stat-tile">
               <strong>${stats.avgRating || '-'}</strong>
               <span>Ort Güç</span>
@@ -246,12 +267,14 @@ export function renderSquadView(container, state, selectedPlayerId, isDraftFinis
             </div>
             <div class="stat-tile">
               <strong>${stats.balanceScore || '-'}</strong>
-              <span>${isBattle ? 'Rol Dengesi' : 'Denge'}</span>
+              <span>Denge</span>
             </div>
             <div class="stat-tile">
               <strong>${stats.totalSpent.toFixed(1)}</strong>
               <span>Harcanan</span>
             </div>
+            `
+            }
           </section>
 
           <div class="chem-notes">

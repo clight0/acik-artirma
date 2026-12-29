@@ -61,7 +61,7 @@ export function renderResultView(container, result, handlers) {
         <div class="champion-trophy">${ICONS.trophy}</div>
         <div class="champion-kicker">${isTournament ? 'Turnuva Şampiyonu' : isBattle ? 'Arena Şampiyonu' : 'Maçın Kazananı'}</div>
         <h1 class="champion-name" style="color:${escapeHtml(champion.color)}">${escapeHtml(champion.name)}</h1>
-        ${m.mvp ? `<div class="sb-meta" style="margin-top:4px;color:var(--gold-soft)">Maçın Yıldızı (MVP): ${escapeHtml(m.mvp.name)} · ${m.mvp.rating}</div>` : ''}
+        ${m.mvp ? `<div class="sb-meta" style="margin-top:4px;color:var(--gold-soft)">Maçın Yıldızı (MVP): ${escapeHtml(m.mvp.name)}${isBattle ? '' : ` · ${m.mvp.rating}`}</div>` : ''}
       </section>
 
       <section class="scoreboard" aria-label="Skor ve karşılaştırma">
@@ -69,13 +69,13 @@ export function renderResultView(container, result, handlers) {
           <div class="sb-team">
             <div class="sb-dot" style="background:${escapeHtml(m.playerA.color)}"></div>
             <div class="sb-name">${escapeHtml(m.playerA.name)}</div>
-            <div class="sb-meta">Güç ${m.statsA.avgRating} · Kimya ${m.statsA.chemistry}</div>
+            <div class="sb-meta">${isBattle ? `Kimya ${m.statsA.chemistry}` : `Güç ${m.statsA.avgRating} · Kimya ${m.statsA.chemistry}`}</div>
           </div>
           <div class="sb-score">${m.goalsA} - ${m.goalsB}</div>
           <div class="sb-team">
             <div class="sb-dot" style="background:${escapeHtml(m.playerB.color)}"></div>
             <div class="sb-name">${escapeHtml(m.playerB.name)}</div>
-            <div class="sb-meta">Güç ${m.statsB.avgRating} · Kimya ${m.statsB.chemistry}</div>
+            <div class="sb-meta">${isBattle ? `Kimya ${m.statsB.chemistry}` : `Güç ${m.statsB.avgRating} · Kimya ${m.statsB.chemistry}`}</div>
           </div>
         </div>
         ${

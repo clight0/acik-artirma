@@ -49,24 +49,51 @@ function normalizeMessages(raw) {
     });
 }
 
-function loadCachedMessages() {
+const DEFAULT_UPDATE_POLICY = Object.freeze({
+  enabled: false,
+  version: '',
+  mandatory: false,
+  note: '',
+});
+
+export function normalizeUpdatePolicy(raw) {
+  if (!raw || typeof raw !== 'object') return { ...DEFAULT_UPDATE_POLICY };
+  return {
+    enabled: Boolean(raw.enabled),
+    version: String(raw.version || '').trim().replace(/^v/i, ''),
+    mandatory: Boolean(raw.mandatory),
+    note: String(raw.note || '').trim(),
+  };
+}
+
+function loadCachedBundle() {
   try {
     const raw = localStorage.getItem(CACHE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      return normalizeMessages(parsed?.messages || parsed);
+      return {
+        messages: normalizeMessages(parsed?.messages || parsed),
+        updatePolicy: normalizeUpdatePolicy(parsed?.updatePolicy || seedAnnouncements?.updatePolicy),
+      };
     }
   } catch {
     // yoksay
   }
-  return normalizeMessages(seedAnnouncements?.messages || []);
+  return {
+    messages: normalizeMessages(seedAnnouncements?.messages || []),
+    updatePolicy: normalizeUpdatePolicy(seedAnnouncements?.updatePolicy),
+  };
 }
 
-function saveCachedMessages(messages) {
+function saveCachedBundle(messages, updatePolicy) {
   try {
     localStorage.setItem(
       CACHE_KEY,
-      JSON.stringify({ updatedAt: new Date().toISOString(), messages })
+      JSON.stringify({
+        updatedAt: new Date().toISOString(),
+        updatePolicy: normalizeUpdatePolicy(updatePolicy),
+        messages,
+      })
     );
   } catch {
     // yoksay
@@ -141,7 +168,7 @@ async function fetchWithTimeout(url, options = {}) {
   }
 }
 
-export async function fetchAnnouncements() {
+export async function fetchAnnouncementsWithPolicy() {
   const token = getAdminToken();
   const headers = {
     Accept: 'application/vnd.github+json',
@@ -162,8 +189,9 @@ export async function fetchAnnouncements() {
         const decoded = decodeUtf8Base64(json.content);
         const parsed = JSON.parse(decoded);
         const messages = normalizeMessages(parsed?.messages || []);
-        saveCachedMessages(messages);
-        return messages;
+        const updatePolicy = normalizeUpdatePolicy(parsed?.updatePolicy);
+        saveCachedBundle(messages, updatePolicy);
+        return { messages, updatePolicy };
       }
     }
   } catch {
@@ -178,14 +206,20 @@ export async function fetchAnnouncements() {
     if (res.ok) {
       const parsed = await res.json();
       const messages = normalizeMessages(parsed?.messages || []);
-      saveCachedMessages(messages);
-      return messages;
+      const updatePolicy = normalizeUpdatePolicy(parsed?.updatePolicy);
+      saveCachedBundle(messages, updatePolicy);
+      return { messages, updatePolicy };
     }
   } catch {
     // çevrimdışı önbellek
   }
 
-  return loadCachedMessages();
+  return loadCachedBundle();
+}
+
+export async function fetchAnnouncements() {
+  const bundle = await fetchAnnouncementsWithPolicy();
+  return bundle.messages;
 }
 
 export async function verifyAndSaveAdminToken(rawToken) {
@@ -237,22 +271,24 @@ async function fetchRepoAnnouncementsForWrite(token) {
     }
   );
   if (res.status === 404) {
-    return { ok: true, sha: undefined, messages: [] };
+    return { ok: true, sha: undefined, messages: [], updatePolicy: { ...DEFAULT_UPDATE_POLICY } };
   }
   if (!res.ok) {
     return { ok: false, error: `Dosya okunamadı (HTTP ${res.status}).` };
   }
   const json = await res.json();
   let messages = [];
+  let updatePolicy = { ...DEFAULT_UPDATE_POLICY };
   if (json?.content) {
     try {
       const parsed = JSON.parse(decodeUtf8Base64(json.content));
       messages = Array.isArray(parsed?.messages) ? parsed.messages : [];
+      updatePolicy = normalizeUpdatePolicy(parsed?.updatePolicy);
     } catch {
       messages = [];
     }
   }
-  return { ok: true, sha: json.sha, messages };
+  return { ok: true, sha: json.sha, messages, updatePolicy };
 }
 
 export async function publishAdminMessage({
@@ -291,6 +327,7 @@ export async function publishAdminMessage({
     const nextMessages = [newMsg, ...current.messages];
     const payload = {
       updatedAt: new Date().toISOString(),
+      updatePolicy: current.updatePolicy,
       messages: nextMessages,
     };
     const jsonText = `${JSON.stringify(payload, null, 2)}\n`;
@@ -323,9 +360,9 @@ export async function publishAdminMessage({
     }
 
     const normalized = normalizeMessages(nextMessages);
-    saveCachedMessages(normalized);
+    saveCachedBundle(normalized, current.updatePolicy);
     markMessagesSeen(normalized);
-    return { ok: true, messages: normalized };
+    return { ok: true, messages: normalized, updatePolicy: current.updatePolicy };
   } catch {
     return { ok: false, error: 'Bağlantı hatası nedeniyle mesaj gönderilemedi.' };
   }
@@ -344,6 +381,7 @@ export async function deleteAdminMessage(messageId) {
     const nextMessages = current.messages.filter((m) => String(m?.id) !== String(messageId));
     const payload = {
       updatedAt: new Date().toISOString(),
+      updatePolicy: current.updatePolicy,
       messages: nextMessages,
     };
     const jsonText = `${JSON.stringify(payload, null, 2)}\n`;
@@ -373,9 +411,67 @@ export async function deleteAdminMessage(messageId) {
     }
 
     const normalized = normalizeMessages(nextMessages);
-    saveCachedMessages(normalized);
-    return { ok: true, messages: normalized };
+    saveCachedBundle(normalized, current.updatePolicy);
+    return { ok: true, messages: normalized, updatePolicy: current.updatePolicy };
   } catch {
     return { ok: false, error: 'Bağlantı hatası nedeniyle mesaj silinemedi.' };
+  }
+}
+
+export async function saveAdminUpdatePolicy({ enabled = false, version = '', mandatory = false, note = '' }) {
+  const token = getAdminToken();
+  if (!token) {
+    return { ok: false, error: 'Önce yönetici girişi yapın.' };
+  }
+
+  const nextPolicy = normalizeUpdatePolicy({ enabled, version, mandatory, note });
+  if (nextPolicy.enabled && !nextPolicy.version) {
+    return { ok: false, error: 'Lütfen bildirim gönderilecek sürüm numarasını girin (ör. 3.0.3).' };
+  }
+
+  try {
+    const current = await fetchRepoAnnouncementsForWrite(token);
+    if (!current.ok) return current;
+
+    const payload = {
+      updatedAt: new Date().toISOString(),
+      updatePolicy: nextPolicy,
+      messages: current.messages,
+    };
+    const jsonText = `${JSON.stringify(payload, null, 2)}\n`;
+
+    const commitMsg = nextPolicy.enabled
+      ? `chore(duyuru): güncelleme bildirimi açıldı (v${nextPolicy.version})`
+      : 'chore(duyuru): güncelleme bildirimi kapatıldı';
+
+    const putBody = {
+      message: commitMsg,
+      content: encodeUtf8Base64(jsonText),
+      branch: 'main',
+    };
+    if (current.sha) putBody.sha = current.sha;
+
+    const putRes = await fetchWithTimeout(
+      `https://api.github.com/repos/${REPO_SLUG}/contents/${FILE_PATH}`,
+      {
+        method: 'PUT',
+        headers: {
+          Accept: 'application/vnd.github+json',
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(putBody),
+      }
+    );
+
+    if (!putRes.ok) {
+      return { ok: false, error: `Güncelleme ayarı kaydedilemedi (HTTP ${putRes.status}).` };
+    }
+
+    const normalized = normalizeMessages(current.messages);
+    saveCachedBundle(normalized, nextPolicy);
+    return { ok: true, updatePolicy: nextPolicy, messages: normalized };
+  } catch {
+    return { ok: false, error: 'Bağlantı hatası nedeniyle güncelleme ayarı kaydedilemedi.' };
   }
 }

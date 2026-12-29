@@ -19,11 +19,11 @@ import { simulateTournament } from './game/simulator.js';
 import { setScreenOrientation } from './services/orientation.js';
 import { sound } from './services/sound.js';
 import {
-  fetchAnnouncements,
+  fetchAnnouncementsWithPolicy,
   getLatestUnseenPopupMessage,
   getUnreadCount,
 } from './services/announcements.js';
-import { checkForAppUpdate } from './services/updater.js';
+import { buildDirectApkUrl, checkForAppUpdate, compareSemver } from './services/updater.js';
 import { renderHomeView, updateHomeBoardUI } from './ui/homeView.js';
 import {
   renderAuctionView,
@@ -80,6 +80,8 @@ let lastWholeSecond = 10;
 let settleTimeout = null;
 let botTimeouts = [];
 let announcementsList = [];
+let currentUpdatePolicy = { enabled: false, version: '', mandatory: false, note: '' };
+let latestReleaseVersion = '';
 let latestKnownApkUrl = null;
 let lastCheckAt = 0;
 let pendingPopupCheck = false;
@@ -90,7 +92,7 @@ let lastMiniGameCategory = 'all';
 function enforceMandatoryUpdate() {
   if (!mandatoryUpdateInfo) return false;
   document.getElementById('message-board-backdrop')?.remove();
-  showUpdateModal(mandatoryUpdateInfo);
+  showUpdateModal(mandatoryUpdateInfo, { mandatory: true });
   return true;
 }
 
@@ -107,9 +109,14 @@ function openBoard() {
   if (enforceMandatoryUpdate()) return;
   openMessageBoardModal({
     initialMessages: announcementsList.length > 0 ? announcementsList : null,
+    initialUpdatePolicy: currentUpdatePolicy,
+    latestReleaseVersion,
     onMessagesChanged(nextMessages) {
       announcementsList = nextMessages;
       refreshHomeBoard();
+    },
+    onPolicyChanged(nextPolicy) {
+      currentUpdatePolicy = nextPolicy;
     },
   });
 }
@@ -610,25 +617,62 @@ function runSimulation() {
 async function runStartupChecks() {
   lastCheckAt = Date.now();
 
-  const updatePromise = checkForAppUpdate().then((info) => {
+  const [updateRes, bundleRes] = await Promise.allSettled([
+    checkForAppUpdate(),
+    fetchAnnouncementsWithPolicy(),
+  ]);
+
+  const info = updateRes.status === 'fulfilled' ? updateRes.value : null;
+  if (info) {
     latestKnownApkUrl = info.apkUrl;
-    refreshHomeBoard();
-    if (info.hasUpdate) {
-      mandatoryUpdateInfo = info;
+    latestReleaseVersion = info.latestVersion || info.currentVersion || '';
+  }
+
+  if (bundleRes.status === 'fulfilled' && bundleRes.value) {
+    announcementsList = bundleRes.value.messages || [];
+    currentUpdatePolicy = bundleRes.value.updatePolicy || currentUpdatePolicy;
+  }
+
+  refreshHomeBoard();
+
+  const currentVer = info?.currentVersion || '1.0.0';
+  const targetVer = currentUpdatePolicy?.enabled ? currentUpdatePolicy.version : '';
+  const shouldNotifyUpdate =
+    Boolean(currentUpdatePolicy?.enabled && targetVer) &&
+    compareSemver(targetVer, currentVer) > 0;
+
+  if (shouldNotifyUpdate) {
+    const modalInfo = {
+      currentVersion: currentVer,
+      latestVersion: targetVer,
+      apkUrl:
+        info && compareSemver(info.latestVersion, targetVer) === 0
+          ? info.apkUrl
+          : buildDirectApkUrl(targetVer),
+      note: currentUpdatePolicy.note || '',
+    };
+
+    if (currentUpdatePolicy.mandatory) {
+      mandatoryUpdateInfo = modalInfo;
       clearTimers();
       enforceMandatoryUpdate();
+    } else {
+      mandatoryUpdateInfo = null;
+      if (screen === 'home') {
+        showUpdateModal(modalInfo, {
+          mandatory: false,
+          onClose() {
+            if (pendingPopupCheck) {
+              maybeShowAutoAnnouncement();
+            }
+          },
+        });
+      }
     }
-    return info;
-  });
-
-  const announcementsPromise = fetchAnnouncements().then((list) => {
-    announcementsList = list;
-    refreshHomeBoard();
+  } else {
+    mandatoryUpdateInfo = null;
     maybeShowAutoAnnouncement();
-    return list;
-  });
-
-  await Promise.allSettled([updatePromise, announcementsPromise]);
+  }
 }
 
 function initApp() {

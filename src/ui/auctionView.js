@@ -201,14 +201,24 @@ function buildPlayerPanelHtml(player, pack, { extraClass = '', flipped = false, 
           .join('')}
       </div>
 
-      <button
-        type="button"
-        class="bid-btn bid-btn-pass dual-pass-btn"
-        data-dual-pass="${escapeHtml(player.id)}"
-      >
-        <span class="bid-btn-step">PAS</span>
-        <span class="bid-btn-sub" data-dp-pass-sub>Turu bırak</span>
-      </button>
+      <div class="dual-bottom-actions" data-dp-bottom-actions>
+        <button
+          type="button"
+          class="bid-btn bid-btn-pass dual-pass-btn"
+          data-dual-pass="${escapeHtml(player.id)}"
+        >
+          <span class="bid-btn-step">PAS</span>
+          <span class="bid-btn-sub" data-dp-pass-sub>Turu bırak</span>
+        </button>
+        <button
+          type="button"
+          class="bid-btn bid-btn-sell dual-sell-btn"
+          data-dual-sell="${escapeHtml(player.id)}"
+        >
+          <span class="bid-btn-step">${ICONS.gavel}<span>SAT</span></span>
+          <span class="bid-btn-sub" data-dp-sell-sub>Teklif yok</span>
+        </button>
+      </div>
     </aside>
   `;
 }
@@ -231,11 +241,13 @@ function bindMultiPanelListeners(container) {
 
   container.querySelectorAll('[data-dual-pass]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      if (btn.dataset.actionMode === 'sell') {
-        latestHandlers?.onHammerSell?.();
-      } else {
-        latestHandlers?.onPass(btn.dataset.dualPass);
-      }
+      latestHandlers?.onPass(btn.dataset.dualPass);
+    });
+  });
+
+  container.querySelectorAll('[data-dual-sell]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      latestHandlers?.onHammerSell?.();
     });
   });
 }
@@ -311,9 +323,12 @@ function updateMultiPanels(container, state) {
       }
     });
 
+    const bottomActions = panel.querySelector('[data-dp-bottom-actions]');
     const passBtn = panel.querySelector(`[data-dual-pass="${player.id}"]`);
     const passStep = passBtn?.querySelector('.bid-btn-step');
     const passSub = panel.querySelector('[data-dp-pass-sub]');
+    const sellBtn = panel.querySelector(`[data-dual-sell="${player.id}"]`);
+    const sellSub = panel.querySelector('[data-dp-sell-sub]');
     const outOfFunds = !lock.unlimited && !canPlayerAffordAnyBid(player, state.pack);
     const maxPos = Boolean(
       state.currentLot && isMaxPositionReached(player, state.currentLot.pos, state.pack)
@@ -321,52 +336,49 @@ function updateMultiPanels(container, state) {
     const passesLeft = typeof player.passesLeft === 'number' ? player.passesLeft : MAX_HUMAN_PASSES;
     const noPassesLeft = player.isHuman && passesLeft <= 0;
     const canSell = state.phase === 'bidding' && Boolean(state.highestBidderId);
+    const canPass =
+      state.phase === 'bidding' &&
+      !isLeading &&
+      !isPassed &&
+      !isDone &&
+      !outOfFunds &&
+      !maxPos &&
+      !noPassesLeft;
 
-    if (noPassesLeft) {
-      if (passBtn) {
-        passBtn.dataset.actionMode = 'sell';
-        passBtn.classList.add('is-sell-mode');
-        passBtn.disabled = !canSell;
-      }
-      if (passStep) {
-        passStep.innerHTML = `${ICONS.gavel}<span>SAT</span>`;
-      }
-      if (passSub) {
-        const leader = state.players.find((p) => p.id === state.highestBidderId);
-        passSub.textContent = canSell
-          ? `${leader ? leader.name : 'Lider'} · ${formatTL(state.currentBid)}`
-          : 'Teklif yok';
-      }
-    } else {
-      const canPass =
-        state.phase === 'bidding' &&
-        !isLeading &&
-        !isPassed &&
-        !isDone &&
-        !outOfFunds &&
-        !maxPos;
+    if (bottomActions) {
+      bottomActions.classList.toggle('is-single', noPassesLeft);
+    }
 
-      if (passBtn) {
-        passBtn.dataset.actionMode = 'pass';
-        passBtn.classList.remove('is-sell-mode');
-        passBtn.disabled = !canPass;
-      }
-      if (passStep) {
-        passStep.textContent = player.isHuman ? `PAS (${passesLeft}/${MAX_HUMAN_PASSES})` : 'PAS';
-      }
-      if (passSub) {
-        passSub.textContent = isLeading
-          ? 'Lider'
-          : isDone
-            ? 'Tamam'
-            : outOfFunds
-              ? 'Bedelsiz'
-              : maxPos
-                ? 'Dolu'
-                : isPassed
-                  ? 'Geçildi'
-                  : 'Turu bırak';
-      }
+    if (passBtn) {
+      passBtn.classList.toggle('hidden', noPassesLeft);
+      passBtn.disabled = !canPass;
+    }
+    if (passStep) {
+      passStep.textContent = player.isHuman ? `PAS (${passesLeft}/${MAX_HUMAN_PASSES})` : 'PAS';
+    }
+    if (passSub) {
+      passSub.textContent = isLeading
+        ? 'Lider'
+        : isDone
+          ? 'Tamam'
+          : outOfFunds
+            ? 'Bedelsiz'
+            : maxPos
+              ? 'Dolu'
+              : isPassed
+                ? 'Geçildi'
+                : 'Turu bırak';
+    }
+
+    if (sellBtn) {
+      sellBtn.classList.toggle('is-big-sell', noPassesLeft);
+      sellBtn.disabled = !canSell;
+    }
+    if (sellSub) {
+      const leader = state.players.find((p) => p.id === state.highestBidderId);
+      sellSub.textContent = canSell
+        ? `${leader ? leader.name : 'Lider'} · ${formatTL(state.currentBid)}`
+        : 'Teklif yok';
     }
   });
 }
@@ -622,12 +634,12 @@ function ensureStandardShell(container, state, layoutKind) {
               .join('')}
           </div>
 
-          <div class="std-bottom-actions is-single">
+          <div class="std-bottom-actions" id="std-bottom-actions">
             <button type="button" id="pass-btn" class="bid-btn bid-btn-pass">
               <span class="bid-btn-step" id="pass-btn-step">PAS (${MAX_HUMAN_PASSES}/${MAX_HUMAN_PASSES})</span>
               <span class="bid-btn-sub" id="pass-btn-sub">Turu bırak</span>
             </button>
-            <button type="button" id="sell-btn" class="bid-btn bid-btn-sell hidden">
+            <button type="button" id="sell-btn" class="bid-btn bid-btn-sell">
               <span class="bid-btn-step">${ICONS.gavel}<span>SAT</span></span>
               <span class="bid-btn-sub" id="sell-btn-sub">Teklif yok</span>
             </button>
@@ -838,6 +850,11 @@ function updateStandardDock(container, state) {
     !maxPos &&
     !noPassesLeft;
 
+  const bottomActions = controlsEl.querySelector('#std-bottom-actions');
+  if (bottomActions) {
+    bottomActions.classList.toggle('is-single', noPassesLeft);
+  }
+
   const passBtn = controlsEl.querySelector('#pass-btn');
   const passStep = controlsEl.querySelector('#pass-btn-step');
   const passSub = controlsEl.querySelector('#pass-btn-sub');
@@ -860,7 +877,7 @@ function updateStandardDock(container, state) {
   const sellBtn = controlsEl.querySelector('#sell-btn');
   const sellSub = controlsEl.querySelector('#sell-btn-sub');
   if (sellBtn) {
-    sellBtn.classList.toggle('hidden', !noPassesLeft);
+    sellBtn.classList.toggle('is-big-sell', noPassesLeft);
     sellBtn.disabled = !canSell;
   }
   if (sellSub) {

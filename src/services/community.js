@@ -1,18 +1,28 @@
 /**
  * Topluluk Servisi: Genel Sohbet (Chat) & İstek Kutusu
- * Zero-auth gerçek zamanlı kanal (ntfy.sh CORS + SSE) + localStorage kalıcı önbellek.
- * Admin girişi olan cihazlarda istekler isteğe bağlı olarak GitHub requests.json dosyasına
- * kalıcı olarak yedeklenebilir.
+ * Firebase Firestore Enterprise (gerçek zamanlı onSnapshot + kalıcı depolama)
+ * + Firebase Anonymous Auth + localStorage çevrimdışı önbellek.
  */
 
+import {
+  addDoc,
+  collection,
+  getDocs,
+  limit,
+  onSnapshot,
+  orderBy,
+  query,
+  serverTimestamp,
+} from 'firebase/firestore';
 import { decodeUtf8Base64, encodeUtf8Base64, getAdminToken } from './announcements.js';
+import { auth, db, ensureFirebaseAuth, handleFirestoreError, OperationType } from './firebase.js';
 
 const REPO_SLUG = 'clight0/acik-artirma';
 const REQUESTS_FILE = 'requests.json';
 
-const NTFY_BASE = 'https://ntfy.sh';
-const CHAT_TOPIC = 'acikartirma-chat-clight0-v1';
-const REQUEST_TOPIC = 'acikartirma-istek-clight0-v1';
+const CHAT_COLLECTION = 'chat_messages';
+const REQUEST_COLLECTION = 'player_requests';
+const VALID_REQUEST_CATS = new Set(['karakter', 'ozellik', 'hata', 'diger']);
 
 const NICK_KEY = 'acik_artirma_nickname_v1';
 const CLIENT_ID_KEY = 'acik_artirma_client_id_v1';
@@ -22,7 +32,7 @@ const REQUEST_STATUS_KEY = 'acik_artirma_requests_status_v1';
 
 const MAX_CHAT_CACHE = 120;
 const MAX_REQUEST_CACHE = 100;
-const TIMEOUT_MS = 4500;
+const TIMEOUT_MS = 6000;
 
 export function getClientId() {
   try {
@@ -35,6 +45,10 @@ export function getClientId() {
   } catch {
     return 'u-local';
   }
+}
+
+export function getCurrentAuthUid() {
+  return auth.currentUser?.uid || null;
 }
 
 export function getNickname() {
@@ -99,26 +113,50 @@ export function getLocalRequestStatuses() {
   return readRequestStatuses();
 }
 
-function parseNtfyLines(text) {
-  const items = [];
-  for (const line of String(text || '').split('\n')) {
-    const trimmed = line.trim();
-    if (!trimmed) continue;
+function timestampToIso(val) {
+  if (!val) return new Date().toISOString();
+  if (typeof val === 'string') return val;
+  if (typeof val.toDate === 'function') {
     try {
-      const evt = JSON.parse(trimmed);
-      if (evt?.event !== 'message' || !evt.message) continue;
-      const payload = JSON.parse(evt.message);
-      if (payload && payload.id) {
-        items.push({ ...payload, _ts: payload.createdAt || new Date((evt.time || 0) * 1000).toISOString() });
-      }
+      return val.toDate().toISOString();
     } catch {
-      // malformed line ignored
+      return new Date().toISOString();
     }
   }
-  return items;
+  if (typeof val.seconds === 'number') {
+    return new Date(val.seconds * 1000).toISOString();
+  }
+  return new Date().toISOString();
 }
 
-function mergeById(existing, incoming, sortAsc = true, limit = 120) {
+function mapChatDoc(docSnap) {
+  const d = docSnap.data() || {};
+  return {
+    id: docSnap.id,
+    uid: String(d.uid || ''),
+    clientId: String(d.clientId || ''),
+    author: String(d.author || 'Oyuncu'),
+    text: String(d.text || ''),
+    createdAt: timestampToIso(d.createdAt),
+  };
+}
+
+function mapRequestDoc(docSnap) {
+  const d = docSnap.data() || {};
+  return {
+    id: docSnap.id,
+    uid: String(d.uid || ''),
+    clientId: String(d.clientId || ''),
+    author: String(d.author || 'Anonim Oyuncu'),
+    category: VALID_REQUEST_CATS.has(d.category) ? d.category : 'diger',
+    title: String(d.title || ''),
+    body: String(d.body || ''),
+    status: d.status === 'done' ? 'done' : 'open',
+    createdAt: timestampToIso(d.createdAt),
+  };
+}
+
+function mergeById(existing, incoming, sortAsc = true, limitCount = 120) {
   const map = new Map();
   for (const item of [...existing, ...incoming]) {
     if (item && item.id) {
@@ -126,11 +164,11 @@ function mergeById(existing, incoming, sortAsc = true, limit = 120) {
     }
   }
   const merged = Array.from(map.values()).sort((a, b) => {
-    const ta = new Date(a.createdAt || a._ts || 0).getTime();
-    const tb = new Date(b.createdAt || b._ts || 0).getTime();
+    const ta = new Date(a.createdAt || 0).getTime();
+    const tb = new Date(b.createdAt || 0).getTime();
     return sortAsc ? ta - tb : tb - ta;
   });
-  return sortAsc ? merged.slice(-limit) : merged.slice(0, limit);
+  return sortAsc ? merged.slice(-limitCount) : merged.slice(0, limitCount);
 }
 
 async function fetchWithTimeout(url, options = {}) {
@@ -156,14 +194,21 @@ export function loadCachedChatMessages() {
 export async function fetchChatHistory() {
   const cached = loadCachedChatMessages();
   try {
-    const res = await fetchWithTimeout(`${NTFY_BASE}/${CHAT_TOPIC}/json?poll=1&since=all`);
-    if (!res.ok) return { messages: cached, online: false };
-    const text = await res.text();
-    const incoming = parseNtfyLines(text).filter((m) => m.text);
-    const merged = mergeById(cached, incoming, true, MAX_CHAT_CACHE);
-    writeJsonCache(CHAT_CACHE_KEY, merged);
-    return { messages: merged, online: true };
-  } catch {
+    await ensureFirebaseAuth();
+    const q = query(
+      collection(db, CHAT_COLLECTION),
+      orderBy('createdAt', 'desc'),
+      limit(MAX_CHAT_CACHE)
+    );
+    const snap = await getDocs(q);
+    const incoming = snap.docs
+      .map(mapChatDoc)
+      .filter((m) => m.text)
+      .reverse();
+    writeJsonCache(CHAT_CACHE_KEY, incoming);
+    return { messages: incoming, online: true };
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, CHAT_COLLECTION);
     return { messages: cached, online: false };
   }
 }
@@ -173,63 +218,79 @@ export async function sendChatMessage({ text, nickname }) {
   if (!cleanText) {
     return { ok: false, error: 'Boş mesaj gönderilemez.' };
   }
-  const cleanNick = setNickname(nickname) || 'Oyuncu';
-  const msg = {
-    id: `c-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-    clientId: getClientId(),
-    author: cleanNick,
-    text: cleanText,
-    createdAt: new Date().toISOString(),
-  };
-
-  // Önce yerel önbelleğe ekle ki kullanıcı mesajını anında görsün
-  const cached = mergeById(loadCachedChatMessages(), [msg], true, MAX_CHAT_CACHE);
-  writeJsonCache(CHAT_CACHE_KEY, cached);
+  const cleanNick = (setNickname(nickname) || 'Oyuncu').slice(0, 24);
+  const clientId = getClientId().slice(0, 64);
 
   try {
-    const res = await fetchWithTimeout(`${NTFY_BASE}/${CHAT_TOPIC}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify(msg),
-    });
-    if (!res.ok) {
-      return { ok: true, message: msg, messages: cached, online: false };
-    }
-    return { ok: true, message: msg, messages: cached, online: true };
-  } catch {
-    return { ok: true, message: msg, messages: cached, online: false };
+    const user = await ensureFirebaseAuth();
+    const payload = {
+      uid: user.uid,
+      clientId,
+      author: cleanNick,
+      text: cleanText,
+      createdAt: serverTimestamp(),
+    };
+    const docRef = await addDoc(collection(db, CHAT_COLLECTION), payload);
+    const localMsg = {
+      id: docRef.id,
+      uid: user.uid,
+      clientId,
+      author: cleanNick,
+      text: cleanText,
+      createdAt: new Date().toISOString(),
+    };
+    const merged = mergeById(loadCachedChatMessages(), [localMsg], true, MAX_CHAT_CACHE);
+    writeJsonCache(CHAT_CACHE_KEY, merged);
+    return { ok: true, message: localMsg, messages: merged, online: true };
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, CHAT_COLLECTION);
+    return {
+      ok: false,
+      error: 'Mesaj sunucuya gönderilemedi. İnternet bağlantını kontrol edip tekrar dene.',
+      online: false,
+    };
   }
 }
 
 export function subscribeChatStream(onMessage, onStatus) {
-  if (typeof EventSource === 'undefined') {
-    onStatus?.(false);
-    return () => {};
-  }
-  let es = null;
-  try {
-    es = new EventSource(`${NTFY_BASE}/${CHAT_TOPIC}/sse`);
-    es.onopen = () => onStatus?.(true);
-    es.onerror = () => onStatus?.(false);
-    es.onmessage = (ev) => {
-      try {
-        const evt = JSON.parse(ev.data);
-        if (evt?.event !== 'message' || !evt.message) return;
-        const payload = JSON.parse(evt.message);
-        if (!payload?.id || !payload?.text) return;
-        const merged = mergeById(loadCachedChatMessages(), [payload], true, MAX_CHAT_CACHE);
-        writeJsonCache(CHAT_CACHE_KEY, merged);
-        onMessage?.(payload, merged);
-      } catch {
-        // ignore
-      }
-    };
-  } catch {
-    onStatus?.(false);
-  }
+  let active = true;
+  let unsubSnapshot = null;
+
+  ensureFirebaseAuth()
+    .then(() => {
+      if (!active) return;
+      const q = query(
+        collection(db, CHAT_COLLECTION),
+        orderBy('createdAt', 'desc'),
+        limit(MAX_CHAT_CACHE)
+      );
+      unsubSnapshot = onSnapshot(
+        q,
+        (snap) => {
+          if (!active) return;
+          const items = snap.docs
+            .map(mapChatDoc)
+            .filter((m) => m.text)
+            .reverse();
+          writeJsonCache(CHAT_CACHE_KEY, items);
+          onStatus?.(true);
+          onMessage?.(items[items.length - 1] || null, items);
+        },
+        (err) => {
+          handleFirestoreError(err, OperationType.LIST, CHAT_COLLECTION);
+          if (active) onStatus?.(false);
+        }
+      );
+    })
+    .catch((err) => {
+      handleFirestoreError(err, OperationType.LIST, CHAT_COLLECTION);
+      if (active) onStatus?.(false);
+    });
+
   return () => {
+    active = false;
     try {
-      es?.close();
+      unsubSnapshot?.();
     } catch {
       // ignore
     }
@@ -260,21 +321,34 @@ export async function fetchAllRequests() {
   let incoming = [];
   let online = false;
 
-  const [ntfyRes, ghList] = await Promise.allSettled([
-    fetchWithTimeout(`${NTFY_BASE}/${REQUEST_TOPIC}/json?poll=1&since=all`),
+  const [fsRes, ghList] = await Promise.allSettled([
+    (async () => {
+      await ensureFirebaseAuth();
+      const q = query(
+        collection(db, REQUEST_COLLECTION),
+        orderBy('createdAt', 'desc'),
+        limit(MAX_REQUEST_CACHE)
+      );
+      const snap = await getDocs(q);
+      return snap.docs.map(mapRequestDoc).filter((r) => r.title || r.body);
+    })(),
     fetchArchivedRequestsFromGitHub(),
   ]);
 
-  if (ntfyRes.status === 'fulfilled' && ntfyRes.value.ok) {
+  if (fsRes.status === 'fulfilled' && Array.isArray(fsRes.value)) {
     online = true;
-    const text = await ntfyRes.value.text();
-    incoming.push(...parseNtfyLines(text).filter((r) => r.title || r.body));
+    incoming.push(...fsRes.value);
+  } else if (fsRes.status === 'rejected') {
+    handleFirestoreError(fsRes.reason, OperationType.LIST, REQUEST_COLLECTION);
   }
+
   if (ghList.status === 'fulfilled' && Array.isArray(ghList.value)) {
     incoming.push(...ghList.value);
   }
 
-  const merged = mergeById(cached, incoming, false, MAX_REQUEST_CACHE);
+  const merged = online
+    ? mergeById([], incoming, false, MAX_REQUEST_CACHE)
+    : mergeById(cached, incoming, false, MAX_REQUEST_CACHE);
   writeJsonCache(REQUEST_CACHE_KEY, merged);
   return { requests: merged, online };
 }
@@ -285,32 +359,44 @@ export async function submitPlayerRequest({ category = 'karakter', title, body, 
   if (!cleanTitle) {
     return { ok: false, error: 'Lütfen istek başlığını veya karakter/oyuncu adını yazın.' };
   }
-  const cleanNick = setNickname(nickname) || 'Anonim Oyuncu';
-  const req = {
-    id: `req-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-    clientId: getClientId(),
-    author: cleanNick,
-    category: String(category || 'karakter'),
-    title: cleanTitle,
-    body: cleanBody,
-    createdAt: new Date().toISOString(),
-  };
-
-  const cached = mergeById(loadCachedRequests(), [req], false, MAX_REQUEST_CACHE);
-  writeJsonCache(REQUEST_CACHE_KEY, cached);
+  const cleanNick = (setNickname(nickname) || 'Anonim Oyuncu').slice(0, 24);
+  const cleanCat = VALID_REQUEST_CATS.has(category) ? category : 'diger';
+  const clientId = getClientId().slice(0, 64);
 
   try {
-    const res = await fetchWithTimeout(`${NTFY_BASE}/${REQUEST_TOPIC}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify(req),
-    });
-    if (!res.ok) {
-      return { ok: true, request: req, requests: cached, online: false };
-    }
-    return { ok: true, request: req, requests: cached, online: true };
-  } catch {
-    return { ok: true, request: req, requests: cached, online: false };
+    const user = await ensureFirebaseAuth();
+    const payload = {
+      uid: user.uid,
+      clientId,
+      author: cleanNick,
+      category: cleanCat,
+      title: cleanTitle,
+      body: cleanBody,
+      status: 'open',
+      createdAt: serverTimestamp(),
+    };
+    const docRef = await addDoc(collection(db, REQUEST_COLLECTION), payload);
+    const localReq = {
+      id: docRef.id,
+      uid: user.uid,
+      clientId,
+      author: cleanNick,
+      category: cleanCat,
+      title: cleanTitle,
+      body: cleanBody,
+      status: 'open',
+      createdAt: new Date().toISOString(),
+    };
+    const merged = mergeById(loadCachedRequests(), [localReq], false, MAX_REQUEST_CACHE);
+    writeJsonCache(REQUEST_CACHE_KEY, merged);
+    return { ok: true, request: localReq, requests: merged, online: true };
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, REQUEST_COLLECTION);
+    return {
+      ok: false,
+      error: 'İstek sunucuya gönderilemedi. İnternet bağlantını kontrol edip tekrar dene.',
+      online: false,
+    };
   }
 }
 

@@ -1,0 +1,95 @@
+{
+  "entities": {
+    "ChatMessage": {
+      "title": "Chat Message",
+      "description": "Public real-time message posted in Genel Sohbet by a signed-in player",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the message author",
+          "maxLength": 128
+        },
+        "clientId": {
+          "type": "string",
+          "description": "Local client identifier",
+          "maxLength": 64
+        },
+        "author": {
+          "type": "string",
+          "description": "Player nickname shown on the chat bubble",
+          "maxLength": 24
+        },
+        "text": {
+          "type": "string",
+          "description": "Chat message body",
+          "maxLength": 400
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the message was created"
+        }
+      },
+      "required": ["uid", "clientId", "author", "text", "createdAt"]
+    },
+    "PlayerRequest": {
+      "title": "Player Request",
+      "description": "Feature, character, or bug request submitted via Istek Kutusu",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the requester",
+          "maxLength": 128
+        },
+        "clientId": {
+          "type": "string",
+          "description": "Local client identifier",
+          "maxLength": 64
+        },
+        "author": {
+          "type": "string",
+          "description": "Requester nickname",
+          "maxLength": 24
+        },
+        "category": {
+          "type": "string",
+          "description": "Request category",
+          "enum": ["karakter", "ozellik", "hata", "diger"]
+        },
+        "title": {
+          "type": "string",
+          "description": "Short request title",
+          "maxLength": 80
+        },
+        "body": {
+          "type": "string",
+          "description": "Optional detailed request description",
+          "maxLength": 500
+        },
+        "status": {
+          "type": "string",
+          "description": "Request fulfillment status",
+          "enum": ["open", "done"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the request was submitted"
+        }
+      },
+      "required": ["uid", "clientId", "author", "category", "title", "body", "status", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/chat_messages/{messageId}": {
+      "schema": "ChatMessage",
+      "description": "Shared real-time global chat room messages"
+    },
+    "/player_requests/{requestId}": {
+      "schema": "PlayerRequest",
+      "description": "Shared community feature and player suggestion inbox"
+    }
+  }
+}

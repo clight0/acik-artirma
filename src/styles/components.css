@@ -5195,3 +5195,75 @@
   background: rgba(59, 196, 125, 0.14);
   border: 1px solid rgba(59, 196, 125, 0.34);
 }
+
+/* Admin Message Popup Modal */
+.admin-popup-card {
+  width: min(92vw, 390px);
+  padding: 18px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border-color: rgba(226, 172, 73, 0.48);
+  box-shadow: 0 24px 54px rgba(0, 0, 0, 0.68), 0 0 0 1px rgba(226, 172, 73, 0.16);
+}
+
+.admin-popup-badge-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.admin-popup-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(226, 172, 73, 0.16);
+  border: 1px solid rgba(226, 172, 73, 0.38);
+  color: var(--gold-soft);
+}
+
+.admin-popup-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.admin-popup-author {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+
+.admin-popup-title {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--ink-primary);
+}
+
+.admin-popup-body {
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--ink-secondary);
+  white-space: pre-line;
+  max-height: 46vh;
+  overflow-y: auto;
+}
+
+.admin-popup-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.admin-popup-btn {
+  min-height: 42px;
+  font-size: 13px;
+  padding: 8px 12px;
+}
+

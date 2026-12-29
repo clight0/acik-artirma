@@ -58,7 +58,8 @@ export function updateHomeBoardUI(container, { unreadCount = 0, latestMessage = 
 }
 
 export function renderHomeView(container, config, handlers) {
-  const activePack = AUCTION_PACKS.find((p) => p.id === config.packId) || AUCTION_PACKS[0];
+  const activePack =
+    AUCTION_PACKS.find((p) => p.id === config.packId && p.available) || AUCTION_PACKS[0];
   const isNative = Capacitor.isNativePlatform();
   const unreadCount = Number(config.unreadCount || 0);
   const latestMsg = config.latestMessage || null;

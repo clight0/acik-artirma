@@ -35,7 +35,7 @@ import { renderSquadView } from './ui/squadView.js';
 import { renderLiveMatchView, stopLiveMatchView } from './ui/liveMatchView.js';
 import { renderResultView } from './ui/resultView.js';
 import { showUpdateModal } from './ui/updateModal.js';
-import { openMessageBoardModal } from './ui/messageBoardModal.js';
+import { openAdminMessagePopup, openMessageBoardModal } from './ui/messageBoardModal.js';
 import { openChatModal } from './ui/chatModal.js';
 import { openRequestBoxModal } from './ui/requestBoxModal.js';
 import { getMiniGameById, MINI_GAMES } from './minigames/index.js';
@@ -62,8 +62,9 @@ function savePrefs(prefs) {
 }
 
 const saved = loadPrefs();
+const savedPack = getPackById(saved.packId || 'football');
 const config = {
-  packId: saved.packId || 'football',
+  packId: savedPack.available ? savedPack.id : 'football',
   modeId: saved.modeId || 'bot-2',
   local2Layout: saved.local2Layout === 'portrait' ? 'portrait' : 'landscape',
   soundEnabled: saved.soundEnabled !== undefined ? saved.soundEnabled : true,
@@ -94,6 +95,7 @@ let lastMiniGameCategory = 'all';
 function enforceMandatoryUpdate() {
   if (!mandatoryUpdateInfo) return false;
   document.getElementById('message-board-backdrop')?.remove();
+  document.getElementById('admin-popup-backdrop')?.remove();
   showUpdateModal(mandatoryUpdateInfo, { mandatory: true });
   return true;
 }
@@ -130,9 +132,16 @@ function maybeShowAutoAnnouncement() {
     return;
   }
   const popupMsg = getLatestUnseenPopupMessage(announcementsList);
-  if (popupMsg && !document.getElementById('message-board-backdrop')) {
+  if (
+    popupMsg &&
+    !document.getElementById('message-board-backdrop') &&
+    !document.getElementById('admin-popup-backdrop')
+  ) {
     pendingPopupCheck = false;
-    openBoard();
+    openAdminMessagePopup(popupMsg, {
+      onClose: refreshHomeBoard,
+      onOpenBoard: openBoard,
+    });
   }
 }
 

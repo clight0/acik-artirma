@@ -149,8 +149,8 @@ export function openMessageBoardModal({
             <span>Üstte sabitle</span>
           </label>
           <label class="admin-check">
-            <input type="checkbox" id="admin-msg-popup" />
-            <span>Girişte otomatik aç</span>
+            <input type="checkbox" id="admin-msg-popup" checked />
+            <span>Girişte pop-up olarak göster</span>
           </label>
         </div>
         <button type="button" id="admin-publish-btn" class="btn-primary admin-publish-btn">
@@ -437,4 +437,57 @@ export function openMessageBoardModal({
   if (!initialMessages) {
     reloadMessages();
   }
+}
+
+export function openAdminMessagePopup(msg, { onOpenBoard, onClose } = {}) {
+  if (!msg || !msg.id) return;
+  document.getElementById('admin-popup-backdrop')?.remove();
+
+  const meta = CATEGORY_META[msg.category] || CATEGORY_META.duyuru;
+  const dateLabel = formatTrDate(msg.createdAt);
+
+  const backdrop = document.createElement('div');
+  backdrop.id = 'admin-popup-backdrop';
+  backdrop.className = 'modal-backdrop';
+  backdrop.setAttribute('role', 'dialog');
+  backdrop.setAttribute('aria-modal', 'true');
+  backdrop.setAttribute('aria-labelledby', 'admin-popup-title');
+
+  backdrop.innerHTML = `
+    <div class="modal-card admin-popup-card">
+      <div class="admin-popup-badge-row">
+        <span class="admin-popup-icon">${ICONS.megaphone}</span>
+        <span class="board-cat-pill ${meta.cls}">${escapeHtml(meta.label)}</span>
+        <span class="admin-popup-author">${escapeHtml(msg.author || 'Admin')}${dateLabel ? ` · ${escapeHtml(dateLabel)}` : ''}</span>
+      </div>
+      <h2 id="admin-popup-title" class="admin-popup-title">${escapeHtml(msg.title)}</h2>
+      ${msg.body ? `<p class="admin-popup-body">${escapeHtml(msg.body)}</p>` : ''}
+      <div class="admin-popup-actions">
+        <button type="button" id="admin-popup-board-btn" class="btn-secondary admin-popup-btn">
+          Tüm Duyurular
+        </button>
+        <button type="button" id="admin-popup-ok-btn" class="btn-primary admin-popup-btn">
+          Tamam
+        </button>
+      </div>
+    </div>
+  `;
+
+  const host = document.getElementById('app') || document.body;
+  host.appendChild(backdrop);
+
+  const dismiss = (openFullBoard = false) => {
+    markMessagesSeen([msg]);
+    backdrop.remove();
+    onClose?.();
+    if (openFullBoard) {
+      onOpenBoard?.();
+    }
+  };
+
+  backdrop.querySelector('#admin-popup-ok-btn')?.addEventListener('click', () => dismiss(false));
+  backdrop.querySelector('#admin-popup-board-btn')?.addEventListener('click', () => dismiss(true));
+  backdrop.addEventListener('click', (ev) => {
+    if (ev.target === backdrop) dismiss(false);
+  });
 }

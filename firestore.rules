@@ -1,0 +1,112 @@
+rules_version = '2';
+
+// Assumed Data Model:
+// Collection chat_messages (ID: auto-generated) -> fields:
+//   uid: string (required, immutable, == request.auth.uid on create, size 1..128)
+//   clientId: string (required, immutable, size 1..64)
+//   author: string (required, size 1..24)
+//   text: string (required, size 1..400)
+//   createdAt: timestamp (required, immutable, == request.time on create)
+// Collection player_requests (ID: auto-generated) -> fields:
+//   uid: string (required, immutable, == request.auth.uid on create, size 1..128)
+//   clientId: string (required, immutable, size 1..64)
+//   author: string (required, size 1..24)
+//   category: string (required, in ['karakter', 'ozellik', 'hata', 'diger'])
+//   title: string (required, size 1..80)
+//   body: string (required, size 0..500)
+//   status: string (required, in ['open', 'done'], == 'open' on create)
+//   createdAt: timestamp (required, immutable, == request.time on create)
+//
+// Access Matrix:
+// Collection chat_messages ->
+//   get/list: any authenticated player (public shared global chat room);
+//   create: authenticated player with uid == request.auth.uid and valid schema;
+//   update: denied (chat messages are immutable);
+//   delete: message owner (resource.data.uid == request.auth.uid) or admin.
+// Collection player_requests ->
+//   get/list: any authenticated player (shared community request board);
+//   create: authenticated player with uid == request.auth.uid, status == 'open', and valid schema;
+//   update: owner (only author/category/title/body, status immutable) or admin (all mutable fields including status);
+//   delete: request owner (resource.data.uid == request.auth.uid) or admin.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated()
+        && request.auth.token.get('email_verified', false) == true
+        && request.auth.token.get('email', '') == 'zekos2848@gmail.com';
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidChatMessage(data) {
+      return hasRequiredFields(['uid', 'clientId', 'author', 'text', 'createdAt'])
+        && hasOnlyAllowedFields(['uid', 'clientId', 'author', 'text', 'createdAt'])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128
+        && data.clientId is string && data.clientId.size() >= 1 && data.clientId.size() <= 64
+        && data.author is string && data.author.size() >= 1 && data.author.size() <= 24
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 400
+        && data.createdAt is timestamp;
+    }
+
+    function isValidPlayerRequest(data) {
+      return hasRequiredFields(['uid', 'clientId', 'author', 'category', 'title', 'body', 'status', 'createdAt'])
+        && hasOnlyAllowedFields(['uid', 'clientId', 'author', 'category', 'title', 'body', 'status', 'createdAt'])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128
+        && data.clientId is string && data.clientId.size() >= 1 && data.clientId.size() <= 64
+        && data.author is string && data.author.size() >= 1 && data.author.size() <= 24
+        && data.category is string && data.category in ['karakter', 'ozellik', 'hata', 'diger']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 80
+        && data.body is string && data.body.size() <= 500
+        && data.status is string && data.status in ['open', 'done']
+        && data.createdAt is timestamp;
+    }
+
+    match /chat_messages/{messageId} {
+      allow get, list: if isAuthenticated();
+      allow create: if isAuthenticated()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && isValidChatMessage(request.resource.data);
+      allow update: if false;
+      allow delete: if isAuthenticated()
+        && (resource.data.uid == request.auth.uid || isAdmin());
+    }
+
+    match /player_requests/{requestId} {
+      allow get, list: if isAuthenticated();
+      allow create: if isAuthenticated()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == 'open'
+        && request.resource.data.createdAt == request.time
+        && isValidPlayerRequest(request.resource.data);
+      allow update: if isAuthenticated()
+        && isValidPlayerRequest(request.resource.data)
+        && areImmutableFieldsUnchanged(['uid', 'clientId', 'createdAt'])
+        && (
+          (resource.data.uid == request.auth.uid && areImmutableFieldsUnchanged(['status']))
+          || isAdmin()
+        );
+      allow delete: if isAuthenticated()
+        && (resource.data.uid == request.auth.uid || isAdmin());
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

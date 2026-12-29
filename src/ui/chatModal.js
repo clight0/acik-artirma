@@ -1,6 +1,7 @@
 import {
   fetchChatHistory,
   getClientId,
+  getCurrentAuthUid,
   getNickname,
   loadCachedChatMessages,
   sendChatMessage,
@@ -74,6 +75,7 @@ export function openChatModal() {
       </div>
 
       <div class="chat-messages-area" id="chat-messages-area"></div>
+      <div id="chat-feedback" role="alert"></div>
 
       <div class="chat-emoji-row" aria-label="Hızlı emoji">
         ${QUICK_EMOJIS.map(
@@ -101,15 +103,23 @@ export function openChatModal() {
   host.appendChild(backdrop);
 
   const areaEl = backdrop.querySelector('#chat-messages-area');
+  const feedbackEl = backdrop.querySelector('#chat-feedback');
   const statusEl = backdrop.querySelector('#chat-status-pill');
   const nickInput = backdrop.querySelector('#chat-nick-input');
   const msgInput = backdrop.querySelector('#chat-msg-input');
   const sendBtn = backdrop.querySelector('#chat-send-btn');
 
+  const setFeedback = (text = '', isError = false) => {
+    if (!feedbackEl) return;
+    feedbackEl.innerHTML = text
+      ? `<div class="admin-feedback ${isError ? 'err' : 'ok'}">${escapeHtml(text)}</div>`
+      : '';
+  };
+
   const updateStatus = (isLive) => {
     online = Boolean(isLive);
     if (!statusEl) return;
-    statusEl.textContent = online ? 'Canlı' : 'Çevrimdışı / Yerel';
+    statusEl.textContent = online ? 'Canlı' : 'Bağlantı yok';
     statusEl.classList.toggle('is-online', online);
   };
 
@@ -119,9 +129,10 @@ export function openChatModal() {
       areaEl.innerHTML = `<div class="board-empty">Henüz mesaj yok. İlk mesajı sen yaz!</div>`;
       return;
     }
+    const myUid = getCurrentAuthUid();
     areaEl.innerHTML = messages
       .map((m) => {
-        const isMine = m.clientId === myClientId;
+        const isMine = m.clientId === myClientId || Boolean(myUid && m.uid && m.uid === myUid);
         return `
           <div class="chat-bubble ${isMine ? 'is-mine' : 'is-other'}">
             <div class="chat-bubble-meta">
@@ -151,6 +162,7 @@ export function openChatModal() {
       if (!document.body.contains(backdrop)) return;
       messages = res.messages;
       updateStatus(res.online);
+      if (res.online) setFeedback('');
       renderMessages(true);
     } finally {
       refreshBtn?.classList.remove('is-spinning');
@@ -185,6 +197,7 @@ export function openChatModal() {
     lastSendAt = now;
 
     sendBtn.disabled = true;
+    setFeedback('');
     const res = await sendChatMessage({
       text,
       nickname: nickInput?.value || getNickname() || 'Oyuncu',
@@ -195,6 +208,9 @@ export function openChatModal() {
       messages = res.messages;
       updateStatus(res.online);
       renderMessages(true);
+    } else {
+      updateStatus(false);
+      setFeedback(res.error || 'Mesaj gönderilemedi.', true);
     }
     msgInput.focus();
   });

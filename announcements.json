@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-29T07:47:13.084Z",
+  "updatedAt": "2026-12-29T09:06:28.298Z",
   "updatePolicy": {
     "enabled": false,
     "version": "3.1.0",
@@ -7,6 +7,16 @@
     "note": ""
   },
   "messages": [
+    {
+      "id": "msg-1798535188297",
+      "title": "SALAM",
+      "body": "SA",
+      "category": "duyuru",
+      "pinned": false,
+      "showPopup": false,
+      "author": "Admin",
+      "createdAt": "2026-12-29T09:06:28.297Z"
+    },
     {
       "id": "msg-1798524529010",
       "title": "Deniz oynama lan",

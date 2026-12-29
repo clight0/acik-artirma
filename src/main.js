@@ -324,8 +324,7 @@ function auctionHandlers() {
       if (
         !gameState ||
         gameState.phase !== 'bidding' ||
-        !gameState.highestBidderId ||
-        !gameState.players.every((p) => p.isHuman)
+        !gameState.highestBidderId
       ) {
         return;
       }

@@ -157,6 +157,8 @@ export function isQuadTabletopMode(mode) {
   return Boolean(mode && mode.playersCount === 4 && mode.humans === 4);
 }
 
+export const MAX_HUMAN_PASSES = 3;
+
 export function createGameState(basePack, modeId, extra = null) {
   const customNames = Array.isArray(extra) ? extra : null;
   const overrides = extra && !Array.isArray(extra) && typeof extra === 'object' ? extra : {};
@@ -190,6 +192,7 @@ export function createGameState(basePack, modeId, extra = null) {
       balance: unlimited ? null : roundMoney(pack.startingBudget),
       spent: 0,
       squad: [],
+      passesLeft: isHuman ? MAX_HUMAN_PASSES : null,
       botStyle: ['balanced', 'aggressive', 'value'][i % 3],
     });
   }
@@ -672,12 +675,21 @@ export function applyPass(state, playerId) {
   if (!player || state.phase !== 'bidding') return { ok: false };
   if (state.highestBidderId === player.id) return { ok: false };
   if (state.passedIds.includes(playerId)) return { ok: false };
+  if (player.isHuman && typeof player.passesLeft === 'number') {
+    if (player.passesLeft <= 0) {
+      return { ok: false, reason: 'Pas hakkın bitti' };
+    }
+    player.passesLeft -= 1;
+  }
 
   state.passedIds.push(playerId);
   state.feed.unshift({
     type: 'pass',
     playerColor: player.color,
-    text: `${player.name} pas geçti`,
+    text:
+      player.isHuman && typeof player.passesLeft === 'number'
+        ? `${player.name} pas geçti (${player.passesLeft}/${MAX_HUMAN_PASSES} hak)`
+        : `${player.name} pas geçti`,
   });
   state.feed = state.feed.slice(0, 6);
 

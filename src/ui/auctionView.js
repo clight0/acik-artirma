@@ -7,6 +7,7 @@ import {
   isMaxPositionReached,
   isPlayerDone,
   isQuadTabletopMode,
+  MAX_HUMAN_PASSES,
 } from '../game/engine.js';
 import { fetchMarvelWikiFallback, fetchPlayerPortrait } from '../services/sportsdb.js';
 import {
@@ -307,20 +308,27 @@ function updateMultiPanels(container, state) {
     });
 
     const passBtn = panel.querySelector(`[data-dual-pass="${player.id}"]`);
+    const passStep = passBtn?.querySelector('.bid-btn-step');
     const passSub = panel.querySelector('[data-dp-pass-sub]');
     const outOfFunds = !lock.unlimited && !canPlayerAffordAnyBid(player, state.pack);
     const maxPos = Boolean(
       state.currentLot && isMaxPositionReached(player, state.currentLot.pos, state.pack)
     );
+    const passesLeft = typeof player.passesLeft === 'number' ? player.passesLeft : MAX_HUMAN_PASSES;
+    const noPassesLeft = player.isHuman && passesLeft <= 0;
     const canPass =
       state.phase === 'bidding' &&
       !isLeading &&
       !isPassed &&
       !isDone &&
       !outOfFunds &&
-      !maxPos;
+      !maxPos &&
+      !noPassesLeft;
 
     if (passBtn) passBtn.disabled = !canPass;
+    if (passStep) {
+      passStep.textContent = player.isHuman ? `PAS (${passesLeft}/${MAX_HUMAN_PASSES})` : 'PAS';
+    }
     if (passSub) {
       passSub.textContent = isLeading
         ? 'Lider'
@@ -332,7 +340,9 @@ function updateMultiPanels(container, state) {
               ? 'Dolu'
               : isPassed
                 ? 'Geçildi'
-                : 'Turu bırak';
+                : noPassesLeft
+                  ? 'Hak bitti'
+                  : 'Turu bırak';
     }
   });
 }
@@ -588,10 +598,16 @@ function ensureStandardShell(container, state, layoutKind) {
               .join('')}
           </div>
 
-          <button type="button" id="pass-btn" class="bid-btn bid-btn-pass std-pass-btn-full">
-            <span class="bid-btn-step">PAS</span>
-            <span class="bid-btn-sub" id="pass-btn-sub">Turu bırak</span>
-          </button>
+          <div class="std-bottom-actions">
+            <button type="button" id="pass-btn" class="bid-btn bid-btn-pass">
+              <span class="bid-btn-step" id="pass-btn-step">PAS (${MAX_HUMAN_PASSES}/${MAX_HUMAN_PASSES})</span>
+              <span class="bid-btn-sub" id="pass-btn-sub">Turu bırak</span>
+            </button>
+            <button type="button" id="sell-btn" class="bid-btn bid-btn-sell">
+              <span class="bid-btn-step">${ICONS.gavel}<span>SAT</span></span>
+              <span class="bid-btn-sub" id="sell-btn-sub">Teklif yok</span>
+            </button>
+          </div>
         </div>
         <div id="dock-fast-forward" class="hidden"></div>
       </section>
@@ -601,6 +617,7 @@ function ensureStandardShell(container, state, layoutKind) {
   container.querySelector('#auction-back-btn')?.addEventListener('click', () => latestHandlers?.onExit());
   container.querySelector('#auction-squad-btn')?.addEventListener('click', () => latestHandlers?.onOpenSquad());
   container.querySelector('#hammer-sell-btn')?.addEventListener('click', () => latestHandlers?.onHammerSell?.());
+  container.querySelector('#sell-btn')?.addEventListener('click', () => latestHandlers?.onHammerSell?.());
 
   container.querySelectorAll('[data-std-bid-idx]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -640,9 +657,7 @@ function updateStandardHeader(container, state) {
       state.phase === 'paused' ? 'Duraklatıldı' : `Tur #${state.roundNumber}`;
   }
   if (hammerBtn) {
-    // Bot modlarında Sat (tokmak) butonunu gizle; sadece tümü insan masalarda göster
-    const canSell =
-      isAllHumanGame(state) && state.phase === 'bidding' && Boolean(state.highestBidderId);
+    const canSell = state.phase === 'bidding' && Boolean(state.highestBidderId);
     hammerBtn.classList.toggle('hidden', !canSell);
   }
 }
@@ -787,22 +802,44 @@ function updateStandardDock(container, state) {
     }
   });
 
+  const passesLeft =
+    typeof activePlayer.passesLeft === 'number' ? activePlayer.passesLeft : MAX_HUMAN_PASSES;
+  const noPassesLeft = activePlayer.isHuman && passesLeft <= 0;
+
   const canPass =
     state.phase === 'bidding' &&
     state.highestBidderId !== activePlayer.id &&
     !state.passedIds.includes(activePlayer.id) &&
     !isPlayerDone(activePlayer, state.pack) &&
-    !maxPos;
+    !maxPos &&
+    !noPassesLeft;
 
   const passBtn = controlsEl.querySelector('#pass-btn');
+  const passStep = controlsEl.querySelector('#pass-btn-step');
   const passSub = controlsEl.querySelector('#pass-btn-sub');
   if (passBtn) passBtn.disabled = !canPass;
+  if (passStep) {
+    passStep.textContent = `PAS (${passesLeft}/${MAX_HUMAN_PASSES})`;
+  }
   if (passSub) {
     passSub.textContent = maxPos
       ? 'Limit dolu'
       : state.passedIds.includes(activePlayer.id)
         ? 'Geçildi'
-        : 'Turu bırak';
+        : noPassesLeft
+          ? 'Pas hakkı bitti'
+          : `${passesLeft} hak kaldı`;
+  }
+
+  const canSell = state.phase === 'bidding' && Boolean(state.highestBidderId);
+  const sellBtn = controlsEl.querySelector('#sell-btn');
+  const sellSub = controlsEl.querySelector('#sell-btn-sub');
+  if (sellBtn) sellBtn.disabled = !canSell;
+  if (sellSub) {
+    const leader = state.players.find((p) => p.id === state.highestBidderId);
+    sellSub.textContent = canSell
+      ? `${leader ? leader.name : 'Lider'} · ${formatTL(state.currentBid)}`
+      : 'Teklif yok';
   }
 }
 

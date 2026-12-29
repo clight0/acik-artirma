@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-29T11:01:13.991Z",
+  "updatedAt": "2026-12-29T11:01:15.541Z",
   "updatePolicy": {
     "enabled": true,
     "version": "3.1.2",
@@ -7,16 +7,6 @@
     "note": "Canlı sohbet ve istek kutusu düzeltildi basketbol ve espor kitlendi"
   },
   "messages": [
-    {
-      "id": "msg-1798535188297",
-      "title": "SALAM",
-      "body": "SA",
-      "category": "duyuru",
-      "pinned": false,
-      "showPopup": false,
-      "author": "Admin",
-      "createdAt": "2026-12-29T09:06:28.297Z"
-    },
     {
       "id": "msg-1798493014528",
       "title": "Sa",

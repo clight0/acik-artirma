@@ -231,7 +231,11 @@ function bindMultiPanelListeners(container) {
 
   container.querySelectorAll('[data-dual-pass]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      latestHandlers?.onPass(btn.dataset.dualPass);
+      if (btn.dataset.actionMode === 'sell') {
+        latestHandlers?.onHammerSell?.();
+      } else {
+        latestHandlers?.onPass(btn.dataset.dualPass);
+      }
     });
   });
 }
@@ -316,33 +320,53 @@ function updateMultiPanels(container, state) {
     );
     const passesLeft = typeof player.passesLeft === 'number' ? player.passesLeft : MAX_HUMAN_PASSES;
     const noPassesLeft = player.isHuman && passesLeft <= 0;
-    const canPass =
-      state.phase === 'bidding' &&
-      !isLeading &&
-      !isPassed &&
-      !isDone &&
-      !outOfFunds &&
-      !maxPos &&
-      !noPassesLeft;
+    const canSell = state.phase === 'bidding' && Boolean(state.highestBidderId);
 
-    if (passBtn) passBtn.disabled = !canPass;
-    if (passStep) {
-      passStep.textContent = player.isHuman ? `PAS (${passesLeft}/${MAX_HUMAN_PASSES})` : 'PAS';
-    }
-    if (passSub) {
-      passSub.textContent = isLeading
-        ? 'Lider'
-        : isDone
-          ? 'Tamam'
-          : outOfFunds
-            ? 'Bedelsiz'
-            : maxPos
-              ? 'Dolu'
-              : isPassed
-                ? 'Geçildi'
-                : noPassesLeft
-                  ? 'Hak bitti'
+    if (noPassesLeft) {
+      if (passBtn) {
+        passBtn.dataset.actionMode = 'sell';
+        passBtn.classList.add('is-sell-mode');
+        passBtn.disabled = !canSell;
+      }
+      if (passStep) {
+        passStep.innerHTML = `${ICONS.gavel}<span>SAT</span>`;
+      }
+      if (passSub) {
+        const leader = state.players.find((p) => p.id === state.highestBidderId);
+        passSub.textContent = canSell
+          ? `${leader ? leader.name : 'Lider'} · ${formatTL(state.currentBid)}`
+          : 'Teklif yok';
+      }
+    } else {
+      const canPass =
+        state.phase === 'bidding' &&
+        !isLeading &&
+        !isPassed &&
+        !isDone &&
+        !outOfFunds &&
+        !maxPos;
+
+      if (passBtn) {
+        passBtn.dataset.actionMode = 'pass';
+        passBtn.classList.remove('is-sell-mode');
+        passBtn.disabled = !canPass;
+      }
+      if (passStep) {
+        passStep.textContent = player.isHuman ? `PAS (${passesLeft}/${MAX_HUMAN_PASSES})` : 'PAS';
+      }
+      if (passSub) {
+        passSub.textContent = isLeading
+          ? 'Lider'
+          : isDone
+            ? 'Tamam'
+            : outOfFunds
+              ? 'Bedelsiz'
+              : maxPos
+                ? 'Dolu'
+                : isPassed
+                  ? 'Geçildi'
                   : 'Turu bırak';
+      }
     }
   });
 }
@@ -598,12 +622,12 @@ function ensureStandardShell(container, state, layoutKind) {
               .join('')}
           </div>
 
-          <div class="std-bottom-actions">
+          <div class="std-bottom-actions is-single">
             <button type="button" id="pass-btn" class="bid-btn bid-btn-pass">
               <span class="bid-btn-step" id="pass-btn-step">PAS (${MAX_HUMAN_PASSES}/${MAX_HUMAN_PASSES})</span>
               <span class="bid-btn-sub" id="pass-btn-sub">Turu bırak</span>
             </button>
-            <button type="button" id="sell-btn" class="bid-btn bid-btn-sell">
+            <button type="button" id="sell-btn" class="bid-btn bid-btn-sell hidden">
               <span class="bid-btn-step">${ICONS.gavel}<span>SAT</span></span>
               <span class="bid-btn-sub" id="sell-btn-sub">Teklif yok</span>
             </button>
@@ -817,7 +841,10 @@ function updateStandardDock(container, state) {
   const passBtn = controlsEl.querySelector('#pass-btn');
   const passStep = controlsEl.querySelector('#pass-btn-step');
   const passSub = controlsEl.querySelector('#pass-btn-sub');
-  if (passBtn) passBtn.disabled = !canPass;
+  if (passBtn) {
+    passBtn.classList.toggle('hidden', noPassesLeft);
+    passBtn.disabled = !canPass;
+  }
   if (passStep) {
     passStep.textContent = `PAS (${passesLeft}/${MAX_HUMAN_PASSES})`;
   }
@@ -826,15 +853,16 @@ function updateStandardDock(container, state) {
       ? 'Limit dolu'
       : state.passedIds.includes(activePlayer.id)
         ? 'Geçildi'
-        : noPassesLeft
-          ? 'Pas hakkı bitti'
-          : `${passesLeft} hak kaldı`;
+        : `${passesLeft} hak kaldı`;
   }
 
   const canSell = state.phase === 'bidding' && Boolean(state.highestBidderId);
   const sellBtn = controlsEl.querySelector('#sell-btn');
   const sellSub = controlsEl.querySelector('#sell-btn-sub');
-  if (sellBtn) sellBtn.disabled = !canSell;
+  if (sellBtn) {
+    sellBtn.classList.toggle('hidden', !noPassesLeft);
+    sellBtn.disabled = !canSell;
+  }
   if (sellSub) {
     const leader = state.players.find((p) => p.id === state.highestBidderId);
     sellSub.textContent = canSell

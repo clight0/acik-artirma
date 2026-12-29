@@ -123,6 +123,23 @@ export function renderHomeView(container, config, handlers) {
           <span class="board-strip-arrow" aria-hidden="true">›</span>
         </button>
 
+        <div class="home-community-row">
+          <button type="button" id="open-chat-btn" class="home-comm-btn is-chat" aria-label="Genel Sohbet">
+            <span class="home-comm-icon">${ICONS.chat}</span>
+            <span class="home-comm-copy">
+              <strong>Genel Sohbet</strong>
+              <small>Anlık chat</small>
+            </span>
+          </button>
+          <button type="button" id="open-requests-btn" class="home-comm-btn is-req" aria-label="İstek Kutusu">
+            <span class="home-comm-icon">${ICONS.inbox}</span>
+            <span class="home-comm-copy">
+              <strong>İstek Kutusu</strong>
+              <small>Oyuncu / öneri</small>
+            </span>
+          </button>
+        </div>
+
         <section class="hero-block" aria-label="Oyun kuralları özeti">
           <h2 class="hero-heading" id="hero-heading">${escapeHtml(
             activePack.unlimitedBudget
@@ -284,6 +301,8 @@ export function renderHomeView(container, config, handlers) {
   });
   container.querySelector('#open-messages-btn')?.addEventListener('click', () => handlers.onOpenMessageBoard?.());
   container.querySelector('#home-board-strip')?.addEventListener('click', () => handlers.onOpenMessageBoard?.());
+  container.querySelector('#open-chat-btn')?.addEventListener('click', () => handlers.onOpenChat?.());
+  container.querySelector('#open-requests-btn')?.addEventListener('click', () => handlers.onOpenRequests?.());
   container.querySelector('#open-minigames-hub')?.addEventListener('click', (e) => {
     if (e.target.closest('[data-quick-mg]')) return;
     handlers.onOpenMiniGames?.();

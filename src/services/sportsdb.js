@@ -424,6 +424,14 @@ async function fetchMcuPortrait(item) {
 }
 
 export async function fetchPlayerPortrait(item) {
+  if (item?.localPhoto) {
+    return {
+      cutout: null,
+      thumb: item.localPhoto,
+      fallbackThumb: item.localPhoto,
+      source: 'Özel Fotoğraf',
+    };
+  }
   if (item?.mediaType === 'mcu' || item?.wikiFile || item?.mcuWikiTitle) {
     return fetchMcuPortrait(item);
   }
@@ -487,6 +495,14 @@ export async function fetchPlayerPortrait(item) {
 }
 
 export function getCachedPlayerPortrait(item) {
+  if (item?.localPhoto) {
+    return {
+      cutout: null,
+      thumb: item.localPhoto,
+      fallbackThumb: item.localPhoto,
+      source: 'Özel Fotoğraf',
+    };
+  }
   if (item?.mediaType === 'mcu' || item?.wikiFile || item?.mcuWikiTitle) {
     const cache = loadCache();
     const key = `mcu:${normalizePlayerName(item.id || item.name)}`;
@@ -513,7 +529,7 @@ export function fetchPortraitsBatch(items, onPortrait, concurrency = 3) {
   const queue = [];
 
   for (const item of items || []) {
-    if (!item?.name && !item?.apiQuery) continue;
+    if (!item?.name && !item?.apiQuery && !item?.localPhoto) continue;
     const key = normalizePlayerName(item.apiQuery || item.name);
     if (!key || seenKeys.has(key)) continue;
     seenKeys.add(key);

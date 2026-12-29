@@ -161,5 +161,6 @@
   { "id": "fb-157", "name": "Kingsley Coman", "apiQuery": "Kingsley Coman", "pos": "FOR", "rating": 83, "club": "Bayern Münih", "country": "Fransa", "flag": "🇫🇷", "colors": ["#dc052d", "#0066b2"], "tag": "Kupa Avcısı" },
   { "id": "fb-158", "name": "Marcus Rashford", "apiQuery": "Marcus Rashford", "pos": "FOR", "rating": 82, "club": "Aston Villa", "country": "İngiltere", "flag": "🏴󠁧󠁢󠁥󠁮󠁧󠁿", "colors": ["#670e36", "#95bfe5"], "tag": "Patlayıcı" },
   { "id": "fb-159", "name": "Edin Džeko", "apiQuery": "Edin Dzeko", "pos": "FOR", "rating": 81, "club": "Fenerbahçe", "country": "Bosna-Hersek", "flag": "🇧🇦", "colors": ["#0d2b66", "#ffda00"], "tag": "Golcü Kaptan" },
-  { "id": "fb-160", "name": "Dušan Tadić", "apiQuery": "Dusan Tadic", "pos": "FOR", "rating": 81, "club": "Fenerbahçe", "country": "Sırbistan", "flag": "🇷🇸", "colors": ["#0d2b66", "#ffda00"], "tag": "Asist Kralı" }
+  { "id": "fb-160", "name": "Dušan Tadić", "apiQuery": "Dusan Tadic", "pos": "FOR", "rating": 81, "club": "Fenerbahçe", "country": "Sırbistan", "flag": "🇷🇸", "colors": ["#0d2b66", "#ffda00"], "tag": "Asist Kralı" },
+  { "id": "fb-161", "name": "Bilal Yahya Cavlı", "localPhoto": "/bilal-yahya-cavli.jpg", "pos": "FOR", "rating": 18, "club": "Mahalle Takımı", "country": "Türkiye", "flag": "🇹🇷", "colors": ["#64748b", "#cbd5e1"], "tag": "Aşırı Güçsüz" }
 ]

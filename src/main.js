@@ -36,6 +36,8 @@ import { renderLiveMatchView, stopLiveMatchView } from './ui/liveMatchView.js';
 import { renderResultView } from './ui/resultView.js';
 import { showUpdateModal } from './ui/updateModal.js';
 import { openMessageBoardModal } from './ui/messageBoardModal.js';
+import { openChatModal } from './ui/chatModal.js';
+import { openRequestBoxModal } from './ui/requestBoxModal.js';
 import { getMiniGameById, MINI_GAMES } from './minigames/index.js';
 import { renderMiniGamesHub, renderMiniGameStage } from './minigames/hubView.js';
 
@@ -264,6 +266,14 @@ function showHome() {
         savePrefs(config);
       },
       onOpenMessageBoard: openBoard,
+      onOpenChat() {
+        if (enforceMandatoryUpdate()) return;
+        openChatModal();
+      },
+      onOpenRequests() {
+        if (enforceMandatoryUpdate()) return;
+        openRequestBoxModal();
+      },
       onOpenMiniGames: () => openMiniGamesHub('all'),
       onOpenMiniGame: (gameId) => openMiniGame(gameId),
       onStart() {

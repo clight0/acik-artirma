@@ -1230,5 +1230,21 @@
       "#dc2626"
     ],
     "tag": "Ağır Zırh"
+  },
+  {
+    "id": "mv-65",
+    "name": "Bilal Yahya Cavlı",
+    "localPhoto": "/bilal-yahya-cavli.jpg",
+    "mediaType": "mcu",
+    "pos": "ATK",
+    "rating": 15,
+    "club": "Sıradan Vatandaş",
+    "country": "Tarafsız",
+    "flag": "😵",
+    "colors": [
+      "#64748b",
+      "#cbd5e1"
+    ],
+    "tag": "Aşırı Güçsüz"
   }
 ]

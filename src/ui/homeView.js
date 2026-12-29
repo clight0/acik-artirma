@@ -4,12 +4,16 @@ import { GAME_MODES } from '../game/engine.js';
 import { version } from '../../package.json';
 import { escapeHtml, ICONS } from './icons.js';
 
+import { MINI_GAMES } from '../minigames/index.js';
+import { getTotalMiniGameSummary } from '../minigames/statsStore.js';
+
 const APK_DOWNLOAD_URL = `https://github.com/clight0/acik-artirma/releases/download/v${version}/acik-artirma-v${version}.apk`;
 
 function getPackIcon(id) {
   if (id === 'football') return ICONS.ball;
   if (id === 'basketball') return ICONS.basketball;
   if (id === 'cinema') return ICONS.film;
+  if (id === 'esports') return ICONS.esports || ICONS.gamepad;
   return ICONS.gamepad;
 }
 
@@ -228,6 +232,38 @@ export function renderHomeView(container, config, handlers) {
             </div>
           </div>
         </section>
+
+        <section class="mini-games-home-section" aria-label="Mini Oyunlar Salonu">
+          <div class="section-label">
+            <span>Mini Oyunlar</span>
+            <span>${MINI_GAMES.length} Adil Masa Oyunu</span>
+          </div>
+          <div class="mini-games-banner" id="open-minigames-hub">
+            <div class="mini-games-banner-top">
+              <div class="mini-games-banner-icon">${ICONS.arcade || ICONS.gamepad}</div>
+              <div class="mini-games-banner-copy">
+                <div class="mini-games-banner-title">Mini Oyunlar Salonu</div>
+                <div class="mini-games-banner-sub">
+                  Satranç, Blackjack 21, Rulet, Penaltı, XOX, Hedef 4 ve Kutu Kapmaca
+                </div>
+              </div>
+              <span class="mini-games-banner-arrow" aria-hidden="true">›</span>
+            </div>
+            <div class="mini-games-quick-row">
+              ${MINI_GAMES.map(
+                (mg) => `
+                  <button
+                    type="button"
+                    class="mini-games-quick-pill"
+                    data-quick-mg="${escapeHtml(mg.id)}"
+                  >
+                    ${escapeHtml(mg.title.split(' ')[0])}
+                  </button>
+                `
+              ).join('')}
+            </div>
+          </div>
+        </section>
       </div>
 
       <div class="home-cta-wrap">
@@ -248,6 +284,16 @@ export function renderHomeView(container, config, handlers) {
   });
   container.querySelector('#open-messages-btn')?.addEventListener('click', () => handlers.onOpenMessageBoard?.());
   container.querySelector('#home-board-strip')?.addEventListener('click', () => handlers.onOpenMessageBoard?.());
+  container.querySelector('#open-minigames-hub')?.addEventListener('click', (e) => {
+    if (e.target.closest('[data-quick-mg]')) return;
+    handlers.onOpenMiniGames?.();
+  });
+  container.querySelectorAll('[data-quick-mg]').forEach((pill) => {
+    pill.addEventListener('click', (e) => {
+      e.stopPropagation();
+      handlers.onOpenMiniGame?.(pill.dataset.quickMg);
+    });
+  });
   container.querySelector('#start-game-btn')?.addEventListener('click', handlers.onStart);
 
   const layoutBar = container.querySelector('#local2-layout-bar');

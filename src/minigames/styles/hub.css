@@ -1,0 +1,964 @@
+/* ==========================================================================
+   MİNİ OYUNLAR SALONU — HUB & ACTIVE GAME STAGE SHELL
+   Namespace: .mg-hub-* & .mg-stage-*
+   Aesthetic: Obsidian-Emerald & Brushed Gold Club Lounge
+   ========================================================================== */
+
+/* ------------------------------------------
+   1. HUB SCREEN & FIXED TOPBAR
+   ------------------------------------------ */
+.mg-hub-screen {
+  --mg-accent: var(--gold, #e2ac49);
+  --mg-accent-soft: rgba(226, 172, 73, 0.16);
+  --mg-accent-border: rgba(226, 172, 73, 0.42);
+  --mg-accent-glow: rgba(226, 172, 73, 0.22);
+
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: calc(10px + var(--safe-top)) 14px calc(12px + var(--safe-bottom));
+  overflow: hidden;
+  width: 100%;
+  max-width: 100%;
+}
+
+.mg-hub-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-shrink: 0;
+  min-height: 44px;
+}
+
+.mg-hub-brand {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.mg-hub-title {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.02;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+  color: var(--ink-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mg-hub-subtitle {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--gold-soft);
+  opacity: 0.88;
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mg-hub-icon-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: rgba(245, 241, 230, 0.06);
+  border: 1px solid var(--line);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink-primary);
+  flex-shrink: 0;
+  transition: transform 0.14s ease, background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.mg-hub-icon-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+.mg-hub-icon-btn:hover:not(:disabled) {
+  background: rgba(245, 241, 230, 0.11);
+  border-color: var(--line-strong);
+}
+
+.mg-hub-icon-btn:active:not(:disabled) {
+  transform: scale(0.93);
+}
+
+.mg-hub-icon-btn:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.mg-hub-icon-btn.is-muted {
+  color: var(--ink-muted);
+}
+
+/* ------------------------------------------
+   2. HUB SCROLL BODY & HERO SUMMARY STRIP
+   ------------------------------------------ */
+.mg-hub-scroll {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 6px;
+}
+
+.mg-hub-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.mg-hub-hero {
+  position: relative;
+  padding: 11px 12px;
+  border-radius: var(--radius-md);
+  background:
+    radial-gradient(ellipse 90% 95% at 100% 0%, rgba(226, 172, 73, 0.14), transparent 62%),
+    radial-gradient(ellipse 80% 90% at 0% 100%, rgba(38, 168, 102, 0.14), transparent 60%),
+    linear-gradient(155deg, rgba(25, 40, 32, 0.96) 0%, rgba(15, 24, 19, 0.98) 100%);
+  border: 1px solid var(--line-gold);
+  box-shadow:
+    var(--shadow-soft),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  flex-shrink: 0;
+}
+
+.mg-hub-hero-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 9px;
+}
+
+.mg-hub-trust-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3.5px 9px;
+  border-radius: 999px;
+  background: rgba(38, 168, 102, 0.16);
+  border: 1px solid rgba(59, 196, 125, 0.38);
+  color: var(--emerald-bright);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.025em;
+  line-height: 1.2;
+  max-width: 100%;
+}
+
+.mg-hub-trust-badge svg {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+}
+
+.mg-hub-fav-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(226, 172, 73, 0.13);
+  border: 1px solid rgba(226, 172, 73, 0.3);
+  color: var(--gold-soft);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.2;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mg-hub-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.mg-hub-stat-box {
+  padding: 6px 6px 5px;
+  border-radius: var(--radius-sm);
+  background: rgba(9, 15, 12, 0.62);
+  border: 1px solid var(--line);
+  text-align: center;
+  min-width: 0;
+}
+
+.mg-hub-stat-val {
+  display: block;
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.04;
+  letter-spacing: 0.01em;
+  color: var(--ink-primary);
+}
+
+.mg-hub-stat-val--emerald {
+  color: var(--emerald-bright);
+}
+
+.mg-hub-stat-val--gold {
+  color: var(--gold-soft);
+}
+
+.mg-hub-stat-lbl {
+  display: block;
+  margin-top: 2px;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ------------------------------------------
+   3. INTERACTIVE CATEGORY FILTER PILLS
+   ------------------------------------------ */
+.mg-hub-filters {
+  position: sticky;
+  top: 0;
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 0;
+  background: linear-gradient(180deg, rgba(14, 22, 18, 0.97) 75%, rgba(14, 22, 18, 0) 100%);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  flex-shrink: 0;
+}
+
+.mg-hub-filters::-webkit-scrollbar {
+  display: none;
+}
+
+.mg-hub-filter-pill {
+  flex: 1 1 auto;
+  min-height: 33px;
+  padding: 6px 9px;
+  border-radius: 999px;
+  background: var(--bg-surface);
+  border: 1px solid var(--line);
+  color: var(--ink-secondary);
+  font-size: 11.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  transition: transform 0.13s ease, background 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.mg-hub-filter-pill:hover {
+  background: var(--bg-elevated);
+  border-color: var(--line-strong);
+  color: var(--ink-primary);
+}
+
+.mg-hub-filter-pill:active {
+  transform: scale(0.96);
+}
+
+.mg-hub-filter-pill:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.mg-hub-filter-pill.is-active {
+  background: linear-gradient(180deg, rgba(226, 172, 73, 0.25) 0%, rgba(226, 172, 73, 0.12) 100%);
+  border-color: rgba(226, 172, 73, 0.56);
+  color: var(--gold-soft);
+  box-shadow: 0 6px 16px -10px rgba(226, 172, 73, 0.55);
+}
+
+.mg-hub-filter-count {
+  opacity: 0.76;
+  font-weight: 800;
+}
+
+.mg-hub-filter-pill.is-active .mg-hub-filter-count {
+  opacity: 1;
+  color: var(--gold);
+}
+
+/* ------------------------------------------
+   4. GAME CARDS LIST & CARD ANATOMY
+   ------------------------------------------ */
+.mg-hub-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 9px;
+}
+
+@media (min-width: 720px) {
+  .app-shell.is-landscape .mg-hub-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.mg-hub-card {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  padding: 11px 12px;
+  border-radius: var(--radius-md);
+  background:
+    radial-gradient(circle at 0% 0%, var(--mg-accent-soft), transparent 54%),
+    linear-gradient(165deg, rgba(24, 38, 30, 0.95) 0%, rgba(17, 27, 22, 0.98) 100%);
+  border: 1px solid var(--line-strong);
+  box-shadow:
+    0 12px 26px -16px rgba(0, 0, 0, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  text-align: left;
+  transition: transform 0.15s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+  animation: mg-hub-card-in 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mg-hub-card.is-hidden {
+  display: none !important;
+}
+
+.mg-hub-card:hover {
+  border-color: var(--mg-accent-border);
+  box-shadow:
+    0 16px 30px -16px rgba(0, 0, 0, 0.8),
+    0 0 0 1px rgba(255, 255, 255, 0.03),
+    0 10px 24px -16px var(--mg-accent-glow);
+}
+
+.mg-hub-card:active {
+  transform: scale(0.982);
+}
+
+.mg-hub-card:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.mg-hub-card-emblem {
+  width: 50px;
+  height: 50px;
+  border-radius: 14px;
+  background:
+    radial-gradient(circle at 30% 25%, var(--mg-accent-soft), rgba(10, 17, 13, 0.92) 78%);
+  border: 1px solid var(--mg-accent-border);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 8px 18px -10px var(--mg-accent-glow);
+  color: var(--mg-accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+  transition: transform 0.18s ease;
+}
+
+.mg-hub-card:hover .mg-hub-card-emblem {
+  transform: scale(1.04);
+}
+
+.mg-hub-card-emblem svg {
+  width: 27px;
+  height: 27px;
+  display: block;
+}
+
+.mg-hub-card-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.mg-hub-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 3px;
+}
+
+.mg-hub-card-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--mg-accent-soft);
+  border: 1px solid var(--mg-accent-border);
+  color: var(--mg-accent);
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1.3;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mg-hub-card-meta {
+  font-size: 10px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.mg-hub-card-title {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.06;
+  letter-spacing: 0.015em;
+  color: var(--ink-primary);
+}
+
+.mg-hub-card-subtitle {
+  margin-top: 2px;
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--ink-secondary);
+}
+
+.mg-hub-card-footer {
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px solid rgba(245, 241, 230, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mg-hub-card-stats {
+  flex: 1;
+  min-width: 0;
+  font-size: 10.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+  color: var(--ink-muted);
+}
+
+.mg-hub-card-stats.has-stats {
+  color: var(--gold-soft);
+  font-weight: 700;
+}
+
+.mg-hub-card-cta {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4.5px 11px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #edc064 0%, #cf952f 100%);
+  color: var(--ink-inverse);
+  font-family: var(--font-display);
+  font-size: 13.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1;
+  box-shadow:
+    0 6px 14px -6px rgba(226, 172, 73, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.42);
+  transition: transform 0.14s ease, filter 0.15s ease;
+}
+
+.mg-hub-card:hover .mg-hub-card-cta {
+  filter: brightness(1.06);
+  transform: translateX(1.5px);
+}
+
+.mg-hub-card-cta-arrow {
+  font-size: 15px;
+  line-height: 0.9;
+}
+
+.mg-hub-empty {
+  padding: 26px 16px;
+  border-radius: var(--radius-md);
+  background: rgba(20, 32, 26, 0.6);
+  border: 1px dashed var(--line-strong);
+  text-align: center;
+  color: var(--ink-muted);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.mg-hub-empty.is-hidden {
+  display: none !important;
+}
+
+/* ------------------------------------------
+   5. ACTIVE MINI-GAME STAGE SHELL (50px TOPBAR)
+   ------------------------------------------ */
+.mg-stage-screen {
+  --mg-accent: var(--gold, #e2ac49);
+  --mg-accent-soft: rgba(226, 172, 73, 0.16);
+  --mg-accent-border: rgba(226, 172, 73, 0.42);
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: var(--safe-top) 0 0;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 90% 40% at 50% 0%, var(--mg-accent-soft), transparent 65%),
+    linear-gradient(180deg, #0f1813 0%, #0b120e 100%);
+}
+
+.mg-stage-topbar {
+  height: 50px;
+  min-height: 50px;
+  max-height: 50px;
+  flex-shrink: 0;
+  padding: 0 11px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: linear-gradient(180deg, rgba(20, 32, 26, 0.96) 0%, rgba(13, 21, 17, 0.93) 100%);
+  border-bottom: 1px solid var(--line);
+  box-shadow: 0 4px 16px -8px rgba(0, 0, 0, 0.65);
+  z-index: 20;
+}
+
+.mg-stage-title-group {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mg-stage-game-emblem {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--mg-accent-soft);
+  border: 1px solid var(--mg-accent-border);
+  color: var(--mg-accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.mg-stage-game-emblem svg {
+  width: 17px;
+  height: 17px;
+  display: block;
+}
+
+.mg-stage-title {
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  line-height: 1.05;
+  color: var(--ink-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mg-stage-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.mg-stage-icon-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: rgba(245, 241, 230, 0.06);
+  border: 1px solid var(--line);
+  color: var(--ink-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: transform 0.13s ease, background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.mg-stage-icon-btn svg {
+  width: 17px;
+  height: 17px;
+}
+
+.mg-stage-icon-btn:hover:not(:disabled) {
+  background: rgba(245, 241, 230, 0.12);
+  border-color: var(--line-strong);
+}
+
+.mg-stage-icon-btn:active:not(:disabled) {
+  transform: scale(0.92);
+}
+
+.mg-stage-icon-btn:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.mg-stage-icon-btn.is-muted {
+  color: var(--ink-muted);
+}
+
+.mg-stage-rules-btn {
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--gold-soft);
+  border-color: rgba(226, 172, 73, 0.28);
+  background: rgba(226, 172, 73, 0.09);
+}
+
+.mg-stage-rules-btn.is-active {
+  background: rgba(226, 172, 73, 0.24);
+  border-color: var(--gold);
+  color: var(--ink-primary);
+}
+
+.mg-stage-mount {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: var(--safe-bottom);
+  scrollbar-width: thin;
+  scrollbar-color: rgba(226, 172, 73, 0.24) transparent;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* ------------------------------------------
+   6. GLASSMORPHIC RULES MODAL OVERLAY
+   ------------------------------------------ */
+.mg-stage-modal-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  padding: 16px 14px calc(16px + var(--safe-bottom));
+  background: rgba(6, 11, 8, 0.76);
+  backdrop-filter: blur(9px);
+  -webkit-backdrop-filter: blur(9px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: mg-stage-fade-in 0.16s ease;
+}
+
+.mg-stage-modal-backdrop.is-hidden {
+  display: none !important;
+}
+
+.mg-stage-modal {
+  width: 100%;
+  max-width: 392px;
+  max-height: min(84%, 540px);
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(circle at 100% 0%, var(--mg-accent-soft), transparent 55%),
+    linear-gradient(165deg, rgba(24, 39, 31, 0.97) 0%, rgba(13, 22, 17, 0.99) 100%);
+  border: 1px solid var(--line-gold);
+  box-shadow:
+    0 28px 64px rgba(0, 0, 0, 0.84),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  animation: mg-stage-modal-pop 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mg-stage-modal-head {
+  padding: 13px 14px 11px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.mg-stage-modal-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.mg-stage-modal-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background: var(--mg-accent-soft);
+  border: 1px solid var(--mg-accent-border);
+  color: var(--mg-accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.mg-stage-modal-icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+.mg-stage-modal-titles {
+  min-width: 0;
+}
+
+.mg-stage-modal-title {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--ink-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mg-stage-modal-sub {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--gold-soft);
+  margin-top: 2px;
+}
+
+.mg-stage-modal-body {
+  padding: 12px 14px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  scrollbar-width: thin;
+}
+
+.mg-stage-fair-strip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: rgba(38, 168, 102, 0.14);
+  border: 1px solid rgba(59, 196, 125, 0.32);
+  color: var(--emerald-bright);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.mg-stage-fair-strip svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+.mg-stage-rules-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mg-stage-rule-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  font-size: 12.5px;
+  line-height: 1.42;
+  color: var(--ink-primary);
+}
+
+.mg-stage-rule-bullet {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  background: rgba(226, 172, 73, 0.15);
+  border: 1px solid rgba(226, 172, 73, 0.36);
+  color: var(--gold-soft);
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.mg-stage-modal-stats {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(9, 15, 12, 0.58);
+  border: 1px solid var(--line);
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-secondary);
+  text-align: center;
+}
+
+.mg-stage-modal-foot {
+  padding: 10px 14px 13px;
+  border-top: 1px solid var(--line);
+  flex-shrink: 0;
+}
+
+.mg-stage-modal-ok {
+  width: 100%;
+  min-height: 42px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #edc064 0%, #cf952f 100%);
+  color: var(--ink-inverse);
+  font-family: var(--font-display);
+  font-size: 16.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow:
+    0 10px 22px -10px rgba(226, 172, 73, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.42);
+  transition: transform 0.13s ease, filter 0.15s ease;
+}
+
+.mg-stage-modal-ok:hover {
+  filter: brightness(1.06);
+}
+
+.mg-stage-modal-ok:active {
+  transform: scale(0.97);
+}
+
+/* ------------------------------------------
+   7. COMPACT VIEWPORT TUNING (360px SAFE)
+   ------------------------------------------ */
+@media (max-width: 376px) {
+  .mg-hub-screen {
+    padding-left: 11px;
+    padding-right: 11px;
+  }
+
+  .mg-hub-title {
+    font-size: 22px;
+  }
+
+  .mg-hub-filter-pill {
+    padding: 5px 7px;
+    font-size: 11px;
+  }
+
+  .mg-hub-card {
+    padding: 10px 10px;
+    gap: 9px;
+  }
+
+  .mg-hub-card-emblem {
+    width: 46px;
+    height: 46px;
+    border-radius: 12px;
+  }
+
+  .mg-hub-card-emblem svg {
+    width: 24px;
+    height: 24px;
+  }
+
+  .mg-hub-card-title {
+    font-size: 18.5px;
+  }
+
+  .mg-hub-card-cta {
+    padding: 4px 9px;
+    font-size: 12.5px;
+  }
+}
+
+/* ------------------------------------------
+   8. ANIMATIONS
+   ------------------------------------------ */
+@keyframes mg-hub-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes mg-stage-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes mg-stage-modal-pop {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}

@@ -157,7 +157,15 @@ export function isQuadTabletopMode(mode) {
   return Boolean(mode && mode.playersCount === 4 && mode.humans === 4);
 }
 
-export function createGameState(pack, modeId, customNames = null) {
+export function createGameState(basePack, modeId, extra = null) {
+  const customNames = Array.isArray(extra) ? extra : null;
+  const overrides = extra && !Array.isArray(extra) && typeof extra === 'object' ? extra : {};
+  const pack = { ...basePack, ...overrides };
+  if (pack.noTimeLimit === false) {
+    pack.roundSeconds = pack.roundSeconds > 0 ? pack.roundSeconds : (basePack.roundSeconds > 0 ? basePack.roundSeconds : 10);
+    pack.antiSnipeSeconds = pack.antiSnipeSeconds > 0 ? pack.antiSnipeSeconds : (basePack.antiSnipeSeconds > 0 ? basePack.antiSnipeSeconds : 3);
+  }
+
   const mode = getModeById(modeId);
   const players = [];
   const unlimited = Boolean(pack.unlimitedBudget);
@@ -370,7 +378,7 @@ export function allPlayersComplete(state) {
 }
 
 function getPreferredFreePositions(player, pack) {
-  if (pack.matchType === 'battle') {
+  if (pack.matchType !== 'football') {
     const order =
       Array.isArray(pack.positionOrder) && pack.positionOrder.length > 0
         ? pack.positionOrder
@@ -625,7 +633,7 @@ export function applyBid(state, playerId, amount) {
     type: 'bid',
     playerColor: player.color,
     text: prevBid > 0
-      ? `${player.name} +${delta.toFixed(2)} → ${cleanAmount.toFixed(2)} TL${antiSniped ? ' (+3sn!)' : ''}`
+      ? `${player.name} +${delta.toFixed(2)} → ${cleanAmount.toFixed(2)} TL${antiSniped ? ` (+${state.pack.antiSnipeSeconds || 3}sn!)` : ''}`
       : `${player.name} açılış: ${cleanAmount.toFixed(2)} TL`,
   });
   state.feed = state.feed.slice(0, 6);
@@ -803,10 +811,19 @@ export function settleCurrentLot(state) {
  * Pozisyon/Rol Dengesi ve Toplam Güç.
  */
 export function computeSquadStats(squad, pack) {
-  const isBattle = pack?.matchType === 'battle';
-  const posCounts = isBattle
-    ? { TNK: 0, ATK: 0, MYS: 0, TEK: 0 }
-    : { KL: 0, DEF: 0, ORT: 0, FOR: 0 };
+  const matchType = pack?.matchType || 'football';
+  const isBattle = matchType === 'battle';
+  const isFiveRole = matchType === 'basketball' || matchType === 'esports';
+  const roleOrder =
+    Array.isArray(pack?.positionOrder) && pack.positionOrder.length > 0
+      ? pack.positionOrder
+      : isBattle
+        ? ['TNK', 'ATK', 'MYS', 'TEK']
+        : ['KL', 'DEF', 'ORT', 'FOR'];
+
+  const posCounts = {};
+  for (const pos of roleOrder) posCounts[pos] = 0;
+
   const clubCounts = {};
   const countryCounts = {};
   let ratingSum = 0;
@@ -832,8 +849,8 @@ export function computeSquadStats(squad, pack) {
     if (count >= 2) countryLinks += (count * (count - 1)) / 2;
   });
 
-  const rawChem = isBattle
-    ? 25 + clubLinks * 12 + countryLinks * 3
+  const rawChem = isBattle || isFiveRole
+    ? 28 + clubLinks * 13 + countryLinks * 5
     : 25 + clubLinks * 11 + countryLinks * 5;
   const chemistry = squad.length === 0 ? 0 : Math.min(100, Math.round(rawChem));
 
@@ -841,7 +858,7 @@ export function computeSquadStats(squad, pack) {
   let balanceScore = 0;
   if (squad.length > 0) {
     if (isBattle) {
-      const roleCounts = [posCounts.TNK || 0, posCounts.ATK || 0, posCounts.MYS || 0, posCounts.TEK || 0];
+      const roleCounts = roleOrder.map((r) => posCounts[r] || 0);
       const distinctRoles = roleCounts.filter((c) => c > 0).length;
       const maxRole = Math.max(...roleCounts);
 
@@ -849,6 +866,18 @@ export function computeSquadStats(squad, pack) {
       else if (distinctRoles === 3) balanceScore = maxRole <= 2 ? 86 : 78;
       else if (distinctRoles === 2) balanceScore = 62;
       else balanceScore = 38;
+
+      balanceScore = Math.max(20, Math.min(100, balanceScore));
+    } else if (isFiveRole) {
+      const roleCounts = roleOrder.map((r) => posCounts[r] || 0);
+      const distinctRoles = roleCounts.filter((c) => c > 0).length;
+      const maxRole = Math.max(...roleCounts);
+
+      if (distinctRoles >= 5) balanceScore = 100;
+      else if (distinctRoles === 4) balanceScore = maxRole <= 2 ? 90 : 82;
+      else if (distinctRoles === 3) balanceScore = 74;
+      else if (distinctRoles === 2) balanceScore = 54;
+      else balanceScore = 34;
 
       balanceScore = Math.max(20, Math.min(100, balanceScore));
     } else {
@@ -891,10 +920,17 @@ export function computeSquadStats(squad, pack) {
       squad.length >= pack.squadSize
         ? roleSummary
         : `${roleSummary} (${squad.length}/${pack.squadSize})`;
+  } else if (isFiveRole) {
+    const distinct = roleOrder.filter((r) => (posCounts[r] || 0) > 0).length;
+    const roleSummary = `${distinct}/${roleOrder.length} Rol`;
+    formation =
+      squad.length >= pack.squadSize
+        ? roleSummary
+        : `${roleSummary} (${squad.length}/${pack.squadSize})`;
   } else {
-    const def = posCounts.DEF;
-    const ort = posCounts.ORT;
-    const fwd = posCounts.FOR;
+    const def = posCounts.DEF || 0;
+    const ort = posCounts.ORT || 0;
+    const fwd = posCounts.FOR || 0;
     formation =
       squad.length >= pack.squadSize
         ? `${def}-${ort}-${fwd}`

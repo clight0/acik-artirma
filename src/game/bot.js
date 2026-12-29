@@ -40,13 +40,13 @@ export function computeBotValuation(state, bot, item) {
   }
 
   // 3) Pozisyon / Rol ihtiyacı
-  if (state.pack.matchType === 'battle') {
+  if (state.pack.matchType !== 'football') {
     if (samePosCount === 0) {
-      valuation += state.pack.unlimitedBudget ? 1.15 : avgBudget * 0.24;
+      valuation += state.pack.unlimitedBudget ? 1.25 : avgBudget * 0.28;
     } else if (samePosCount === 1) {
-      valuation += state.pack.unlimitedBudget ? 0.25 : avgBudget * 0.05;
+      valuation += state.pack.unlimitedBudget ? 0.2 : avgBudget * 0.04;
     } else if (samePosCount >= 2) {
-      valuation *= 0.52;
+      valuation *= 0.48;
     }
   } else if (item.pos === 'KL') {
     if (lock.needsGK) {
@@ -91,12 +91,14 @@ export function computeBotValuation(state, bot, item) {
   }
 
   // Bot bütçesini son slotlara bırakmak için tek oyuncuya kalan bakiyenin aşırı büyük kısmını basmasın
+  const reservePerSlot = Math.max(1.0, avgBudget * 0.32);
   const softCap =
     !state.pack.unlimitedBudget && lock.slotsLeft >= 3
-      ? roundMoney(Math.max(state.pack.minStep || 0.5, bot.balance - (lock.slotsLeft - 1) * 1.0))
+      ? roundMoney(Math.max(state.pack.minStep || 0.5, bot.balance - (lock.slotsLeft - 1) * reservePerSlot))
       : lock.maxBid;
 
-  const clean = roundMoney(valuation);
+  const minFloor = state.pack.minStep || 0.5;
+  const clean = roundMoney(Math.max(minFloor, valuation));
   return state.pack.unlimitedBudget ? clean : Math.min(lock.maxBid, softCap, clean);
 }
 

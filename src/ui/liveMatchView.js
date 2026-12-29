@@ -1331,7 +1331,13 @@ export function renderLiveMatchView(container, result, handlers = {}) {
       hideCarrier();
       triggerNetRipple(isA ? 'right' : 'left');
       sound.goal();
-      if (isA) {
+      if (typeof ev.scoreA === 'number' && typeof ev.scoreB === 'number') {
+        ctrl.liveGoalsA = ev.scoreA;
+        ctrl.liveGoalsB = ev.scoreB;
+        if (scoreAEl) scoreAEl.textContent = String(ctrl.liveGoalsA);
+        if (scoreBEl) scoreBEl.textContent = String(ctrl.liveGoalsB);
+        popScore(isA ? 'A' : 'B');
+      } else if (isA) {
         ctrl.liveGoalsA += 1;
         if (scoreAEl) scoreAEl.textContent = String(ctrl.liveGoalsA);
         popScore('A');

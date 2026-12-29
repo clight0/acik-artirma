@@ -1,32 +1,58 @@
 :root {
-  /* Renk Sistemi — Gece Stadyumu & Klasik Müzayede Evi */
-  --bg-outer: #070b09;
-  --bg-base: #0d1511;
-  --bg-surface: #14201a;
-  --bg-elevated: #1b2b23;
-  --bg-glass: rgba(20, 32, 26, 0.84);
+  /* Renk Sistemi — Grand Auction House & Midnight Stadium */
+  --bg-outer: #050907;
+  --bg-base: #0b130f;
+  --bg-inset: #080e0b;
+  --bg-surface: #121e18;
+  --bg-card: #15231c;
+  --bg-elevated: #1a2b22;
+  --bg-glass: rgba(18, 30, 24, 0.88);
+  --bg-overlay: rgba(5, 9, 7, 0.82);
 
-  --ink-primary: #f5f1e6;
-  --ink-secondary: #b4c0b8;
-  --ink-muted: #7f9186;
-  --ink-inverse: #101712;
+  /* Mürekkep & Tipografi Kontrastı */
+  --ink-primary: #f6f2e8;
+  --ink-secondary: #bcc8c0;
+  --ink-muted: #829589;
+  --ink-inverse: #0e1511;
 
+  /* Fırçalanmış Sıcak Altın (#e2ac49) */
   --gold: #e2ac49;
-  --gold-soft: #f2cf84;
+  --gold-soft: #f4d38c;
+  --gold-bright: #fae0a4;
+  --gold-deep: #b88225;
   --gold-dim: rgba(226, 172, 73, 0.16);
+  --gold-subtle: rgba(226, 172, 73, 0.09);
 
+  /* Gece Stadyumu Zümrüt Yeşili */
   --emerald: #26a866;
-  --emerald-bright: #3bc47d;
+  --emerald-bright: #3dc980;
+  --emerald-deep: #177043;
   --emerald-dim: rgba(38, 168, 102, 0.16);
 
+  /* Durum & Vurgu Tonları (Sıfır Mor/Violet) */
   --danger: #e25a4e;
+  --danger-soft: #f5988f;
   --danger-dim: rgba(226, 90, 78, 0.16);
 
   --warn: #e5933a;
+  --warn-soft: #f5b86e;
+  --warn-dim: rgba(229, 147, 58, 0.16);
 
-  --line: rgba(245, 241, 230, 0.09);
-  --line-strong: rgba(245, 241, 230, 0.16);
-  --line-gold: rgba(226, 172, 73, 0.38);
+  --info: #5aa9e6;
+  --info-soft: #8bc6f4;
+  --info-dim: rgba(90, 169, 230, 0.16);
+
+  /* Çizgiler & Yüzey Kenarları */
+  --line-subtle: rgba(246, 242, 232, 0.055);
+  --line: rgba(246, 242, 232, 0.095);
+  --line-strong: rgba(246, 242, 232, 0.165);
+  --line-gold: rgba(226, 172, 73, 0.4);
+  --line-gold-strong: rgba(244, 211, 140, 0.62);
+  --line-emerald: rgba(61, 201, 128, 0.38);
+
+  /* Dokunsal Işık Yansımaları */
+  --bevel-light: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --bevel-gold: inset 0 1px 0 rgba(255, 244, 214, 0.32);
 
   /* Tipografi */
   --font-display: 'Barlow Condensed', system-ui, -apple-system, sans-serif;
@@ -34,14 +60,33 @@
 
   /* Boyutlandırma */
   --shell-max-w: 440px;
-  --radius-sm: 10px;
+  --radius-xs: 8px;
+  --radius-sm: 11px;
   --radius-md: 16px;
   --radius-lg: 22px;
   --radius-xl: 28px;
 
   /* Gölgeler */
-  --shadow-card: 0 20px 44px -18px rgba(0, 0, 0, 0.72), 0 4px 12px rgba(0, 0, 0, 0.36);
-  --shadow-soft: 0 10px 24px -14px rgba(0, 0, 0, 0.65);
+  --shadow-card:
+    0 22px 48px -18px rgba(0, 0, 0, 0.78),
+    0 6px 16px -4px rgba(0, 0, 0, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --shadow-elevated:
+    0 14px 32px -12px rgba(0, 0, 0, 0.72),
+    0 3px 10px rgba(0, 0, 0, 0.35);
+  --shadow-soft:
+    0 10px 24px -14px rgba(0, 0, 0, 0.68),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  --shadow-gold:
+    0 12px 28px -10px rgba(226, 172, 73, 0.52),
+    inset 0 1px 0 rgba(255, 250, 235, 0.46);
+  --shadow-emerald:
+    0 12px 26px -10px rgba(38, 168, 102, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+
+  /* Geçiş Eğrileri */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
 
   /* Güvenli Alanlar */
   --safe-top: env(safe-area-inset-top, 0px);

@@ -1,4 +1,4 @@
-import { ICONS } from './icons.js';
+import { escapeHtml, ICONS } from './icons.js';
 
 function barPct(a, b) {
   const total = Math.max(1, a + b);
@@ -38,8 +38,8 @@ export function renderResultView(container, result, handlers) {
                 <td class="num" style="color:${i === 0 ? 'var(--gold)' : 'var(--ink-muted)'}">${i + 1}</td>
                 <td>
                   <span style="display:inline-flex;align-items:center;gap:6px;font-weight:700">
-                    <span class="chip-dot" style="background:${row.player.color}"></span>
-                    ${row.player.name}
+                    <span class="chip-dot" style="background:${escapeHtml(row.player.color)}"></span>
+                    ${escapeHtml(row.player.name)}
                   </span>
                 </td>
                 <td class="num">${row.played}</td>
@@ -60,20 +60,21 @@ export function renderResultView(container, result, handlers) {
       <section class="champion-banner" aria-label="Kazanan">
         <div class="champion-trophy">${ICONS.trophy}</div>
         <div class="champion-kicker">${isTournament ? 'Turnuva Şampiyonu' : isBattle ? 'Arena Şampiyonu' : 'Maçın Kazananı'}</div>
-        <h1 class="champion-name" style="color:${champion.color}">${champion.name}</h1>
+        <h1 class="champion-name" style="color:${escapeHtml(champion.color)}">${escapeHtml(champion.name)}</h1>
+        ${m.mvp ? `<div class="sb-meta" style="margin-top:4px;color:var(--gold-soft)">Maçın Yıldızı (MVP): ${escapeHtml(m.mvp.name)} · ${m.mvp.rating}</div>` : ''}
       </section>
 
       <section class="scoreboard" aria-label="Skor ve karşılaştırma">
         <div class="scoreboard-teams">
           <div class="sb-team">
-            <div class="sb-dot" style="background:${m.playerA.color}"></div>
-            <div class="sb-name">${m.playerA.name}</div>
+            <div class="sb-dot" style="background:${escapeHtml(m.playerA.color)}"></div>
+            <div class="sb-name">${escapeHtml(m.playerA.name)}</div>
             <div class="sb-meta">Güç ${m.statsA.avgRating} · Kimya ${m.statsA.chemistry}</div>
           </div>
           <div class="sb-score">${m.goalsA} - ${m.goalsB}</div>
           <div class="sb-team">
-            <div class="sb-dot" style="background:${m.playerB.color}"></div>
-            <div class="sb-name">${m.playerB.name}</div>
+            <div class="sb-dot" style="background:${escapeHtml(m.playerB.color)}"></div>
+            <div class="sb-name">${escapeHtml(m.playerB.name)}</div>
             <div class="sb-meta">Güç ${m.statsB.avgRating} · Kimya ${m.statsB.chemistry}</div>
           </div>
         </div>

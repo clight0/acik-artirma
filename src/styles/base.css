@@ -18,6 +18,8 @@ body {
   overflow: hidden;
   overscroll-behavior: none;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 
 body {
@@ -25,9 +27,9 @@ body {
   align-items: center;
   justify-content: center;
   background-image:
-    radial-gradient(ellipse 65% 50% at 50% 0%, rgba(38, 168, 102, 0.14), transparent 65%),
-    radial-gradient(ellipse 55% 40% at 50% 100%, rgba(226, 172, 73, 0.08), transparent 65%),
-    linear-gradient(180deg, #070b09 0%, #0a100d 100%);
+    radial-gradient(ellipse 72% 48% at 50% -4%, rgba(38, 168, 102, 0.14), transparent 64%),
+    radial-gradient(ellipse 60% 42% at 50% 104%, rgba(226, 172, 73, 0.09), transparent 64%),
+    linear-gradient(180deg, #050907 0%, #080f0c 50%, #050806 100%);
 }
 
 .app-shell {
@@ -35,10 +37,11 @@ body {
   width: 100%;
   max-width: var(--shell-max-w);
   height: 100dvh;
-  max-height: 932px;
+  max-height: 940px;
   background:
-    radial-gradient(ellipse 95% 45% at 50% -8%, rgba(38, 168, 102, 0.16), transparent 60%),
-    linear-gradient(180deg, #101914 0%, #0c1410 52%, #0a110e 100%);
+    radial-gradient(ellipse 110% 38% at 50% -6%, rgba(226, 172, 73, 0.09), transparent 56%),
+    radial-gradient(ellipse 92% 44% at 50% 2%, rgba(38, 168, 102, 0.14), transparent 62%),
+    linear-gradient(180deg, #0f1914 0%, #0b130f 54%, #080f0c 100%);
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -46,16 +49,17 @@ body {
 
 @media (min-width: 480px) {
   .app-shell {
-    height: min(94dvh, 880px);
+    height: min(94dvh, 896px);
     border-radius: 34px;
-    border: 1px solid rgba(245, 241, 230, 0.12);
+    border: 1px solid rgba(226, 172, 73, 0.2);
     box-shadow:
-      0 32px 90px rgba(0, 0, 0, 0.8),
-      inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      0 36px 96px -12px rgba(0, 0, 0, 0.88),
+      0 0 0 1px rgba(246, 242, 232, 0.04),
+      inset 0 1px 0 rgba(255, 248, 228, 0.11);
   }
 }
 
-/* Yatay (2 kişilik) modda tam genişlik */
+/* Yatay (1v1 ve 4'lü Masa) modda tam genişlik */
 .app-shell.is-landscape {
   max-width: 100%;
   width: 100%;
@@ -68,13 +72,14 @@ body {
 
 @media (min-width: 960px) and (min-height: 540px) {
   .app-shell.is-landscape {
-    width: min(96vw, 1080px);
-    height: min(92dvh, 560px);
+    width: min(96vw, 1120px);
+    height: min(92dvh, 600px);
     border-radius: 28px;
-    border: 1px solid rgba(245, 241, 230, 0.12);
+    border: 1px solid rgba(226, 172, 73, 0.2);
     box-shadow:
-      0 32px 90px rgba(0, 0, 0, 0.8),
-      inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      0 36px 96px -12px rgba(0, 0, 0, 0.88),
+      0 0 0 1px rgba(246, 242, 232, 0.04),
+      inset 0 1px 0 rgba(255, 248, 228, 0.11);
   }
 }
 
@@ -87,11 +92,18 @@ body {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  padding: calc(12px + var(--safe-top)) 16px calc(14px + var(--safe-bottom));
+  padding: calc(12px + var(--safe-top)) 15px calc(14px + var(--safe-bottom));
   overflow-y: auto;
   overflow-x: hidden;
   scrollbar-width: none;
-  animation: screenIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: screenIn 0.28s var(--ease-out);
+}
+
+@media (max-width: 374px) {
+  .screen {
+    padding-left: 11px;
+    padding-right: 11px;
+  }
 }
 
 .screen::-webkit-scrollbar {
@@ -102,17 +114,33 @@ body {
   overflow: hidden;
 }
 
-button {
+button,
+input,
+select,
+textarea {
   font-family: inherit;
   color: inherit;
+}
+
+button {
   background: none;
   border: none;
   cursor: pointer;
   touch-action: manipulation;
+  user-select: none;
 }
 
 button:disabled {
   cursor: not-allowed;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
 }
 
 svg {
@@ -126,21 +154,26 @@ svg {
 .display-num {
   font-family: var(--font-display);
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.01em;
+  letter-spacing: 0.015em;
 }
 
 .icon-btn {
   width: 38px;
   height: 38px;
   border-radius: 12px;
-  background: rgba(245, 241, 230, 0.06);
-  border: 1px solid var(--line);
+  background: linear-gradient(180deg, rgba(246, 242, 232, 0.08) 0%, rgba(246, 242, 232, 0.04) 100%);
+  border: 1px solid var(--line-strong);
+  box-shadow: var(--bevel-light), 0 4px 10px -4px rgba(0, 0, 0, 0.45);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   color: var(--ink-primary);
   text-decoration: none;
-  transition: transform 0.14s ease, background 0.16s ease, border-color 0.16s ease;
+  transition:
+    transform 0.14s var(--ease-out),
+    background 0.16s ease,
+    border-color 0.16s ease,
+    color 0.16s ease;
   flex-shrink: 0;
 }
 
@@ -150,8 +183,8 @@ svg {
 }
 
 .icon-btn:hover:not(:disabled) {
-  background: rgba(245, 241, 230, 0.11);
-  border-color: var(--line-strong);
+  background: linear-gradient(180deg, rgba(246, 242, 232, 0.13) 0%, rgba(246, 242, 232, 0.07) 100%);
+  border-color: rgba(226, 172, 73, 0.36);
 }
 
 .icon-btn:active:not(:disabled) {
@@ -159,75 +192,94 @@ svg {
 }
 
 .btn-primary {
+  position: relative;
   width: 100%;
   min-height: 54px;
-  padding: 14px 20px;
+  padding: 13px 20px;
   border-radius: var(--radius-md);
-  background: linear-gradient(180deg, #edc064 0%, #cf952f 100%);
+  background: linear-gradient(180deg, #f3cb76 0%, #dfa43d 52%, #c48824 100%);
+  border: 1px solid rgba(255, 236, 190, 0.38);
   color: var(--ink-inverse);
   font-family: var(--font-display);
   font-size: 21px;
   font-weight: 800;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.045em;
   text-transform: uppercase;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 10px;
-  box-shadow:
-    0 12px 26px -10px rgba(226, 172, 73, 0.55),
-    inset 0 1px 0 rgba(255, 255, 255, 0.45);
-  transition: transform 0.14s ease, filter 0.15s ease;
+  box-shadow: var(--shadow-gold);
+  transition:
+    transform 0.14s var(--ease-out),
+    filter 0.16s ease,
+    box-shadow 0.16s ease;
 }
 
 .btn-primary svg {
   width: 18px;
   height: 18px;
+  flex-shrink: 0;
 }
 
 .btn-primary:hover:not(:disabled) {
-  filter: brightness(1.06);
+  filter: brightness(1.05);
+  box-shadow:
+    0 15px 32px -10px rgba(226, 172, 73, 0.65),
+    inset 0 1px 0 rgba(255, 252, 240, 0.56);
 }
 
 .btn-primary:active:not(:disabled) {
-  transform: scale(0.97);
+  transform: translateY(1px) scale(0.98);
+}
+
+.btn-primary:disabled {
+  opacity: 0.55;
+  filter: saturate(0.4);
+  box-shadow: none;
 }
 
 .btn-secondary {
   width: 100%;
   min-height: 48px;
-  padding: 12px 18px;
+  padding: 11px 16px;
   border-radius: var(--radius-md);
-  background: rgba(245, 241, 230, 0.06);
+  background: linear-gradient(180deg, rgba(246, 242, 232, 0.075) 0%, rgba(246, 242, 232, 0.035) 100%);
   border: 1px solid var(--line-strong);
+  box-shadow: var(--bevel-light);
   color: var(--ink-primary);
   font-weight: 700;
-  font-size: 14px;
+  font-size: 13.5px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  transition: transform 0.14s ease, background 0.15s ease;
+  transition:
+    transform 0.14s var(--ease-out),
+    background 0.16s ease,
+    border-color 0.16s ease;
 }
 
 .btn-secondary svg {
   width: 17px;
   height: 17px;
+  flex-shrink: 0;
 }
 
 .btn-secondary:hover:not(:disabled) {
-  background: rgba(245, 241, 230, 0.1);
+  background: linear-gradient(180deg, rgba(246, 242, 232, 0.12) 0%, rgba(246, 242, 232, 0.06) 100%);
+  border-color: rgba(246, 242, 232, 0.24);
 }
 
 .btn-secondary:active:not(:disabled) {
-  transform: scale(0.97);
+  transform: scale(0.975);
 }
 
 /* Animasyonlar */
 @keyframes screenIn {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
@@ -238,26 +290,26 @@ svg {
 @keyframes cardEnter {
   from {
     opacity: 0;
-    transform: translateY(18px) scale(0.94) rotate(-1.5deg);
+    transform: translateY(16px) scale(0.95);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1) rotate(0);
+    transform: translateY(0) scale(1);
   }
 }
 
 @keyframes stampSlam {
   0% {
     opacity: 0;
-    transform: translate(-50%, -50%) scale(2.1) rotate(-16deg);
+    transform: translate(-50%, -50%) scale(2.15) rotate(-15deg);
   }
-  60% {
+  62% {
     opacity: 1;
-    transform: translate(-50%, -50%) scale(0.94) rotate(-10deg);
+    transform: translate(-50%, -50%) scale(0.94) rotate(-9.5deg);
   }
   100% {
     opacity: 1;
-    transform: translate(-50%, -50%) scale(1) rotate(-11deg);
+    transform: translate(-50%, -50%) scale(1) rotate(-10.5deg);
   }
 }
 
@@ -266,8 +318,8 @@ svg {
     transform: scale(1);
     box-shadow: 0 0 0 0 rgba(226, 172, 73, 0.65);
   }
-  50% {
-    transform: scale(1.03);
+  48% {
+    transform: scale(1.022);
     box-shadow: 0 0 0 8px rgba(226, 172, 73, 0);
   }
   100% {
@@ -296,27 +348,40 @@ svg {
 }
 
 @keyframes pulseUrgent {
-  0%, 100% {
+  0%,
+  100% {
     opacity: 1;
   }
   50% {
-    opacity: 0.72;
+    opacity: 0.68;
   }
 }
 
 @keyframes eventReveal {
   from {
     opacity: 0;
-    transform: translateX(-8px);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
-    transform: translateX(0);
+    transform: translateY(0);
+  }
+}
+
+@keyframes trophyFloat {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }

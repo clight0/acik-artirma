@@ -1,0 +1,440 @@
+/* VIP Blackjack 21 — Dark Emerald Felt & Brushed Gold Table */
+
+.mg-bj-root {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 6px 2px 18px;
+  width: 100%;
+  max-width: 100%;
+  color: var(--ink-primary);
+  font-family: var(--font-body);
+}
+
+/* Mode & Shoe Header */
+.mg-bj-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mg-bj-modes {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 12px;
+  background: rgba(13, 21, 17, 0.9);
+  border: 1px solid var(--line);
+  gap: 3px;
+}
+
+.mg-bj-mode-btn {
+  padding: 6px 10px;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-secondary);
+  transition: background 0.16s ease, color 0.16s ease;
+}
+
+.mg-bj-mode-btn.is-active {
+  background: linear-gradient(135deg, rgba(226, 172, 73, 0.26), rgba(38, 168, 102, 0.2));
+  color: var(--gold-soft);
+  box-shadow: inset 0 0 0 1px rgba(226, 172, 73, 0.42);
+}
+
+.mg-bj-shoe {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-muted);
+  padding: 5px 9px;
+  border-radius: 999px;
+  background: rgba(245, 241, 230, 0.05);
+  border: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Felt Table */
+.mg-bj-table {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 12px;
+  border-radius: 20px;
+  background:
+    radial-gradient(ellipse 95% 60% at 50% 10%, rgba(34, 134, 82, 0.34), transparent 72%),
+    linear-gradient(180deg, #0f3021 0%, #091e15 100%);
+  border: 1px solid rgba(226, 172, 73, 0.3);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 18px 34px -18px rgba(0, 0, 0, 0.8);
+}
+
+.mg-bj-table-arc {
+  text-align: center;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(242, 207, 132, 0.56);
+  border-top: 1px dashed rgba(226, 172, 73, 0.22);
+  border-bottom: 1px dashed rgba(226, 172, 73, 0.22);
+  padding: 4px 0;
+}
+
+.mg-bj-zone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.mg-bj-zone-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mg-bj-zone-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-secondary);
+}
+
+.mg-bj-value-pill {
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  background: rgba(10, 18, 14, 0.78);
+  border: 1px solid rgba(245, 241, 230, 0.16);
+  color: var(--ink-primary);
+}
+
+.mg-bj-value-pill.is-bj {
+  background: rgba(226, 172, 73, 0.22);
+  border-color: var(--gold);
+  color: var(--gold-soft);
+}
+
+.mg-bj-value-pill.is-bust {
+  background: rgba(226, 90, 78, 0.24);
+  border-color: var(--danger);
+  color: #ffb1a8;
+}
+
+.mg-bj-value-pill.is-win {
+  background: rgba(38, 168, 102, 0.24);
+  border-color: var(--emerald-bright);
+  color: #9bf0c2;
+}
+
+/* Playing Cards Row & 3D Flip */
+.mg-bj-cards {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 98px;
+  padding: 2px 6px;
+}
+
+.mg-bj-card {
+  width: 68px;
+  height: 95px;
+  margin-left: -20px;
+  perspective: 700px;
+  flex-shrink: 0;
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.48));
+}
+
+.mg-bj-card:first-child {
+  margin-left: 0;
+}
+
+.mg-bj-card.is-compact {
+  width: 56px;
+  height: 78px;
+  margin-left: -18px;
+}
+
+.mg-bj-card.is-compact:first-child {
+  margin-left: 0;
+}
+
+.mg-bj-card.is-dealing {
+  animation: mgBjDeal 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: var(--deal-delay, 0ms);
+}
+
+@keyframes mgBjDeal {
+  0% {
+    opacity: 0;
+    transform: translateY(-18px) scale(0.88);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.mg-bj-card-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mg-bj-card.is-facedown .mg-bj-card-inner {
+  transform: rotateY(180deg);
+}
+
+.mg-bj-card-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.mg-bj-card-back {
+  transform: rotateY(180deg);
+}
+
+.mg-bj-card-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.mg-bj-placeholder {
+  width: 66px;
+  height: 92px;
+  border-radius: 10px;
+  border: 1.5px dashed rgba(242, 207, 132, 0.24);
+  background: rgba(9, 20, 15, 0.32);
+}
+
+/* Player Seats (1P or 2P) */
+.mg-bj-seats {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+.mg-bj-seats.is-two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.mg-bj-seat {
+  background: rgba(9, 20, 15, 0.56);
+  border: 1px solid rgba(245, 241, 230, 0.12);
+  border-radius: 14px;
+  padding: 9px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.mg-bj-seat.is-active {
+  border-color: rgba(226, 172, 73, 0.72);
+  box-shadow: 0 0 0 1px rgba(226, 172, 73, 0.28);
+}
+
+.mg-bj-seat-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.mg-bj-seat-name {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.mg-bj-seat-bank {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--gold-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.mg-bj-hands-tabs {
+  display: flex;
+  gap: 4px;
+  justify-content: center;
+}
+
+.mg-bj-hand-tab {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(245, 241, 230, 0.08);
+  color: var(--ink-secondary);
+}
+
+.mg-bj-hand-tab.is-active {
+  background: rgba(226, 172, 73, 0.26);
+  color: var(--gold-soft);
+}
+
+.mg-bj-bet-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--ink-secondary);
+}
+
+.mg-bj-outcome {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 2px 7px;
+  border-radius: 6px;
+}
+
+.mg-bj-outcome.is-win {
+  background: rgba(38, 168, 102, 0.22);
+  color: var(--emerald-bright);
+}
+
+.mg-bj-outcome.is-lose {
+  background: rgba(226, 90, 78, 0.22);
+  color: #ff9c92;
+}
+
+.mg-bj-outcome.is-push {
+  background: rgba(226, 172, 73, 0.2);
+  color: var(--gold-soft);
+}
+
+/* Status Toast */
+.mg-bj-status {
+  text-align: center;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: rgba(16, 26, 21, 0.92);
+  border: 1px solid var(--line);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-primary);
+}
+
+.mg-bj-status.is-win {
+  border-color: rgba(59, 196, 125, 0.45);
+  color: var(--emerald-bright);
+}
+
+.mg-bj-status.is-lose {
+  border-color: rgba(226, 90, 78, 0.4);
+  color: #ff9c92;
+}
+
+/* Controls Panel — 100% uniform button corners, zero hints */
+.mg-bj-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 16px;
+  background: rgba(16, 26, 21, 0.94);
+  border: 1px solid var(--line);
+}
+
+.mg-bj-chips {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.mg-bj-chip-btn {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  padding: 0;
+  transition: transform 0.12s ease, opacity 0.15s ease;
+}
+
+.mg-bj-chip-btn:active:not(:disabled) {
+  transform: scale(0.92);
+}
+
+.mg-bj-chip-btn:disabled {
+  opacity: 0.35;
+}
+
+.mg-bj-chip-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.mg-bj-btn-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.mg-bj-btn-row.is-three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.mg-bj-btn-row.is-four {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.mg-bj-btn {
+  padding: 11px 10px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-primary);
+  background: rgba(245, 241, 230, 0.08);
+  border: 1px solid var(--line-strong);
+  transition: transform 0.1s ease, background 0.15s ease, opacity 0.15s ease;
+}
+
+.mg-bj-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.mg-bj-btn:disabled {
+  opacity: 0.36;
+}
+
+.mg-bj-btn.is-primary {
+  background: linear-gradient(135deg, #f3d287 0%, #e2ac49 65%, #c68d2c 100%);
+  color: #101712;
+  border-color: transparent;
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.mg-bj-btn.is-emerald {
+  background: linear-gradient(135deg, #32b874, #1f8a52);
+  color: #08150e;
+  border-color: transparent;
+  font-weight: 800;
+}
+
+.mg-bj-btn.is-warn {
+  background: rgba(226, 172, 73, 0.18);
+  border-color: rgba(226, 172, 73, 0.45);
+  color: var(--gold-soft);
+}

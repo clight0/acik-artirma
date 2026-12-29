@@ -36,6 +36,8 @@ import { renderLiveMatchView, stopLiveMatchView } from './ui/liveMatchView.js';
 import { renderResultView } from './ui/resultView.js';
 import { showUpdateModal } from './ui/updateModal.js';
 import { openMessageBoardModal } from './ui/messageBoardModal.js';
+import { getMiniGameById, MINI_GAMES } from './minigames/index.js';
+import { renderMiniGamesHub, renderMiniGameStage } from './minigames/hubView.js';
 
 const PREFS_KEY = 'acik_artirma_prefs_v1';
 
@@ -68,7 +70,7 @@ sound.setEnabled(config.soundEnabled);
 
 const appEl = document.getElementById('app');
 
-let screen = 'home'; // 'home' | 'auction' | 'squad' | 'live-match' | 'result'
+let screen = 'home'; // 'home' | 'auction' | 'squad' | 'live-match' | 'result' | 'minigames-hub' | 'minigames-stage'
 let gameState = null;
 let selectedSquadPlayerId = null;
 let matchResult = null;
@@ -81,6 +83,8 @@ let announcementsList = [];
 let latestKnownApkUrl = null;
 let lastCheckAt = 0;
 let pendingPopupCheck = false;
+let miniGameCleanup = null;
+let lastMiniGameCategory = 'all';
 
 function refreshHomeBoard() {
   if (screen !== 'home') return;
@@ -116,6 +120,14 @@ function maybeShowAutoAnnouncement() {
 
 function clearTimers() {
   stopLiveMatchView();
+  if (typeof miniGameCleanup === 'function') {
+    try {
+      miniGameCleanup();
+    } catch {
+      // ignore
+    }
+    miniGameCleanup = null;
+  }
   if (tickInterval) {
     clearInterval(tickInterval);
     tickInterval = null;
@@ -137,6 +149,64 @@ function shouldUseLandscape(mode) {
   if (isQuadTabletopMode(mode)) return true;
   if (isDualLandscapeMode(mode)) return config.local2Layout !== 'portrait';
   return false;
+}
+
+function openMiniGamesHub(category = lastMiniGameCategory) {
+  clearTimers();
+  setScreenOrientation('portrait');
+  screen = 'minigames-hub';
+  lastMiniGameCategory = category || 'all';
+  sound.ensureContext();
+
+  renderMiniGamesHub(
+    appEl,
+    {
+      games: MINI_GAMES,
+      soundEnabled: config.soundEnabled,
+      activeCategory: lastMiniGameCategory,
+    },
+    {
+      onBackToHome: showHome,
+      onToggleSound() {
+        config.soundEnabled = !config.soundEnabled;
+        sound.setEnabled(config.soundEnabled);
+        savePrefs(config);
+      },
+      onSelectGame(gameId, activeCat) {
+        lastMiniGameCategory = activeCat || 'all';
+        openMiniGame(gameId);
+      },
+    }
+  );
+}
+
+function openMiniGame(gameId) {
+  const game = getMiniGameById(gameId);
+  if (!game) {
+    openMiniGamesHub();
+    return;
+  }
+  clearTimers();
+  setScreenOrientation('portrait');
+  screen = 'minigames-stage';
+  sound.ensureContext();
+
+  miniGameCleanup = renderMiniGameStage(
+    appEl,
+    {
+      game,
+      sound,
+      soundEnabled: config.soundEnabled,
+    },
+    {
+      onBackToHub: () => openMiniGamesHub(lastMiniGameCategory),
+      onToggleSound() {
+        config.soundEnabled = !config.soundEnabled;
+        sound.setEnabled(config.soundEnabled);
+        savePrefs(config);
+      },
+    }
+  );
 }
 
 function showHome() {
@@ -176,6 +246,8 @@ function showHome() {
         savePrefs(config);
       },
       onOpenMessageBoard: openBoard,
+      onOpenMiniGames: () => openMiniGamesHub('all'),
+      onOpenMiniGame: (gameId) => openMiniGame(gameId),
       onStart() {
         sound.ensureContext();
         startNewGame();
@@ -403,13 +475,15 @@ function fastForwardRemainingRounds() {
   if (!gameState) return;
   clearTimers();
 
-  let safety = 200;
+  let safety = 240;
   while (!allPlayersComplete(gameState) && safety > 0) {
     safety -= 1;
-    const lot = pickNextLot(gameState);
-    if (!lot) break;
+    if (gameState.phase !== 'bidding' || !gameState.currentLot) {
+      const lot = pickNextLot(gameState);
+      if (!lot) break;
+    }
 
-    let inner = 24;
+    let inner = 48;
     while (gameState.phase === 'bidding' && inner > 0) {
       inner -= 1;
       let acted = false;
@@ -446,6 +520,10 @@ function openSquadView(isDraftFinished) {
   if (tickInterval) {
     clearInterval(tickInterval);
     tickInterval = null;
+  }
+  if (settleTimeout) {
+    clearTimeout(settleTimeout);
+    settleTimeout = null;
   }
   if (!isDraftFinished && gameState.phase === 'bidding') {
     gameState.pausedFromPhase = 'bidding';

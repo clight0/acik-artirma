@@ -13,7 +13,7 @@ function shortName(fullName, isBattle = false) {
 }
 
 function buildRowsForPitch(squad, pack) {
-  const isBattle = pack?.matchType === 'battle';
+  const matchType = pack?.matchType || 'football';
   const rows = [];
   const pushSplit = (list, labelEmpty) => {
     if (list.length === 0) {
@@ -27,11 +27,27 @@ function buildRowsForPitch(squad, pack) {
     }
   };
 
-  if (isBattle) {
+  if (matchType === 'battle') {
     pushSplit(squad.filter((p) => p.pos === 'ATK'), 'ATK');
     pushSplit(squad.filter((p) => p.pos === 'MYS'), 'MYS');
     pushSplit(squad.filter((p) => p.pos === 'TEK'), 'TEK');
     pushSplit(squad.filter((p) => p.pos === 'TNK'), 'TNK');
+    return rows;
+  }
+
+  if (matchType === 'basketball') {
+    pushSplit(squad.filter((p) => p.pos === 'P'), 'P');
+    pushSplit(squad.filter((p) => p.pos === 'UF' || p.pos === 'KF'), 'UF / KF');
+    pushSplit(squad.filter((p) => p.pos === 'SG'), 'SG');
+    pushSplit(squad.filter((p) => p.pos === 'OK'), 'OK');
+    return rows;
+  }
+
+  if (matchType === 'esports') {
+    pushSplit(squad.filter((p) => p.pos === 'ENT'), 'ENT');
+    pushSplit(squad.filter((p) => p.pos === 'AWP' || p.pos === 'MID'), 'AWP / MID');
+    pushSplit(squad.filter((p) => p.pos === 'IGL'), 'IGL');
+    pushSplit(squad.filter((p) => p.pos === 'SUP'), 'SUP');
     return rows;
   }
 
@@ -50,7 +66,7 @@ function renderFieldSvg(isBattle) {
         <rect x="14" y="14" width="332" height="472" fill="none" stroke="rgba(226,172,73,0.34)" stroke-width="2" rx="14"/>
         <line x1="14" y1="250" x2="346" y2="250" stroke="rgba(239,68,68,0.28)" stroke-width="1.8" stroke-dasharray="6 6"/>
         <circle cx="180" cy="250" r="68" fill="none" stroke="rgba(226,172,73,0.26)" stroke-width="2"/>
-        <circle cx="180" cy="250" r="34" fill="none" stroke="rgba(168,85,247,0.34)" stroke-width="1.6"/>
+        <circle cx="180" cy="250" r="34" fill="none" stroke="rgba(59,196,125,0.34)" stroke-width="1.6"/>
         <polygon points="180,170 248,210 248,290 180,330 112,290 112,210" fill="none" stroke="rgba(245,241,230,0.16)" stroke-width="1.5"/>
         <circle cx="180" cy="250" r="4" fill="rgba(226,172,73,0.65)"/>
         <path d="M56 14 L56 44 L26 44" fill="none" stroke="rgba(226,172,73,0.4)" stroke-width="2"/>

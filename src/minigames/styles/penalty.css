@@ -1,0 +1,780 @@
+/* Penaltı Düellosu — Gece Stadyumu & Adil Düello Tasarımı */
+
+.mg-pen-root {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  max-width: 100%;
+  padding: 2px 0 10px;
+  color: var(--ink-primary);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Mod Seçici */
+.mg-pen-modes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  padding: 4px;
+  border-radius: 14px;
+  background: rgba(13, 21, 17, 0.85);
+  border: 1px solid var(--line);
+}
+
+.mg-pen-mode-btn {
+  min-height: 34px;
+  padding: 6px 6px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-secondary);
+  background: transparent;
+  border: 1px solid transparent;
+  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mg-pen-mode-btn:hover:not(:disabled) {
+  color: var(--ink-primary);
+  background: rgba(245, 241, 230, 0.05);
+}
+
+.mg-pen-mode-btn.is-active {
+  background: linear-gradient(180deg, rgba(59, 196, 125, 0.22) 0%, rgba(38, 168, 102, 0.14) 100%);
+  color: var(--ink-primary);
+  border-color: rgba(59, 196, 125, 0.45);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.mg-pen-mode-btn:disabled {
+  opacity: 0.55;
+}
+
+/* Alt Kontrol Şeridi (Bölge Modu + Sıfırla) */
+.mg-pen-subbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mg-pen-zone-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 10px;
+  background: rgba(20, 32, 26, 0.72);
+  border: 1px solid var(--line);
+}
+
+.mg-pen-zone-pill {
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--ink-muted);
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.mg-pen-zone-pill.is-active {
+  background: rgba(226, 172, 73, 0.18);
+  color: var(--gold-soft);
+  border: 1px solid rgba(226, 172, 73, 0.35);
+}
+
+.mg-pen-zone-pill:disabled {
+  opacity: 0.5;
+}
+
+.mg-pen-reset-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink-secondary);
+  background: rgba(245, 241, 230, 0.05);
+  border: 1px solid var(--line);
+  transition: background 0.15s ease, color 0.15s ease, transform 0.12s ease;
+}
+
+.mg-pen-reset-btn:hover:not(:disabled) {
+  background: rgba(245, 241, 230, 0.1);
+  color: var(--ink-primary);
+}
+
+.mg-pen-reset-btn:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.mg-pen-reset-btn:disabled {
+  opacity: 0.45;
+}
+
+.mg-pen-reset-btn svg {
+  width: 13px;
+  height: 13px;
+}
+
+/* Skorboard (Düello Modları) */
+.mg-pen-scoreboard {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background:
+    linear-gradient(180deg, rgba(27, 43, 35, 0.9) 0%, rgba(16, 26, 21, 0.94) 100%);
+  border: 1px solid var(--line-strong);
+  box-shadow: var(--shadow-soft);
+}
+
+.mg-pen-score-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+
+.mg-pen-team {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.mg-pen-team.is-away {
+  justify-content: flex-end;
+  text-align: right;
+}
+
+.mg-pen-team-badge {
+  width: 8px;
+  height: 24px;
+  border-radius: 99px;
+  flex-shrink: 0;
+}
+
+.mg-pen-team-badge.is-home {
+  background: linear-gradient(180deg, var(--emerald-bright), var(--emerald));
+}
+
+.mg-pen-team-badge.is-away {
+  background: linear-gradient(180deg, var(--gold-soft), var(--gold));
+}
+
+.mg-pen-team-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.mg-pen-team-name {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mg-pen-team-role {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink-muted);
+}
+
+.mg-pen-team-role.is-striker {
+  color: var(--emerald-bright);
+}
+
+.mg-pen-team-role.is-keeper {
+  color: var(--gold-soft);
+}
+
+.mg-pen-score-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.mg-pen-score-digits {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 12px;
+  border-radius: 10px;
+  background: rgba(7, 11, 9, 0.72);
+  border: 1px solid var(--line);
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.mg-pen-score-sep {
+  color: var(--ink-muted);
+  font-size: 18px;
+}
+
+.mg-pen-round-tag {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--gold-soft);
+}
+
+/* Seri Penaltı LED Noktaları */
+.mg-pen-leds-wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+
+.mg-pen-leds {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.mg-pen-leds.is-away {
+  justify-content: flex-end;
+}
+
+.mg-pen-led {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: rgba(245, 241, 230, 0.08);
+  border: 1px solid rgba(245, 241, 230, 0.18);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 8.5px;
+  font-weight: 800;
+  line-height: 1;
+  transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+}
+
+.mg-pen-led.is-goal {
+  background: var(--emerald-bright);
+  border-color: rgba(255, 255, 255, 0.45);
+  color: #09170f;
+  box-shadow: 0 0 8px rgba(59, 196, 125, 0.45);
+}
+
+.mg-pen-led.is-miss {
+  background: rgba(226, 90, 78, 0.85);
+  border-color: rgba(255, 200, 195, 0.35);
+  color: #fff;
+}
+
+.mg-pen-led.is-current {
+  border-color: var(--gold-soft);
+  box-shadow: 0 0 0 2px rgba(226, 172, 73, 0.24);
+  animation: mgPenPulse 1.3s ease-in-out infinite;
+}
+
+.mg-pen-led-mid {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--ink-muted);
+  letter-spacing: 0.04em;
+}
+
+/* Arcade Skor Şeridi */
+.mg-pen-arcade-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.mg-pen-stat-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 6px;
+  border-radius: 12px;
+  background: rgba(20, 32, 26, 0.84);
+  border: 1px solid var(--line);
+}
+
+.mg-pen-stat-card.is-highlight {
+  border-color: rgba(59, 196, 125, 0.42);
+  background: rgba(38, 168, 102, 0.14);
+}
+
+.mg-pen-stat-card.is-gold {
+  border-color: rgba(226, 172, 73, 0.38);
+  background: rgba(226, 172, 73, 0.11);
+}
+
+.mg-pen-stat-val {
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-primary);
+}
+
+.mg-pen-stat-lbl {
+  margin-top: 2px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-muted);
+}
+
+/* Stadyum Sahası & Kale */
+.mg-pen-pitch-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1.32 / 1;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  background: #0a120e;
+  box-shadow: var(--shadow-card);
+}
+
+.mg-pen-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Kale İçi Etkileşimli Hedef Nişangahları (Tamamen Adil & Eşit) */
+.mg-pen-goal-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.mg-pen-reticle {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(13, 21, 17, 0.42);
+  border: 1.5px solid rgba(245, 241, 230, 0.55);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(2px);
+  transition: transform 0.14s ease, background 0.14s ease, border-color 0.14s ease, opacity 0.18s ease;
+}
+
+.mg-pen-reticle::before {
+  content: '';
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(59, 196, 125, 0.9);
+  background: rgba(59, 196, 125, 0.22);
+}
+
+.mg-pen-reticle::after {
+  content: '';
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #f5f1e6;
+}
+
+.mg-pen-reticle.is-keeper-mode::before {
+  border-color: rgba(242, 207, 132, 0.95);
+  background: rgba(226, 172, 73, 0.25);
+}
+
+.mg-pen-reticle:hover:not(:disabled) {
+  transform: translate(-50%, -50%) scale(1.1);
+  background: rgba(38, 168, 102, 0.34);
+  border-color: #f5f1e6;
+}
+
+.mg-pen-reticle.is-keeper-mode:hover:not(:disabled) {
+  background: rgba(226, 172, 73, 0.34);
+}
+
+.mg-pen-reticle:active:not(:disabled) {
+  transform: translate(-50%, -50%) scale(0.92);
+}
+
+.mg-pen-reticle.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Stadyum Sonuç Pankartı (GOOOL / KURTARDI / DİREK) */
+.mg-pen-banner {
+  position: absolute;
+  left: 50%;
+  top: 56%;
+  transform: translate(-50%, -50%) scale(0.86);
+  opacity: 0;
+  pointer-events: none;
+  padding: 7px 20px;
+  border-radius: 999px;
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  z-index: 4;
+  transition: opacity 0.22s ease, transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+}
+
+.mg-pen-banner.is-visible {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+.mg-pen-banner.is-goal {
+  background: linear-gradient(180deg, #3bc47d 0%, #1e8c54 100%);
+  color: #08150e;
+  border: 1.5px solid rgba(255, 255, 255, 0.65);
+}
+
+.mg-pen-banner.is-save {
+  background: linear-gradient(180deg, #e25a4e 0%, #b43228 100%);
+  color: #fff8f5;
+  border: 1.5px solid rgba(255, 220, 215, 0.45);
+}
+
+.mg-pen-banner.is-post {
+  background: linear-gradient(180deg, #f2cf84 0%, #cf952f 100%);
+  color: #16120a;
+  border: 1.5px solid rgba(255, 255, 255, 0.55);
+}
+
+/* 2 Kişilik Gizlilik Kalkanı */
+.mg-pen-handoff {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 18px;
+  text-align: center;
+  background: rgba(10, 17, 14, 0.92);
+  backdrop-filter: blur(8px);
+}
+
+.mg-pen-handoff-badge {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  background: rgba(226, 172, 73, 0.16);
+  color: var(--gold-soft);
+  border: 1px solid rgba(226, 172, 73, 0.36);
+}
+
+.mg-pen-handoff-title {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--ink-primary);
+}
+
+.mg-pen-handoff-sub {
+  font-size: 12.5px;
+  color: var(--ink-secondary);
+  max-width: 260px;
+}
+
+.mg-pen-handoff-btn {
+  margin-top: 4px;
+  padding: 11px 22px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #edc064 0%, #cf952f 100%);
+  color: var(--ink-inverse);
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  box-shadow: 0 10px 22px -8px rgba(226, 172, 73, 0.55);
+  transition: transform 0.13s ease, filter 0.13s ease;
+}
+
+.mg-pen-handoff-btn:active {
+  transform: scale(0.96);
+}
+
+/* Maç Bitiş Katmanı */
+.mg-pen-matchover {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 16px;
+  text-align: center;
+  background: radial-gradient(circle at 50% 35%, rgba(20, 36, 28, 0.92), rgba(7, 11, 9, 0.95));
+  backdrop-filter: blur(6px);
+}
+
+.mg-pen-matchover-tag {
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.mg-pen-matchover-tag.is-win {
+  background: rgba(59, 196, 125, 0.2);
+  color: var(--emerald-bright);
+  border: 1px solid rgba(59, 196, 125, 0.45);
+}
+
+.mg-pen-matchover-tag.is-loss {
+  background: rgba(226, 90, 78, 0.2);
+  color: #f39a92;
+  border: 1px solid rgba(226, 90, 78, 0.42);
+}
+
+.mg-pen-matchover-title {
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  color: var(--ink-primary);
+}
+
+.mg-pen-matchover-score {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--gold-soft);
+}
+
+/* Durum Çubuğu */
+.mg-pen-status {
+  min-height: 22px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-secondary);
+  line-height: 1.3;
+  padding: 0 4px;
+}
+
+.mg-pen-status.is-goal {
+  color: var(--emerald-bright);
+}
+
+.mg-pen-status.is-save {
+  color: #f08379;
+}
+
+.mg-pen-status.is-post {
+  color: var(--gold-soft);
+}
+
+/* Yön Seçim Butonları — 100% Eşit ve Uniform */
+.mg-pen-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mg-pen-btn-row {
+  display: grid;
+  gap: 8px;
+}
+
+.mg-pen-btn-row.cols-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.mg-pen-btn-row.cols-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.mg-pen-shot-btn {
+  min-height: 48px;
+  padding: 8px 6px;
+  border-radius: 13px;
+  background: linear-gradient(180deg, rgba(27, 43, 35, 0.94) 0%, rgba(18, 29, 23, 0.96) 100%);
+  border: 1px solid var(--line-strong);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  color: var(--ink-primary);
+  box-shadow: 0 6px 14px -8px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  transition: transform 0.12s ease, border-color 0.16s ease, background 0.16s ease, opacity 0.16s ease;
+}
+
+.mg-pen-shot-btn:hover:not(:disabled) {
+  border-color: rgba(59, 196, 125, 0.55);
+  background: linear-gradient(180deg, rgba(33, 54, 43, 0.96) 0%, rgba(21, 35, 28, 0.98) 100%);
+}
+
+.mg-pen-shot-btn.is-keeper-btn:hover:not(:disabled) {
+  border-color: rgba(226, 172, 73, 0.55);
+}
+
+.mg-pen-shot-btn:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.mg-pen-shot-btn:disabled {
+  opacity: 0.48;
+}
+
+.mg-pen-shot-btn.is-picked {
+  border-color: var(--emerald-bright);
+  box-shadow: 0 0 0 1px rgba(59, 196, 125, 0.35);
+}
+
+.mg-pen-shot-btn.is-last-goal {
+  border-color: rgba(59, 196, 125, 0.65);
+}
+
+.mg-pen-shot-btn.is-last-save {
+  border-color: rgba(226, 90, 78, 0.65);
+}
+
+.mg-pen-shot-btn.is-last-post {
+  border-color: rgba(226, 172, 73, 0.65);
+}
+
+.mg-pen-shot-arrow {
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--emerald-bright);
+}
+
+.mg-pen-shot-btn.is-keeper-btn .mg-pen-shot-arrow {
+  color: var(--gold-soft);
+}
+
+.mg-pen-shot-label {
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--ink-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.mg-pen-shot-bonus {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: var(--gold-soft);
+  opacity: 0.9;
+}
+
+/* Arcade Geçmiş Noktaları */
+.mg-pen-history {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  min-height: 28px;
+}
+
+.mg-pen-hist-dot {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 800;
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+}
+
+.mg-pen-hist-dot.is-latest {
+  width: 30px;
+  height: 30px;
+  font-size: 14px;
+  border: 1.5px solid var(--gold-soft);
+}
+
+.mg-pen-hist-dot.is-goal {
+  background: var(--emerald);
+}
+
+.mg-pen-hist-dot.is-save {
+  background: var(--danger);
+}
+
+.mg-pen-hist-dot.is-post {
+  background: #b97d22;
+}
+
+@keyframes mgPenPulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.12);
+    opacity: 0.72;
+  }
+}
+
+@media (max-width: 380px) {
+  .mg-pen-mode-btn {
+    font-size: 11px;
+    padding: 5px 4px;
+  }
+  .mg-pen-reticle {
+    width: 33px;
+    height: 33px;
+  }
+  .mg-pen-shot-btn {
+    min-height: 44px;
+    padding: 6px 4px;
+  }
+  .mg-pen-shot-label {
+    font-size: 11px;
+  }
+}

@@ -120,7 +120,151 @@ function samplePoisson(lambda) {
   return Math.max(0, k - 1);
 }
 
+function pickWeightedPlayer(squad) {
+  if (!squad.length) return { name: 'Oyuncu', pos: 'OK', rating: 85 };
+  const weights = squad.map((p) => 0.8 + Math.max(0, (p.rating - 70) / 25));
+  const total = weights.reduce((a, b) => a + b, 0);
+  let r = Math.random() * total;
+  for (let i = 0; i < squad.length; i += 1) {
+    r -= weights[i];
+    if (r <= 0) return squad[i];
+  }
+  return squad[0];
+}
+
+function simulateSportSeriesMatch(playerA, playerB, pack, allowDraw = false) {
+  const matchType = pack.matchType; // 'basketball' | 'esports'
+  const isBasket = matchType === 'basketball';
+  const statsA = computeSquadStats(playerA.squad, pack);
+  const statsB = computeSquadStats(playerB.squad, pack);
+  const diff = statsA.overallPower - statsB.overallPower;
+
+  let goalsA;
+  let goalsB;
+  if (isBasket) {
+    const base = 92 + Math.floor(Math.random() * 14);
+    const swing = Math.round(diff * 1.15 + (Math.random() * 14 - 7));
+    goalsA = Math.max(76, Math.min(126, base + Math.round(swing / 2)));
+    goalsB = Math.max(76, Math.min(126, base - Math.round(swing / 2)));
+    if (goalsA === goalsB && !allowDraw) {
+      if (Math.random() < 0.5 + Math.max(-0.2, Math.min(0.2, diff * 0.02))) goalsA += 3;
+      else goalsB += 3;
+    }
+  } else {
+    const winProbA = Math.max(0.2, Math.min(0.8, 0.5 + diff * 0.032));
+    const aWins = Math.random() < winProbA;
+    const loserRounds = 5 + Math.floor(Math.random() * 7); // 5..11
+    goalsA = aWins ? 13 : loserRounds;
+    goalsB = aWins ? loserRounds : 13;
+  }
+
+  const basketVerbs = [
+    'köşeden kritik üçlük gönderdi',
+    'pota altında smacı bastı',
+    'step-back şutuyla fileleri buldu',
+    'hızlı hücumu turnikeyle bitirdi',
+  ];
+  const esportsVerbs = [
+    '1v3 clutch ile raundu çevirdi',
+    'AWP ile çift açılış vuruşu yaptı',
+    'site savunmasında 4K attı',
+    'kusursuz takım oyunuyla raundu aldı',
+  ];
+
+  const highlightCount = 10;
+  const events = [];
+  let curA = 0;
+  let curB = 0;
+
+  for (let i = 0; i < highlightCount; i += 1) {
+    const isLast = i === highlightCount - 1;
+    const minute = Math.round(7 + (i * 80) / (highlightCount - 1));
+    const remA = goalsA - curA;
+    const remB = goalsB - curB;
+    let side = 'A';
+    if (remA <= 0) side = 'B';
+    else if (remB <= 0) side = 'A';
+    else side = Math.random() < remA / (remA + remB) ? 'A' : 'B';
+
+    const team = side === 'A' ? playerA : playerB;
+    const opp = side === 'A' ? playerB : playerA;
+    const scorer = pickWeightedPlayer(team.squad);
+    const defender = pickWeightedPlayer(opp.squad);
+    const remainingSteps = highlightCount - i;
+
+    if (isLast) {
+      curA = goalsA;
+      curB = goalsB;
+    } else if (side === 'A') {
+      const step = isBasket
+        ? Math.max(2, Math.min(remA, Math.round(remA / Math.max(1, remainingSteps * 0.55))))
+        : Math.max(1, Math.min(remA, Math.ceil(remA / Math.max(1, remainingSteps * 0.6))));
+      curA = Math.min(goalsA, curA + step);
+      if (remB > 0 && Math.random() < 0.65) {
+        const oppStep = isBasket ? Math.min(remB, Math.max(2, Math.round(remB / remainingSteps))) : Math.min(remB, 1);
+        curB = Math.min(goalsB, curB + oppStep);
+      }
+    } else {
+      const step = isBasket
+        ? Math.max(2, Math.min(remB, Math.round(remB / Math.max(1, remainingSteps * 0.55))))
+        : Math.max(1, Math.min(remB, Math.ceil(remB / Math.max(1, remainingSteps * 0.6))));
+      curB = Math.min(goalsB, curB + step);
+      if (remA > 0 && Math.random() < 0.65) {
+        const oppStep = isBasket ? Math.min(remA, Math.max(2, Math.round(remA / remainingSteps))) : Math.min(remA, 1);
+        curA = Math.min(goalsA, curA + oppStep);
+      }
+    }
+
+    const verbList = isBasket ? basketVerbs : esportsVerbs;
+    const verb = verbList[Math.floor(Math.random() * verbList.length)];
+    events.push({
+      minute,
+      round: i + 1,
+      side,
+      attackingSide: side,
+      type: 'goal',
+      scorer,
+      attacker: scorer,
+      defender,
+      assist: null,
+      scoreA: curA,
+      scoreB: curB,
+      shotY: Number((0.28 + Math.random() * 0.44).toFixed(2)),
+      teamName: team.name,
+      teamColor: team.color,
+      text: `${scorer.name} ${verb}! (${curA}-${curB})`,
+    });
+  }
+
+  const winnerId = goalsA > goalsB ? playerA.id : goalsB > goalsA ? playerB.id : null;
+  const winnerPlayer = winnerId === playerB.id ? playerB : playerA;
+  const mvp = pickMarvelMvp(winnerPlayer.squad);
+  const possessionA = Math.max(38, Math.min(62, Math.round(50 + diff * 1.2 + (Math.random() * 6 - 3))));
+
+  return {
+    matchType,
+    playerA,
+    playerB,
+    statsA,
+    statsB,
+    goalsA,
+    goalsB,
+    possessionA,
+    possessionB: 100 - possessionA,
+    shotsA: isBasket ? Math.round(goalsA * 0.82) : goalsA + 6,
+    shotsB: isBasket ? Math.round(goalsB * 0.82) : goalsB + 6,
+    events,
+    winnerId,
+    decidedBy: 'normal',
+    penalties: null,
+    mvp,
+  };
+}
+
 export function simulateMatch(playerA, playerB, pack, allowDraw = false) {
+  if (pack?.matchType === 'basketball' || pack?.matchType === 'esports') {
+    return simulateSportSeriesMatch(playerA, playerB, pack, allowDraw);
+  }
   const isBattle = pack?.matchType === 'battle';
   const statsA = computeSquadStats(playerA.squad, pack);
   const statsB = computeSquadStats(playerB.squad, pack);
@@ -284,16 +428,22 @@ export function simulateMatch(playerA, playerB, pack, allowDraw = false) {
   events.sort((a, b) => a.minute - b.minute);
   let lastMin = 0;
   let roundCounter = 0;
-  for (const ev of events) {
-    if (ev.minute < 90) {
-      if (ev.minute <= lastMin) {
-        ev.minute = Math.min(89, lastMin + 1);
-      }
-      lastMin = ev.minute;
-      roundCounter += 1;
-      ev.round = roundCounter;
+  let runA = 0;
+  let runB = 0;
+  const regularEvents = events.filter((ev) => ev.minute < 90);
+  regularEvents.forEach((ev, idx) => {
+    const minSlot = Math.max(lastMin + 1, Math.min(88 - (regularEvents.length - 1 - idx), ev.minute));
+    ev.minute = Math.max(2, Math.min(88, minSlot));
+    lastMin = ev.minute;
+    roundCounter += 1;
+    ev.round = roundCounter;
+    if (ev.type === 'goal') {
+      if (ev.side === 'A') runA += 1;
+      else runB += 1;
     }
-  }
+    ev.scoreA = runA;
+    ev.scoreB = runB;
+  });
 
   let winnerId = null;
   let decidedBy = 'normal';

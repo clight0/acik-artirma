@@ -38,8 +38,13 @@ import { showUpdateModal } from './ui/updateModal.js';
 import { openAdminMessagePopup, openMessageBoardModal } from './ui/messageBoardModal.js';
 import { openChatModal } from './ui/chatModal.js';
 import { openRequestBoxModal } from './ui/requestBoxModal.js';
-import { openLeaderboardModal } from './ui/leaderboardModal.js';
-import { startPlaytimeTracker } from './services/leaderboard.js';
+import { openLeaderboardModal, openUsernameGateModal } from './ui/leaderboardModal.js';
+import {
+  getPlayerOneDisplayName,
+  getSavedPlayerProfile,
+  startPlaytimeTracker,
+  syncOwnPlayerProfile,
+} from './services/leaderboard.js';
 import {
   getMiniGameById,
   getVisibleMiniGames,
@@ -103,8 +108,29 @@ function enforceMandatoryUpdate() {
   if (!mandatoryUpdateInfo) return false;
   document.getElementById('message-board-backdrop')?.remove();
   document.getElementById('admin-popup-backdrop')?.remove();
+  document.getElementById('username-gate-backdrop')?.remove();
   showUpdateModal(mandatoryUpdateInfo, { mandatory: true });
   return true;
+}
+
+function openMandatoryUsernameGate() {
+  if (mandatoryUpdateInfo) return;
+  openUsernameGateModal({
+    onClaimed() {
+      refreshHomeBoard();
+      if (screen === 'home') {
+        showHome();
+      }
+      maybeShowAutoAnnouncement();
+    },
+  });
+}
+
+function requireUsername() {
+  if (enforceMandatoryUpdate()) return false;
+  if (getSavedPlayerProfile()?.displayName) return true;
+  openMandatoryUsernameGate();
+  return false;
 }
 
 function refreshHomeBoard() {
@@ -113,11 +139,12 @@ function refreshHomeBoard() {
     unreadCount: getUnreadCount(announcementsList),
     latestMessage: announcementsList[0] || null,
     latestApkUrl: latestKnownApkUrl,
+    playerName: getSavedPlayerProfile()?.displayName || '',
   });
 }
 
 function openBoard() {
-  if (enforceMandatoryUpdate()) return;
+  if (!requireUsername()) return;
   openMessageBoardModal({
     initialMessages: announcementsList.length > 0 ? announcementsList : null,
     initialUpdatePolicy: currentUpdatePolicy,
@@ -134,7 +161,8 @@ function openBoard() {
 
 function maybeShowAutoAnnouncement() {
   if (mandatoryUpdateInfo || screen !== 'home') return;
-  if (document.getElementById('update-modal-backdrop')) {
+  if (!getSavedPlayerProfile()?.displayName) return;
+  if (document.getElementById('update-modal-backdrop') || document.getElementById('username-gate-backdrop')) {
     pendingPopupCheck = true;
     return;
   }
@@ -186,7 +214,7 @@ function shouldUseLandscape(mode) {
 }
 
 function openMiniGamesHub(category = lastMiniGameCategory) {
-  if (enforceMandatoryUpdate()) return;
+  if (!requireUsername()) return;
   clearTimers();
   setScreenOrientation('portrait');
   screen = 'minigames-hub';
@@ -223,7 +251,7 @@ function openMiniGamesHub(category = lastMiniGameCategory) {
 }
 
 function openMiniGame(gameId) {
-  if (enforceMandatoryUpdate()) return;
+  if (!requireUsername()) return;
   const game = getMiniGameById(gameId);
   if (!game) {
     openMiniGamesHub();
@@ -240,6 +268,7 @@ function openMiniGame(gameId) {
       game,
       sound,
       soundEnabled: config.soundEnabled,
+      playerName: getPlayerOneDisplayName('Oyuncu 1'),
     },
     {
       onBackToHub: () => openMiniGamesHub(lastMiniGameCategory),
@@ -267,6 +296,7 @@ function showHome() {
       unreadCount: getUnreadCount(announcementsList),
       latestMessage: announcementsList[0] || null,
       latestApkUrl: latestKnownApkUrl,
+      playerName: getSavedPlayerProfile()?.displayName || '',
     },
     {
       onToggleSound() {
@@ -290,20 +320,25 @@ function showHome() {
       },
       onOpenMessageBoard: openBoard,
       onOpenChat() {
-        if (enforceMandatoryUpdate()) return;
-        openChatModal();
+        if (!requireUsername()) return;
+        openChatModal({ onRequireUsername: openMandatoryUsernameGate });
       },
       onOpenRequests() {
-        if (enforceMandatoryUpdate()) return;
-        openRequestBoxModal();
+        if (!requireUsername()) return;
+        openRequestBoxModal({ onRequireUsername: openMandatoryUsernameGate });
       },
       onOpenLeaderboard() {
         if (enforceMandatoryUpdate()) return;
-        openLeaderboardModal();
+        openLeaderboardModal({
+          onProfileChanged() {
+            refreshHomeBoard();
+          },
+        });
       },
       onOpenMiniGames: () => openMiniGamesHub('all'),
       onOpenMiniGame: (gameId) => openMiniGame(gameId),
       onStart() {
+        if (!requireUsername()) return;
         sound.ensureContext();
         startNewGame();
       },
@@ -312,10 +347,11 @@ function showHome() {
 }
 
 function startNewGame() {
-  if (enforceMandatoryUpdate()) return;
+  if (!requireUsername()) return;
   clearTimers();
   const pack = getPackById(config.packId);
-  gameState = createGameState(pack, config.modeId);
+  const playerOneName = getPlayerOneDisplayName('Oyuncu 1');
+  gameState = createGameState(pack, config.modeId, [playerOneName]);
   selectedSquadPlayerId = gameState.players[0].id;
   matchResult = null;
   resetAuctionViewCache();
@@ -566,10 +602,13 @@ function fastForwardRemainingRounds() {
   }
 
   sound.whistle();
+  if (gameState.players[0]) {
+    selectedSquadPlayerId = gameState.players[0].id;
+  }
   openSquadView(true);
 }
 
-function openSquadView(isDraftFinished) {
+function openSquadView(isDraftFinished, { returnToResult = false } = {}) {
   if (!gameState) return;
   clearBotTimeouts();
   if (tickInterval) {
@@ -589,7 +628,7 @@ function openSquadView(isDraftFinished) {
   renderSquadView(appEl, gameState, selectedSquadPlayerId, isDraftFinished, {
     onSelectPlayer(playerId) {
       selectedSquadPlayerId = playerId;
-      openSquadView(isDraftFinished);
+      openSquadView(isDraftFinished, { returnToResult });
     },
     onResume() {
       if (!gameState) return;
@@ -610,7 +649,8 @@ function openSquadView(isDraftFinished) {
     onSimulate() {
       runSimulation();
     },
-    onHome: showHome,
+    onHome: returnToResult && matchResult ? openResultView : showHome,
+    backLabel: returnToResult && matchResult ? 'Sonuç ekranına dön' : undefined,
   });
 }
 
@@ -635,7 +675,7 @@ function openResultView() {
       runSimulation();
     },
     onViewSquads() {
-      openSquadView(true);
+      openSquadView(true, { returnToResult: true });
     },
     onPlayAgain() {
       startNewGame();
@@ -715,6 +755,17 @@ async function runStartupChecks() {
 function initApp() {
   showHome();
   startPlaytimeTracker();
+
+  if (!getSavedPlayerProfile()?.displayName) {
+    openMandatoryUsernameGate();
+  }
+  syncOwnPlayerProfile().then((synced) => {
+    refreshHomeBoard();
+    if (!synced?.displayName && !mandatoryUpdateInfo) {
+      openMandatoryUsernameGate();
+    }
+  });
+
   runStartupChecks();
 
   document.addEventListener('visibilitychange', () => {
@@ -722,6 +773,9 @@ function initApp() {
     if (mandatoryUpdateInfo) {
       enforceMandatoryUpdate();
       return;
+    }
+    if (!getSavedPlayerProfile()?.displayName) {
+      openMandatoryUsernameGate();
     }
     if (Date.now() - lastCheckAt < 60_000) return;
     runStartupChecks();

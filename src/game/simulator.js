@@ -375,7 +375,7 @@ export function simulateMatch(playerA, playerB, pack, allowDraw = false) {
       teamName: playerA.name,
       teamColor: playerA.color,
       text: isBattle
-        ? `BLOK! ${gkA.name}, ${shooterB.name} saldırısını ${blockVerb}!`
+        ? `BLOK! ${gkA.name}, ${shooterB.name} hamlesine karşı ${blockVerb}!`
         : `${gkA.name} mutlak golü çıkardı!`,
     });
   }
@@ -396,7 +396,7 @@ export function simulateMatch(playerA, playerB, pack, allowDraw = false) {
       teamName: playerB.name,
       teamColor: playerB.color,
       text: isBattle
-        ? `BLOK! ${gkB.name}, ${shooterA.name} saldırısını ${blockVerb}!`
+        ? `BLOK! ${gkB.name}, ${shooterA.name} hamlesine karşı ${blockVerb}!`
         : `${gkB.name} kritik kurtarış yaptı!`,
     });
   }
@@ -489,6 +489,20 @@ export function simulateMatch(playerA, playerB, pack, allowDraw = false) {
   const possessionA = Math.max(36, Math.min(64, Math.round(50 + diff * 1.4 + (Math.random() * 6 - 3))));
   const shotsA = Math.max(goalsA + 2, Math.round(goalsA * 2.4 + 4 + Math.max(0, diff * 0.4) + Math.random() * 4));
   const shotsB = Math.max(goalsB + 2, Math.round(goalsB * 2.4 + 4 + Math.max(0, -diff * 0.4) + Math.random() * 4));
+  const mvpTeam = winnerId === playerB.id ? playerB : winnerId === playerA.id ? playerA : (diff >= 0 ? playerA : playerB);
+  const mvpSide = mvpTeam.id === playerA.id ? 'A' : 'B';
+  const goalCounts = new Map();
+  for (const ev of events) {
+    if (ev.type === 'goal' && ev.side === mvpSide && ev.scorer?.id) {
+      goalCounts.set(ev.scorer.id, (goalCounts.get(ev.scorer.id) || 0) + 1);
+    }
+  }
+  const mvp =
+    [...mvpTeam.squad].sort((a, b) => {
+      const gDiff = (goalCounts.get(b.id) || 0) - (goalCounts.get(a.id) || 0);
+      if (gDiff !== 0) return gDiff;
+      return (b.rating || 0) - (a.rating || 0);
+    })[0] || pickMarvelMvp(mvpTeam.squad);
 
   return {
     matchType: pack?.matchType || 'football',
@@ -506,6 +520,7 @@ export function simulateMatch(playerA, playerB, pack, allowDraw = false) {
     winnerId,
     decidedBy,
     penalties,
+    mvp,
   };
 }
 

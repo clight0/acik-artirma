@@ -1,4 +1,5 @@
 import '../styles/blackjack.css';
+import { escapeHtml } from '../../ui/icons.js';
 import {
   RANKS,
   SUIT_LIST,
@@ -150,13 +151,15 @@ export const blackjackGame = {
       return id;
     };
 
+    const p1Name = String(ctx.playerName || 'Oyuncu 1').trim() || 'Oyuncu 1';
+
     const state = {
       mode: '1p', // '1p' | '2p'
       phase: 'betting', // 'betting' | 'insurance' | 'playing' | 'dealer' | 'settled'
       shoe: buildShoe(),
       dealerCards: [],
       dealerRevealed: false,
-      players: [createPlayerSeat(0, 'Sen', loadSavedBankroll())],
+      players: [createPlayerSeat(0, p1Name, loadSavedBankroll())],
       activeBetSeat: 0,
       activePlayerIdx: 0,
       activeHandIdx: 0,
@@ -188,16 +191,16 @@ export const blackjackGame = {
       state.activePlayerIdx = 0;
       state.activeHandIdx = 0;
       if (nextMode === '1p') {
-        state.players = [createPlayerSeat(0, 'Sen', loadSavedBankroll())];
+        state.players = [createPlayerSeat(0, p1Name, loadSavedBankroll())];
       } else {
         state.players = [
-          createPlayerSeat(0, 'Oyuncu 1', STARTING_CHIPS),
+          createPlayerSeat(0, p1Name, STARTING_CHIPS),
           createPlayerSeat(1, 'Oyuncu 2', STARTING_CHIPS),
         ];
       }
       state.statusText =
         nextMode === '2p'
-          ? 'Oyuncu 1 ve Oyuncu 2 bahislerini seçip Dağıt düğmesine basın.'
+          ? `${p1Name} ve Oyuncu 2 bahislerini seçip Dağıt düğmesine basın.`
           : 'Fiş seçerek bahsini yerleştir ve Dağıt düğmesine bas.';
       state.statusTone = 'neutral';
       render();
@@ -728,7 +731,7 @@ export const blackjackGame = {
           return `
             <div class="mg-bj-seat ${isBetActive || isPlayActive ? 'is-active' : ''}" data-seat="${pi}">
               <div class="mg-bj-seat-top">
-                <span class="mg-bj-seat-name">${seat.name}</span>
+                <span class="mg-bj-seat-name">${escapeHtml(seat.name)}</span>
                 <span class="mg-bj-seat-bank">${seat.chips} Fiş</span>
               </div>
               ${handsHtml}
@@ -758,7 +761,7 @@ export const blackjackGame = {
           ${
             is2p
               ? `<div class="mg-bj-btn-row">
-                  <button type="button" class="mg-bj-btn ${state.activeBetSeat === 0 ? 'is-warn' : ''}" data-act="seat" data-val="0">Oyuncu 1 Bahis</button>
+                  <button type="button" class="mg-bj-btn ${state.activeBetSeat === 0 ? 'is-warn' : ''}" data-act="seat" data-val="0">${escapeHtml(p1Name)} Bahis</button>
                   <button type="button" class="mg-bj-btn ${state.activeBetSeat === 1 ? 'is-warn' : ''}" data-act="seat" data-val="1">Oyuncu 2 Bahis</button>
                  </div>`
               : ''

@@ -445,10 +445,25 @@ function ensureQuadShell(container, state, layoutKind) {
           ${buildPlayerPanelHtml(p4, state.pack, { extraClass: 'quad-panel', flipped: false, compact: true })}
         </div>
       </section>
+
+      <div class="quad-rotate-overlay" id="quad-rotate-overlay" role="dialog" aria-label="Yatay ekran önerisi">
+        <div class="quad-rotate-card">
+          <h3>Yatay Ekran Gerekli</h3>
+          <p>4'lü Aynı Cihaz modu en iyi yatay ekranda oynanır. Telefonunu yan çevirerek tüm oyuncu panellerini rahatça görebilirsin.</p>
+          <div class="quad-rotate-actions">
+            <button type="button" id="quad-rotate-home-btn" class="btn-secondary">Ana Ekran</button>
+            <button type="button" id="quad-rotate-continue-btn" class="btn-primary">Yine de Devam Et</button>
+          </div>
+        </div>
+      </div>
     </main>
   `;
 
   bindMultiPanelListeners(container);
+  container.querySelector('#quad-rotate-home-btn')?.addEventListener('click', () => latestHandlers?.onExit());
+  container.querySelector('#quad-rotate-continue-btn')?.addEventListener('click', () => {
+    container.querySelector('#quad-rotate-overlay')?.classList.add('is-dismissed');
+  });
 }
 
 /* ==========================================
@@ -1169,7 +1184,8 @@ export function triggerAntiSnipeVisual(container) {
   if (oldToast) oldToast.remove();
   const toast = document.createElement('div');
   toast.className = 'snipe-toast';
-  toast.textContent = '+3sn UZADI!';
+  const extSec = latestState?.pack?.antiSnipeSeconds || 3;
+  toast.textContent = `+${extSec}sn UZADI!`;
   panel.appendChild(toast);
   setTimeout(() => toast.remove(), 1050);
 }

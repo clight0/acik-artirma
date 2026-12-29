@@ -450,18 +450,20 @@ export const dotsAndBoxesGame = {
       return MODES.find((m) => m.id === state.mode)?.label || 'Kutu Kapmaca';
     }
 
+    const p1Name = String(ctx.playerName || 'Oyuncu 1').trim() || 'Oyuncu 1';
+
     function getPlayerName(p) {
       if (state.mode === 'two_player') {
-        return p === 'P1' ? 'Altın (1)' : 'Zümrüt (2)';
+        return p === 'P1' ? p1Name : 'Oyuncu 2';
       }
-      return p === 'P1' ? 'Sen' : 'AI';
+      return p === 'P1' ? p1Name : 'AI';
     }
 
     function getBoxInitial(p) {
       if (state.mode === 'two_player') {
-        return p === 'P1' ? '1' : '2';
+        return p === 'P1' ? p1Name.slice(0, 1).toUpperCase() : '2';
       }
-      return p === 'P1' ? 'S' : 'AI';
+      return p === 'P1' ? p1Name.slice(0, 1).toUpperCase() : 'AI';
     }
 
     container.innerHTML = `
@@ -618,7 +620,7 @@ export const dotsAndBoxesGame = {
                 <line class="mg-dab-edge-track ${interactive ? 'is-interactive' : ''}" x1="${x1.toFixed(1)}" y1="${y.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y.toFixed(1)}" stroke-width="${(geo.edgeW * 0.72).toFixed(1)}" />
                 ${
                   interactive
-                    ? `<line class="mg-dab-hit" data-edge-o="H" data-edge-r="${r}" data-edge-c="${c}" x1="${x1.toFixed(1)}" y1="${y.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y.toFixed(1)}" stroke-width="${geo.hitW}" />`
+                    ? `<line class="mg-dab-hit" role="button" tabindex="0" aria-label="Yatay çizgi satır ${r + 1} sütun ${c + 1}" data-edge-o="H" data-edge-r="${r}" data-edge-c="${c}" x1="${x1.toFixed(1)}" y1="${y.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y.toFixed(1)}" stroke-width="${geo.hitW}" />`
                     : ''
                 }
               </g>
@@ -652,7 +654,7 @@ export const dotsAndBoxesGame = {
                 <line class="mg-dab-edge-track ${interactive ? 'is-interactive' : ''}" x1="${x.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x.toFixed(1)}" y2="${y2.toFixed(1)}" stroke-width="${(geo.edgeW * 0.72).toFixed(1)}" />
                 ${
                   interactive
-                    ? `<line class="mg-dab-hit" data-edge-o="V" data-edge-r="${r}" data-edge-c="${c}" x1="${x.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x.toFixed(1)}" y2="${y2.toFixed(1)}" stroke-width="${geo.hitW}" />`
+                    ? `<line class="mg-dab-hit" role="button" tabindex="0" aria-label="Dikey çizgi satır ${r + 1} sütun ${c + 1}" data-edge-o="V" data-edge-r="${r}" data-edge-c="${c}" x1="${x.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x.toFixed(1)}" y2="${y2.toFixed(1)}" stroke-width="${geo.hitW}" />`
                     : ''
                 }
               </g>

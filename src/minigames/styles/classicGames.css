@@ -703,15 +703,18 @@
 }
 
 .mg-dab-edge-group:hover .mg-dab-edge-track.is-interactive {
-  stroke: rgba(245, 241, 230, 0.55);
+  stroke: rgba(245, 241, 230, 0.45);
+  stroke-dasharray: 5 5;
 }
 
 .mg-dab-edge-group.is-turn-p1:hover .mg-dab-edge-track.is-interactive {
-  stroke: rgba(226, 172, 73, 0.68);
+  stroke: rgba(226, 172, 73, 0.46);
+  stroke-dasharray: 5 5;
 }
 
 .mg-dab-edge-group.is-turn-p2:hover .mg-dab-edge-track.is-interactive {
-  stroke: rgba(59, 196, 125, 0.68);
+  stroke: rgba(59, 196, 125, 0.46);
+  stroke-dasharray: 5 5;
 }
 
 .mg-dab-edge-taken {

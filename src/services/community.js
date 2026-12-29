@@ -218,12 +218,20 @@ export async function fetchChatHistory() {
   }
 }
 
-export async function sendChatMessage({ text, nickname }) {
+export async function sendChatMessage({ text }) {
   const cleanText = String(text || '').trim().slice(0, 400);
   if (!cleanText) {
     return { ok: false, error: 'Boş mesaj gönderilemez.' };
   }
-  const cleanNick = (setNickname(nickname) || 'Oyuncu').slice(0, 24);
+  const permanent = getSavedPlayerProfile()?.displayName;
+  if (!permanent) {
+    return {
+      ok: false,
+      code: 'USERNAME_REQUIRED',
+      error: 'Mesaj göndermek için önce kalıcı bir kullanıcı adı almalısın.',
+    };
+  }
+  const cleanNick = permanent.slice(0, 24);
   const clientId = getClientId().slice(0, 64);
 
   try {
@@ -358,13 +366,21 @@ export async function fetchAllRequests() {
   return { requests: merged, online };
 }
 
-export async function submitPlayerRequest({ category = 'karakter', title, body, nickname }) {
+export async function submitPlayerRequest({ category = 'karakter', title, body }) {
   const cleanTitle = String(title || '').trim().slice(0, 80);
   const cleanBody = String(body || '').trim().slice(0, 500);
   if (!cleanTitle) {
     return { ok: false, error: 'Lütfen istek başlığını veya karakter/oyuncu adını yazın.' };
   }
-  const cleanNick = (setNickname(nickname) || 'Anonim Oyuncu').slice(0, 24);
+  const permanent = getSavedPlayerProfile()?.displayName;
+  if (!permanent) {
+    return {
+      ok: false,
+      code: 'USERNAME_REQUIRED',
+      error: 'İstek göndermek için önce kalıcı bir kullanıcı adı almalısın.',
+    };
+  }
+  const cleanNick = permanent.slice(0, 24);
   const cleanCat = VALID_REQUEST_CATS.has(category) ? category : 'diger';
   const clientId = getClientId().slice(0, 64);
 

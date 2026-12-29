@@ -311,11 +311,13 @@ export const fourInARowGame = {
       return MODES.find((m) => m.id === state.mode)?.label || 'Hedef 4';
     }
 
+    const p1Name = String(ctx.playerName || 'Oyuncu 1').trim() || 'Oyuncu 1';
+
     function getPlayerLabel(p) {
       if (state.mode === 'two_player') {
-        return p === 'P1' ? 'Altın' : 'Kızıl';
+        return p === 'P1' ? p1Name : 'Oyuncu 2';
       }
-      return p === 'P1' ? 'Sen' : 'AI';
+      return p === 'P1' ? p1Name : 'AI';
     }
 
     container.innerHTML = `

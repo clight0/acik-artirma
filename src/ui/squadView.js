@@ -162,7 +162,7 @@ export function renderSquadView(container, state, selectedPlayerId, isDraftFinis
           type="button"
           id="squad-back-btn"
           class="icon-btn icon-btn-sm"
-          aria-label="${isDraftFinished ? 'Ana ekran' : 'Açık artırmaya dön'}"
+          aria-label="${escapeHtml(handlers.backLabel || (isDraftFinished ? 'Ana ekran' : 'Açık artırmaya dön'))}"
         >
           ${ICONS.back}
         </button>

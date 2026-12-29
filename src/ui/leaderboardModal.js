@@ -8,6 +8,7 @@ import {
   getUtcWeekIndex,
   renamePermanentName,
   syncOwnPlayerProfile,
+  validatePlayerName,
 } from '../services/leaderboard.js';
 import { escapeHtml, ICONS } from './icons.js';
 
@@ -306,4 +307,139 @@ export function openLeaderboardModal({ initialTab = 'all', onProfileChanged } = 
   renderProfileSlot();
   renderList();
   loadList();
+}
+
+export function openUsernameGateModal({ onClaimed, initialMessage = '' } = {}) {
+  const existing = document.getElementById('username-gate-backdrop');
+  if (existing) {
+    existing.querySelector('#username-gate-input')?.focus();
+    return;
+  }
+
+  const backdrop = document.createElement('div');
+  backdrop.id = 'username-gate-backdrop';
+  backdrop.className = 'modal-backdrop username-gate-backdrop';
+  backdrop.setAttribute('role', 'alertdialog');
+  backdrop.setAttribute('aria-modal', 'true');
+  backdrop.setAttribute('aria-labelledby', 'username-gate-title');
+
+  backdrop.innerHTML = `
+    <div class="modal-card username-gate-card">
+      <div class="username-gate-badge">
+        ${ICONS.crown}
+        <span>Zorunlu Kayıt</span>
+      </div>
+      <h2 id="username-gate-title" class="modal-title username-gate-title">Kullanıcı Adını Belirle</h2>
+      <p class="modal-copy username-gate-copy">
+        Oyuna başlamak için kendine özel, benzersiz bir kullanıcı adı seçmelisin. Hesap veya şifre gerekmez.
+      </p>
+      <ul class="username-gate-rules">
+        <li>Oyun içi <strong>Oyuncu 1</strong> alanında bu adın görünür.</li>
+        <li>Sohbet, İstek Kutusu ve Sıralama'da bu ad kullanılır.</li>
+        <li>3–16 karakter · Daha sonra yalnızca <strong>1 kere</strong> değiştirilebilir.</li>
+      </ul>
+      <form id="username-gate-form" class="username-gate-form" novalidate>
+        <label for="username-gate-input" class="username-gate-label">Oyuncu Adın</label>
+        <input
+          type="text"
+          id="username-gate-input"
+          class="board-input username-gate-input"
+          placeholder="Ör. Ahmet_1907"
+          minlength="3"
+          maxlength="16"
+          autocomplete="off"
+          spellcheck="false"
+          required
+        />
+        <div id="username-gate-feedback" role="alert">${
+          initialMessage
+            ? `<div class="admin-feedback err">${escapeHtml(initialMessage)}</div>`
+            : ''
+        }</div>
+        <button type="submit" id="username-gate-submit" class="btn-primary username-gate-submit">
+          ${ICONS.check}
+          <span>Kullanıcı Adını Al ve Başla</span>
+        </button>
+      </form>
+    </div>
+  `;
+
+  // Prevent dismissing via backdrop click or Escape key
+  backdrop.addEventListener('click', (ev) => {
+    if (ev.target === backdrop) {
+      ev.stopPropagation();
+    }
+  });
+  const blockEscape = (ev) => {
+    if (ev.key === 'Escape') {
+      ev.preventDefault();
+      ev.stopPropagation();
+    }
+  };
+  document.addEventListener('keydown', blockEscape, true);
+
+  document.body.appendChild(backdrop);
+
+  const form = backdrop.querySelector('#username-gate-form');
+  const input = backdrop.querySelector('#username-gate-input');
+  const submitBtn = backdrop.querySelector('#username-gate-submit');
+  const fbEl = backdrop.querySelector('#username-gate-feedback');
+
+  const setFb = (text, isError = true) => {
+    if (!fbEl) return;
+    fbEl.innerHTML = text
+      ? `<div class="admin-feedback ${isError ? 'err' : 'ok'}">${escapeHtml(text)}</div>`
+      : '';
+  };
+
+  setTimeout(() => input?.focus(), 60);
+
+  input?.addEventListener('input', () => {
+    const val = input.value.trim();
+    if (!val) {
+      setFb('');
+      return;
+    }
+    const check = validatePlayerName(val);
+    if (!check.ok) {
+      setFb(check.error, true);
+    } else {
+      setFb('', false);
+    }
+  });
+
+  form?.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    if (!input || !submitBtn) return;
+    const check = validatePlayerName(input.value);
+    if (!check.ok) {
+      setFb(check.error, true);
+      input.focus();
+      return;
+    }
+
+    submitBtn.disabled = true;
+    input.disabled = true;
+    const prevHtml = submitBtn.innerHTML;
+    submitBtn.textContent = 'Kontrol ediliyor...';
+    setFb('');
+
+    const res = await claimPermanentName(input.value);
+    if (!document.body.contains(backdrop)) {
+      document.removeEventListener('keydown', blockEscape, true);
+      return;
+    }
+
+    if (res.ok && res.profile) {
+      document.removeEventListener('keydown', blockEscape, true);
+      backdrop.remove();
+      onClaimed?.(res.profile);
+    } else {
+      submitBtn.disabled = false;
+      input.disabled = false;
+      submitBtn.innerHTML = prevHtml;
+      setFb(res.error || 'Kullanıcı adı alınamadı. İnternet bağlantını kontrol edip tekrar dene.', true);
+      input.focus();
+    }
+  });
 }

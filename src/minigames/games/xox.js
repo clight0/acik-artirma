@@ -327,7 +327,8 @@ export const xoxGame = {
         btn.setAttribute('aria-selected', String(active));
       });
 
-      labelX.textContent = twoP ? 'Oyuncu X' : 'Sen (X)';
+      const p1Name = String(ctx.playerName || 'Oyuncu 1').trim() || 'Oyuncu 1';
+      labelX.textContent = `${p1Name} (X)`;
       labelO.textContent = twoP ? 'Oyuncu O' : 'AI (O)';
       valX.textContent = String(state.xWins);
       valD.textContent = String(state.draws);
@@ -339,10 +340,10 @@ export const xoxGame = {
       statusEl.className = 'mg-xox-status-text';
       if (state.winner === 'X') {
         statusEl.classList.add('is-win-x');
-        statusEl.textContent = twoP ? 'X Kazandı!' : 'Kazandın! (X)';
+        statusEl.textContent = `${p1Name} Kazandı! (X)`;
       } else if (state.winner === 'O') {
         statusEl.classList.add('is-win-o');
-        statusEl.textContent = twoP ? 'O Kazandı!' : 'Yapay Zeka Kazandı!';
+        statusEl.textContent = twoP ? 'Oyuncu O Kazandı!' : 'Yapay Zeka Kazandı!';
       } else if (state.isDraw) {
         statusEl.classList.add('is-draw');
         statusEl.textContent = 'Berabere!';
@@ -350,8 +351,8 @@ export const xoxGame = {
         statusEl.textContent = 'Yapay zeka düşünüyor...';
       } else {
         statusEl.textContent = twoP
-          ? `Sıra: Oyuncu ${state.currentPlayer}`
-          : 'Senin Sıran (X)';
+          ? `Sıra: ${state.currentPlayer === 'X' ? p1Name : 'Oyuncu O'}`
+          : `Sıra: ${p1Name} (X)`;
       }
 
       starterLabelEl.textContent = `Başlayan: ${state.starter} ⇄`;

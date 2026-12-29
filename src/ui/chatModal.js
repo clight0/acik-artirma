@@ -2,10 +2,8 @@ import {
   fetchChatHistory,
   getClientId,
   getCurrentAuthUid,
-  getNickname,
   loadCachedChatMessages,
   sendChatMessage,
-  setNickname,
   subscribeChatStream,
 } from '../services/community.js';
 import { getSavedPlayerProfile } from '../services/leaderboard.js';
@@ -26,7 +24,7 @@ function formatTime(iso) {
   }
 }
 
-export function openChatModal() {
+export function openChatModal({ onRequireUsername } = {}) {
   const existing = document.getElementById('community-chat-backdrop');
   if (existing) existing.remove();
 
@@ -65,15 +63,16 @@ export function openChatModal() {
       </header>
 
       <div class="comm-nick-bar">
-        <label for="chat-nick-input" class="comm-nick-label">${permanentProfile ? 'Adın:' : 'Rumuz:'}</label>
+        <label for="chat-nick-input" class="comm-nick-label">Oyuncu Adın:</label>
         <input
           type="text"
           id="chat-nick-input"
           class="board-input comm-nick-input"
-          placeholder="Adın veya takma adın"
+          placeholder="Kullanıcı adı gerekli"
           maxlength="24"
-          value="${escapeHtml(getNickname())}"
-          ${permanentProfile ? 'readonly title="Kalıcı oyuncu adın Sıralama ekranından yönetilir"' : ''}
+          value="${escapeHtml(permanentProfile?.displayName || '')}"
+          readonly
+          title="Kalıcı oyuncu adın Sıralama ekranından yönetilir"
         />
       </div>
 
@@ -178,10 +177,6 @@ export function openChatModal() {
     if (ev.target === backdrop) close();
   });
 
-  nickInput?.addEventListener('change', () => {
-    setNickname(nickInput.value);
-  });
-
   backdrop.querySelectorAll('[data-chat-emoji]').forEach((btn) => {
     btn.addEventListener('click', () => {
       if (!msgInput) return;
@@ -193,6 +188,11 @@ export function openChatModal() {
   backdrop.querySelector('#chat-composer')?.addEventListener('submit', async (ev) => {
     ev.preventDefault();
     if (!msgInput || !sendBtn) return;
+    if (!getSavedPlayerProfile()?.displayName) {
+      setFeedback('Sohbete yazmak için önce kalıcı bir kullanıcı adı almalısın.', true);
+      onRequireUsername?.();
+      return;
+    }
     const text = msgInput.value.trim();
     if (!text) return;
     const now = Date.now();
@@ -201,16 +201,16 @@ export function openChatModal() {
 
     sendBtn.disabled = true;
     setFeedback('');
-    const res = await sendChatMessage({
-      text,
-      nickname: nickInput?.value || getNickname() || 'Oyuncu',
-    });
+    const res = await sendChatMessage({ text });
     sendBtn.disabled = false;
     if (res.ok) {
       msgInput.value = '';
       messages = res.messages;
       updateStatus(res.online);
       renderMessages(true);
+    } else if (res.code === 'USERNAME_REQUIRED') {
+      setFeedback(res.error, true);
+      onRequireUsername?.();
     } else {
       updateStatus(false);
       setFeedback(res.error || 'Mesaj gönderilemedi.', true);

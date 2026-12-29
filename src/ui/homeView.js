@@ -5,7 +5,6 @@ import { version } from '../../package.json';
 import { escapeHtml, ICONS } from './icons.js';
 
 import { getVisibleMiniGames } from '../minigames/index.js';
-import { getTotalMiniGameSummary } from '../minigames/statsStore.js';
 
 const APK_DOWNLOAD_URL = `https://github.com/clight0/acik-artirma/releases/download/v${version}/acik-artirma-v${version}.apk`;
 
@@ -17,7 +16,10 @@ function getPackIcon(id) {
   return ICONS.gamepad;
 }
 
-export function updateHomeBoardUI(container, { unreadCount = 0, latestMessage = null, latestApkUrl = null } = {}) {
+export function updateHomeBoardUI(
+  container,
+  { unreadCount = 0, latestMessage = null, latestApkUrl = null, playerName } = {}
+) {
   const badgeBtn = container.querySelector('#open-messages-btn');
   if (badgeBtn) {
     const existing = badgeBtn.querySelector('.notif-badge');
@@ -55,6 +57,13 @@ export function updateHomeBoardUI(container, { unreadCount = 0, latestMessage = 
   if (apkLink && latestApkUrl) {
     apkLink.href = latestApkUrl;
   }
+
+  if (playerName !== undefined) {
+    const pillName = container.querySelector('#home-player-pill-name');
+    if (pillName) {
+      pillName.textContent = playerName ? playerName : 'İsim Seç';
+    }
+  }
 }
 
 export function renderHomeView(container, config, handlers) {
@@ -64,6 +73,7 @@ export function renderHomeView(container, config, handlers) {
   const unreadCount = Number(config.unreadCount || 0);
   const latestMsg = config.latestMessage || null;
   const apkUrl = config.latestApkUrl || APK_DOWNLOAD_URL;
+  const playerName = String(config.playerName || '').trim();
 
   container.innerHTML = `
     <main class="screen screen-fixed home-screen" id="home-screen">
@@ -117,6 +127,15 @@ export function renderHomeView(container, config, handlers) {
       </header>
 
       <div class="home-scroll-body">
+        <button type="button" id="home-player-pill" class="home-player-pill" aria-label="Oyuncu profilini ve sıralamayı aç">
+          <span class="home-player-pill-icon">${ICONS.crown}</span>
+          <span class="home-player-pill-copy">
+            <small>Oyuncu 1</small>
+            <strong id="home-player-pill-name">${escapeHtml(playerName || 'İsim Seç')}</strong>
+          </span>
+          <span class="home-player-pill-action">Sıralama / Değiştir ›</span>
+        </button>
+
         <button type="button" id="home-board-strip" class="board-preview-strip" aria-label="Mesaj panosunu aç">
           <span class="board-strip-icon" id="home-board-strip-icon">${latestMsg?.pinned ? ICONS.pin : ICONS.megaphone}</span>
           <span class="board-strip-text" id="home-board-strip-text">${escapeHtml(latestMsg?.title || 'Mesaj Panosu · Admin duyurularını görüntüle')}</span>
@@ -292,7 +311,9 @@ export function renderHomeView(container, config, handlers) {
                     ${escapeHtml(
                       mg.id === 'roulette'
                         ? 'Rulet'
-                        : mg.title.replace(/^VIP\s+/i, '').split(' ')[0]
+                        : mg.id === 'four-in-a-row'
+                          ? 'Hedef 4'
+                          : mg.title.replace(/^VIP\s+/i, '').split(' ')[0]
                     )}
                   </button>
                 `
@@ -321,6 +342,7 @@ export function renderHomeView(container, config, handlers) {
     soundBtn.setAttribute('aria-label', config.soundEnabled ? 'Sesi kapat' : 'Sesi aç');
     soundBtn.setAttribute('title', config.soundEnabled ? 'Ses açık' : 'Ses kapalı');
   });
+  container.querySelector('#home-player-pill')?.addEventListener('click', () => handlers.onOpenLeaderboard?.());
   container.querySelector('#open-messages-btn')?.addEventListener('click', () => handlers.onOpenMessageBoard?.());
   container.querySelector('#home-board-strip')?.addEventListener('click', () => handlers.onOpenMessageBoard?.());
   container.querySelector('#open-chat-btn')?.addEventListener('click', () => handlers.onOpenChat?.());

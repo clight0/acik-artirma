@@ -152,6 +152,8 @@ export function toUsernameKey(raw) {
     .slice(0, 24);
 }
 
+const UNSAFE_NAME_CHARS_RE = /[<>"'`&]/;
+
 export function validatePlayerName(raw) {
   const displayName = normalizeDisplayName(raw);
   const codePointLen = [...displayName].length;
@@ -160,6 +162,9 @@ export function validatePlayerName(raw) {
   }
   if (codePointLen > 16) {
     return { ok: false, error: 'İsim en fazla 16 karakter olabilir.' };
+  }
+  if (UNSAFE_NAME_CHARS_RE.test(displayName)) {
+    return { ok: false, error: 'İsimde < > " \' ` & karakterleri kullanılamaz.' };
   }
   const usernameKey = toUsernameKey(displayName);
   if (!USERNAME_KEY_RE.test(usernameKey)) {
@@ -188,6 +193,10 @@ function mapLeaderboardDoc(docSnap) {
 
 export function getSavedPlayerProfile() {
   return cachedProfile;
+}
+
+export function getPlayerOneDisplayName(fallback = 'Oyuncu 1') {
+  return cachedProfile?.displayName || fallback;
 }
 
 export function getLivePendingSeconds() {

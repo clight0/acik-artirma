@@ -234,7 +234,7 @@ export function renderMiniGamesHub(
 
 export function renderMiniGameStage(
   container,
-  { game, sound = null, soundEnabled = true } = {},
+  { game, sound = null, soundEnabled = true, playerName = 'Oyuncu 1' } = {},
   handlers = {}
 ) {
   disposeActiveStage();
@@ -254,7 +254,7 @@ export function renderMiniGameStage(
           <h1 class="mg-stage-title">${escapeHtml(game.title)}</h1>
         </div>
         <div class="mg-stage-actions">
-          <button type="button" class="mg-stage-rules-btn" id="mg-stage-rules" aria-label="Oyun kuralları" title="Kurallar">?</button>
+          <button type="button" class="mg-stage-icon-btn mg-stage-rules-btn" id="mg-stage-rules" aria-label="Oyun kuralları" title="Kurallar">?</button>
           <button
             type="button"
             class="mg-stage-icon-btn"
@@ -290,9 +290,9 @@ export function renderMiniGameStage(
             <ul class="mg-stage-rules-list">
               ${rulesList
                 .map(
-                  (r) => `
+                  (r, idx) => `
                     <li class="mg-stage-rule-item">
-                      <span class="mg-stage-rule-bullet"></span>
+                      <span class="mg-stage-rule-bullet">${idx + 1}</span>
                       <span>${escapeHtml(r)}</span>
                     </li>
                   `
@@ -350,6 +350,7 @@ export function renderMiniGameStage(
   if (mountEl && typeof game.mount === 'function') {
     gameCleanup = game.mount(mountEl, {
       sound,
+      playerName: String(playerName || 'Oyuncu 1').trim() || 'Oyuncu 1',
       recordResult: (ev) => recordMiniGameResult(game.id, ev),
       getStats: () => getMiniGameStats(game.id),
     });

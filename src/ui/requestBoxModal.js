@@ -3,10 +3,8 @@ import {
   backupRequestsToGitHub,
   fetchAllRequests,
   getLocalRequestStatuses,
-  getNickname,
   loadCachedRequests,
   setLocalRequestStatus,
-  setNickname,
   submitPlayerRequest,
 } from '../services/community.js';
 import { getSavedPlayerProfile } from '../services/leaderboard.js';
@@ -34,7 +32,7 @@ function formatTrDate(iso) {
   }
 }
 
-export function openRequestBoxModal() {
+export function openRequestBoxModal({ onRequireUsername } = {}) {
   const existing = document.getElementById('request-box-backdrop');
   if (existing) existing.remove();
 
@@ -42,6 +40,7 @@ export function openRequestBoxModal() {
   let requests = loadCachedRequests();
   let statuses = getLocalRequestStatuses();
   let feedback = { text: '', isError: false };
+  let loadFailed = false;
   const isAdmin = Boolean(getAdminToken());
 
   const backdrop = document.createElement('div');
@@ -84,10 +83,11 @@ export function openRequestBoxModal() {
               type="text"
               id="req-nick-input"
               class="board-input"
-              placeholder="Adın (isteğe bağlı)"
+              placeholder="Kullanıcı adı gerekli"
               maxlength="24"
-              value="${escapeHtml(getNickname())}"
-              ${permanentProfile ? 'readonly title="Kalıcı oyuncu adın Sıralama ekranından yönetilir"' : ''}
+              value="${escapeHtml(permanentProfile?.displayName || '')}"
+              readonly
+              title="Kalıcı oyuncu adın Sıralama ekranından yönetilir"
             />
           </div>
           <input
@@ -144,7 +144,9 @@ export function openRequestBoxModal() {
     if (headLabelEl) headLabelEl.textContent = `Gelen İstekler (${requests.length})`;
     if (!listEl) return;
     if (!requests.length) {
-      listEl.innerHTML = `<div class="board-empty">Henüz istek yok. İlk öneriyi sen gönder!</div>`;
+      listEl.innerHTML = loadFailed
+        ? `<div class="board-empty">İstekler yüklenemedi. İnternet bağlantını kontrol edip yeniden dene.</div>`
+        : `<div class="board-empty">Henüz istek yok. İlk öneriyi sen gönder!</div>`;
       return;
     }
     listEl.innerHTML = requests
@@ -194,6 +196,7 @@ export function openRequestBoxModal() {
       const res = await fetchAllRequests();
       if (!document.body.contains(backdrop)) return;
       requests = res.requests;
+      loadFailed = !res.online;
       renderList();
     } finally {
       refreshBtn?.classList.remove('is-spinning');
@@ -204,10 +207,6 @@ export function openRequestBoxModal() {
   backdrop.querySelector('#refresh-req-btn')?.addEventListener('click', refresh);
   backdrop.addEventListener('click', (ev) => {
     if (ev.target === backdrop) backdrop.remove();
-  });
-
-  backdrop.querySelector('#req-nick-input')?.addEventListener('change', (ev) => {
-    setNickname(ev.target.value);
   });
 
   backdrop.querySelector('#req-backup-btn')?.addEventListener('click', async (ev) => {
@@ -230,18 +229,23 @@ export function openRequestBoxModal() {
   backdrop.querySelector('#req-submit-form')?.addEventListener('submit', async (ev) => {
     ev.preventDefault();
     const catEl = backdrop.querySelector('#req-cat-select');
-    const nickEl = backdrop.querySelector('#req-nick-input');
     const titleEl = backdrop.querySelector('#req-title-input');
     const bodyEl = backdrop.querySelector('#req-body-input');
     const btn = backdrop.querySelector('#req-submit-btn');
     if (!titleEl || !btn) return;
+
+    if (!getSavedPlayerProfile()?.displayName) {
+      feedback = { text: 'İstek göndermek için önce kalıcı bir kullanıcı adı almalısın.', isError: true };
+      renderFeedback();
+      onRequireUsername?.();
+      return;
+    }
 
     btn.disabled = true;
     const res = await submitPlayerRequest({
       category: catEl?.value || 'karakter',
       title: titleEl.value,
       body: bodyEl?.value || '',
-      nickname: nickEl?.value || getNickname(),
     });
     btn.disabled = false;
 
@@ -249,6 +253,7 @@ export function openRequestBoxModal() {
       titleEl.value = '';
       if (bodyEl) bodyEl.value = '';
       requests = res.requests;
+      loadFailed = false;
       feedback = {
         text: res.online
           ? 'İsteğin başarıyla gönderildi!'
@@ -256,6 +261,9 @@ export function openRequestBoxModal() {
         isError: false,
       };
       renderList();
+    } else if (res.code === 'USERNAME_REQUIRED') {
+      feedback = { text: res.error, isError: true };
+      onRequireUsername?.();
     } else {
       feedback = { text: res.error || 'İstek gönderilemedi.', isError: true };
     }

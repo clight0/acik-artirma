@@ -1,10 +1,10 @@
 {
-  "updatedAt": "2026-12-29T06:43:49.090Z",
+  "updatedAt": "2026-12-29T07:11:05.584Z",
   "updatePolicy": {
-    "enabled": false,
-    "version": "3.0.3",
-    "mandatory": false,
-    "note": ""
+    "enabled": true,
+    "version": "3.1.0",
+    "mandatory": true,
+    "note": "Bilo oyuna eklendi"
   },
   "messages": [
     {

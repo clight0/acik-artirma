@@ -1,10 +1,21 @@
 {
-  "updatedAt": "2026-12-29T12:24:50.000Z",
+  "updatedAt": "2026-12-29T15:41:36.053Z",
   "updatePolicy": {
     "enabled": true,
     "version": "3.1.4",
     "mandatory": false,
     "note": "Zorunlu kullanıcı adı, Oyuncu 1 ad eşleştirmesi ve hata düzeltmeleri"
   },
-  "messages": []
+  "messages": [
+    {
+      "id": "msg-1798558896053",
+      "title": "Test",
+      "body": "Test",
+      "category": "duyuru",
+      "pinned": false,
+      "showPopup": true,
+      "author": "Admin",
+      "createdAt": "2026-12-29T15:41:36.053Z"
+    }
+  ]
 }

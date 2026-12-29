@@ -1,10 +1,10 @@
 {
-  "updatedAt": "2026-12-29T11:01:19.025Z",
+  "updatedAt": "2026-12-29T11:46:08.383Z",
   "updatePolicy": {
     "enabled": true,
-    "version": "3.1.2",
+    "version": "3.1.3",
     "mandatory": false,
-    "note": "Canlı sohbet ve istek kutusu düzeltildi basketbol ve espor kitlendi"
+    "note": "Liderlik tablosu"
   },
   "messages": []
 }

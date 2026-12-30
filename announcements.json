@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-29T15:41:36.053Z",
+  "updatedAt": "2026-12-30T08:46:37.297Z",
   "updatePolicy": {
     "enabled": true,
     "version": "3.1.4",
@@ -7,6 +7,16 @@
     "note": "Zorunlu kullanıcı adı, Oyuncu 1 ad eşleştirmesi ve hata düzeltmeleri"
   },
   "messages": [
+    {
+      "id": "msg-1798620397297",
+      "title": "Bilal",
+      "body": "Mal",
+      "category": "duyuru",
+      "pinned": false,
+      "showPopup": true,
+      "author": "Admin",
+      "createdAt": "2026-12-30T08:46:37.297Z"
+    },
     {
       "id": "msg-1798558896053",
       "title": "Test",
